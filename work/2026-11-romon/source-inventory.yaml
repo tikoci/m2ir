@@ -1,0 +1,139 @@
+# cspell:ignore unsquashfs grawity genl hmac cliref syscap romondisco wayback oembed dfref tik-topology ubox ucrypto romondata unk num dport ROSSSH okazdal Uldis Cernevskis untranscribed Pawel Cieplinski DDG Mojeek LSB dynlinked libubox libuc ECF romonport PORTOPEN PORTCLOSE
+# HAND seed from R0 harvest (2026-11-02) — do not overwrite with the generator.
+# Package A appends a GENERATED provenance/counts section from rosetta-extract;
+# the S-entries below stay as the R0 source record.
+seed_provenance:
+  harvested_at: 2026-11-02
+  git_head: 53649dc
+  method: "subagent harvest: direct endpoints only (manual, GitHub API, Discourse search.json, MUM pages, Wayback, YouTube oEmbed); generic web search unusable from lab"
+sources:
+  - id: S1
+    name: "Official RoMON manual"
+    url: https://manual.mikrotik.com/docs/management-tools/romon/
+    scope: "RouterOS 7.26, conceptual + operational"
+    facts:
+      - "EtherType 0x88bf, dst multicast 01:80:c2:00:88:bf; overlay independent of L2/L3 config"
+      - "No encryption; security from SSH/secure-WinBox on top"
+      - "/tool/romon/set enabled=yes; auto-ID surfaces as current-id"
+      - "/tool/romon/port: physical ports only, wildcard all (cost 100), forbid WAN"
+      - "Secrets: MD5 auth/integrity/replay; documented rotation procedure safe over RoMON itself"
+      - "winbox.exe --romon <agent-ip> <target-ID>; agent must be in managed list"
+      - "Sniffer/Torch show tx-only RoMON frames; capture mid-path for both directions"
+      - "RB5009 (88E6393X) drops RoMON via admit-only-vlan-tagged"
+  - id: S2
+    name: "CLI reference, 5 romon pages"
+    urls:
+      - https://manual.mikrotik.com/docs/cli-reference/tool/romon
+      - https://manual.mikrotik.com/docs/cli-reference/tool/romon/port
+      - https://manual.mikrotik.com/docs/cli-reference/tool/romon/discover
+      - https://manual.mikrotik.com/docs/cli-reference/tool/romon/ping
+      - https://manual.mikrotik.com/docs/cli-reference/tool/romon/ssh
+    scope: "RouterOS 7.26 CLI surface"
+    facts:
+      - "tool/romon: enabled, id, secrets; read-only current-id"
+      - "tool/romon/port: mandatory interface (incl. all), forbid, cost, per-port secrets; default entry immutable except cost/forbid/secrets"
+      - "discover: read-only address/cost/hops/path/l2mtu/identity/version/board/uptime; cost = sum of port costs"
+      - "ping: id/size(32)/interval(1s)/count(100); ssh: address/command/user/output-to-file, syscap security"
+  - id: S3
+    name: "Retired wiki Manual:RoMON via Wayback"
+    url: http://web.archive.org/web/20240906011031/https://wiki.mikrotik.com/wiki/Manual:RoMON
+    scope: "v6-era (page last edited 2019-07-15); live wiki URL now dead"
+    facts:
+      - "Same EtherType/MAC confirmation"
+      - "RoMON lived at top-level /romon in 6.28, moved under /tool/romon after"
+      - "Oldest statement of the MD5 secrets rotation procedure"
+  - id: S4
+    name: "grawity/wireshark-romon (only known dissector)"
+    url: https://github.com/grawity/wireshark-romon
+    scope: "MIT, Lua, Jan 2024 single-day snapshot; STRAW MAN, not canon"
+    files: ["rom.txt", "wireshark/romon.lua", "wireshark/romondisco.lua", "wireshark/romondata.lua", "relay/main.c", "relay/Makefile"]
+    facts:
+      - "Header: u8 type, u8 unk1, u16 length, 24-byte unk2 (HMAC?), 6B src ID, 6B dst ID; source-route u8 num_links + u8 link_ptr + per-link (u32 + MAC)"
+      - "Types {1=Discover, 2=DiscoverResp, 3=Data, 4=SeqErr, 5=Hello}"
+      - "Discovery TLV tags {1=Route, 3=Identity, 5=Board}; tag 4 binary version bytes (04 07 0d = 7.13); route rows = u32 + u16 + u16 cost + MAC"
+      - "Data sub-header TCP-like; dport 3 -> SSH dissector, dport 4 -> winbox (commented out); full SSH handshake sample with SSH-2.0-ROSSSH banner"
+      - "relay/main.c is a pcap bridge (filter ether proto 0x88bf), not a speaker"
+  - id: S5
+    name: "okazdal/tik_topology"
+    url: https://github.com/okazdal/tik_topology
+    scope: "Python 2024; topology via API, not wire"
+    facts:
+      - "Draws RoMON topology via API-SSL discover call (duration=20); no frame knowledge"
+      - "Confirms discover-over-API as the programmatic topology path"
+  - id: S6
+    name: "MUM US 2015 talk (official, video only)"
+    urls: ["https://mum.mikrotik.com/2015/US/", "https://www.youtube.com/watch?v=AlDc1EfKvjw"]
+    scope: "Launch-era case study, Uldis Cernevskis; untranscribed"
+    facts:
+      - "RoMON debuted 6.28/2015; content unknown beyond title"
+  - id: S7
+    name: "MUM EU 2016 talk + PDF + video"
+    urls:
+      - "https://mum.mikrotik.com/2016/EU/"
+      - "https://cdn.mikrotik.com/web-assets/mum/presentations/EU16/presentation_3111_1456906180.pdf"
+      - "https://www.youtube.com/watch?v=W3Tumc32wAk"
+    scope: "Operator case study, Pawel Cieplinski; no frame internals"
+    facts:
+      - "RoMON implemented in WinBox client; manages devices behind NAT; emergency L2 access across L3 hops"
+  - id: S8
+    name: "Forum threads with wire-level crumbs"
+    scope: "Discourse search.json; usage/troubleshooting only"
+    facts:
+      - "Topic 146339: 35007 = 0x88bf confirmation quoting the wiki line"
+      - "0x88bf (15 posts) + romon+wireshark (19 posts): switches dropping frames, EoIP transport, VLAN trunks, GNS3 L2 limits — no packet-format breakdown anywhere"
+  - id: S9
+    name: "Rosetta DB (local, read-only)"
+    path: ~/.rosetta/ros-help-0.12.0.db
+    scope: "release v0.12.0, schema 12, cliref trees 7.24/7.25/7.26 (schema/release != RouterOS version)"
+    counts:
+      cliref_entries_romon: 15
+      cliref_fields_romon: 108
+      command_paths_containing_romon: 127
+      changelog_category_romon: 7
+    facts:
+      - "15 entries = 5 romon paths x 3 manual versions"
+      - "Changelog notes: 7.3 VLAN-tag fix; 7.17 dynamic-switch-rules, interface-list, discovery-uptime; 7.20 port default flip + error msg; 7.25beta3 stability"
+  - id: S10
+    name: "centrs existing holdings"
+    paths:
+      - ../centrs/src/data/winbox-cdb.ts
+      - ../centrs/src/protocols/index.ts
+    facts:
+      - "CDB layer models romonAgent (field tag 11), romonNeighbor=7, romonTarget=8"
+      - "romon planned as execute transport, implemented: false; no wire codec exists"
+negatives:
+  - id: N1
+    claim: "Upstream Wireshark has no RoMON dissector (dfref romon URL 404s); S4 is the only dissector"
+  - id: N2
+    claim: "No open-source RoMON speaker in any language (GitHub repo search: 4 romon-mikrotik repos incl. m2ir itself; bare romon and 88bf hits are collisions)"
+  - id: N3
+    claim: "No MUM/forum frame-format spec (case studies only; ~60 2015-16 MUM events not crawled)"
+  - id: N4
+    claim: "Live old-wiki RoMON URL dead (redirects to generic landing); S3 preserved via Wayback"
+  - id: N5
+    claim: "Generic web search unusable from lab (DDG/Bing/Mojeek empty); harvest used direct endpoints"
+  - id: N6
+    claim: "GitHub code search (file contents mentioning 0x88bf) not attempted — needs authentication"
+static_recon_r0:
+  method: "~/.local/bin/unsquashfs 4.7.5 against routeros-*.squashfs (squashfs@4096 payloads), per work/2026-10-chr-extraction/README.md"
+  binaries:
+    - version: 6.49.23
+      size: 80108
+      sha256: 800863aea29ded64ffde98cd54a74cda92aef0cafe1b93f8da665d334b33005b
+      recorded_in: work/2026-10-chr-extraction/novabin-6.49.23.sha256
+      verified: true
+    - version: "7.25"
+      size: 88152
+      sha256: 3c4bf9add58bbd1ee5a5f34793303137eef40144bf1de2b58c00d1a177dc8d20
+      recorded_in: work/2026-10-chr-extraction/novabin-7.25.sha256
+      verified: true
+  identity: "ELF 32-bit LSB i386, dynlinked, stripped; NEEDED libumsg libubox libucrypto libuc++ + libc"
+  verdict: "LOW semantic drift, wire-identical at strings/imports level (~95% v6 messages verbatim, all 52 ECF predicates identical, .text +1%)"
+  architecture: "Fwd (L2 forward/dispatch) + Stream (TCP-like) + SocketPort/EchoPort/Ping; config over AMap/AHolder/nv::Handler; stores /nova/store/romon + /nova/store/romonport; genl family ROMON + misc/romon.ko"
+  tunnel_hooks: ["sshIncomingStream", "winboxIncomingStream", "PORTOPEN", "PORTCLOSE", "PORT_REJECTED"]
+  scratch_note: "Full strings/imports/anchors tables were subagent /tmp scratch (ephemeral); first static worker re-extracts and re-derives. Entry-point addresses from the recon report are leads, not cited evidence."
+open_questions:
+  - U-r0-auth-field-layout
+  - U-r0-tlv-tag-2
+  - U-r0-data-subheader-flags
+  - U-r0-romon-ko-surface
