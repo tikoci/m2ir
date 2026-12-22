@@ -515,6 +515,17 @@ handlers:
         1054: { name: unknown-1054, tcode: u32, role: "OPEN — v7-only: 0 on ether rows (t=0x09); absent on lo (0/22 lo observations) and on v6; meaning UNKNOWN" }
         1159: { name: unknown-1159, tcode: u32, role: "OPEN — v7-only: 0 on the v7 ether1 row (t=0x09), absent on lo/v6; meaning UNKNOWN" }
         5000: { name: unknown-5000, tcode: bool, role: "OPEN — v7-only: false on the v7 ether1 row (t=0x00), absent on lo/v6; meaning UNKNOWN" }
+        # ZeroTier rows only (type-code 72); keys 0x3001-0x3005 config, 0x4001-0x4005 status.
+        12289: { name: zerotier-instance, tcode: u32, cli-alias: "/zerotier/interface instance", label: "Instance", values-from: [149, 1], role: "0x3001" }
+        12290: { name: zerotier-network, tcode: string, cli-alias: "/zerotier/interface network", label: "Network", role: "0x3002; 16-hex network id" }
+        12291: { name: zerotier-allow-managed, tcode: bool, cli-alias: "/zerotier/interface allow-managed", label: "Allow Managed", role: "0x3003; default true" }
+        12292: { name: zerotier-allow-global, tcode: bool, cli-alias: "/zerotier/interface allow-global", label: "Allow Global", role: "0x3004" }
+        12293: { name: zerotier-allow-default, tcode: bool, cli-alias: "/zerotier/interface allow-default", label: "Allow Default", role: "0x3005" }
+        16385: { name: zerotier-bridge, tcode: bool, cli-alias: "/zerotier/interface bridge", label: "Bridge", role: "0x4001; read-only" }
+        16386: { name: zerotier-dhcp, tcode: bool, cli-alias: "/zerotier/interface dhcp", label: "DHCP", role: "0x4002; read-only" }
+        16387: { name: zerotier-network-name, tcode: string, cli-alias: "/zerotier/interface network-name", label: "Network Name", role: "0x4003; read-only" }
+        16388: { name: zerotier-status, tcode: string, cli-alias: "/zerotier/interface status", label: "Status", role: "0x4004; read-only, e.g. OK, REQUESTING_CONFIGURATION" }
+        16389: { name: zerotier-type, tcode: string, cli-alias: "/zerotier/interface type", label: "Type", role: "0x4005; read-only, e.g. PRIVATE" }
       namespace-session:
         7: { name: dynamic, tcode: bool, role: "base row-core: present-True if entry+0x14 bit 0x80 is set, else ABSENT (both versions). v7 bridge-type builder additionally writes explicit False (v6 bridge omits) — version drift in the TYPE builder, not the core." }
         9: { name: comment, tcode: string }
@@ -3255,6 +3266,201 @@ handlers:
       address as bytes_16 a6 plus prefix length u7 (proposed, not
       promoted).
 
+  zerotier-instance-149-1:
+    sys-to: [149, 1]
+    status: identified
+    process-id: 0x95
+    process-ref: "./processes.yaml 0x95 (zerotier)"
+    cmd: GET_ALL
+    role: "/zerotier instances (zerotier extra package, arm and arm64 only); also the home of the hidden moon commands"
+    confidence: observed-only
+    fields:
+      row-id: { namespace: session, field: 1 }
+      namespace-user:
+        1: { name: port, tcode: u32, cli-alias: "/zerotier port", label: "Port" }
+        2: { name: identity, tcode: string, cli-alias: "/zerotier identity", label: "Identity", role: "SECRET: <address>:0:<public>:<private>. GETALL returns the private half in clear, as REST does. Redact before logging or committing." }
+        3: { name: interfaces, tcode: u32_array, cli-alias: "/zerotier interfaces", label: "Interfaces", values-from: [20, 0], role: "interface row-ids from [20,0], or interface-list ids from [20,90] (0x02000000 = the list 'all')" }
+        4: { name: route-distance, tcode: u32, cli-alias: "/zerotier route-distance", label: "Route Distance" }
+        5: { name: store-planet, tcode: bytes, confidence: inferred, role: "store record only, never in a GETALL reply; cached planet world (disassembly: raw value next to the planet writer)" }
+        6: { name: store-moons, tcode: message_array, confidence: inferred, role: "store record only, never in a GETALL reply; orbited moons: 7 raw world, 8 u64 moon id, 9 u64 read only when 7 is empty (likely the seed)" }
+        10: { name: backup-priorities, tcode: u32_array, cli-alias: "/zerotier backup-priorities", versions-seen: ["7.25.3"], role: "ZeroTier multipath switch, 7.23 and later. Flat pairs [interface row-id, priority, ...]; the lower priority is preferred. Not in the .jg, so WebFig does not show it. See notes." }
+        256: { name: identity-public, tcode: string, cli-alias: "/zerotier identity.public", label: "Public Identity", role: "read-only" }
+        257: { name: state, tcode: string, cli-alias: "/zerotier state", label: "State", role: "read-only: disabled, starting, running, stopping" }
+        258: { name: online, tcode: bool, cli-alias: "/zerotier online", role: "read-only" }
+        259: { name: tcp-fallback, tcode: bool, cli-alias: "/zerotier tcp-fallback", role: "read-only" }
+        260: { name: moons, tcode: string_array, cli-alias: "/zerotier moons", label: "Moons", role: "read-only: '<16-hex moon id>:<world timestamp>'; '?' in place of the timestamp means the world has not been fetched" }
+      namespace-session:
+        9: { name: comment, tcode: string, cli-alias: "/zerotier comment" }
+        10: { name: disabled, tcode: bool, cli-alias: "/zerotier disabled" }
+        13: { name: preset, tcode: bool, ref: "./std-keys.yaml 0xfe000d", role: "true on the built-in zt1, which cannot be removed ('can not remove preset instance')" }
+        16: { name: name, tcode: string, cli-alias: "/zerotier name", label: "Name" }
+    set:
+      cmd: { value: 0xfe0003, name: CMD_SETOBJ, ref: "./std-commands.yaml 0xfe0003" }
+      scope: "row path; 0xfe0001 = row id plus the written fields. Any change restarts the ZeroTier service."
+      gap: "unknown keys are dropped without an error (0x0b = 1 gave an OK reply and no field), so an OK does not show that a key exists. An odd-length f10 is stored too."
+    commands:
+      1: { name: unknown-1, policy: 0x200, role: "OPEN — needs a valid 0xfe0001 (UNKNOWNID without), then replies OK with no visible effect. Not /zerotier reset." }
+      2: { name: update-moon-json, policy: 0x200, args: "1 instance u32 | 2 identity string; 3 address msg_array of Prfx; 4 moon-json string (optional file to update)", role: "writes <moon>.moon.json and the signed <moon>.moon. The endpoint has no UDP port, so the moon is normally unreachable; see notes." }
+      3: { name: import-moon, policy: 0x80, args: "0xfe0001 instance; 4 string .moon file name" }
+      4: { name: drop-moon, policy: 0x80, args: "0xfe0001 instance; 4 string 16-hex moon id" }
+      5: { name: export-moon, policy: 0x80, args: "0xfe0001 instance; 4 string 16-hex moon id" }
+      6: { name: orbit-moon, policy: 0x80, args: "0xfe0001 instance; 4 string 16-hex moon id; 5 string 10-hex seed address" }
+    notes: |
+      MOONS. Commands 2-6 have shipped since 7.1rc4, but the console,
+      REST and /console/inspect hide them. They still run over WinBox on
+      7.20.8 and 7.25.3. update-moon-json prints each Prfx (see Prfx
+      below) into stableEndpoints as "a.b.c.d/len", where ZeroTier reads
+      the part after "/" as the port. Use a .moon made off the router
+      with zerotier-idtool (real port in stableEndpoints) and
+      import-moon instead: proven live on 7.25.3, peer role MOON with a
+      direct path on port 9993. A seed-only orbit-moon never fetched the
+      world, even with a live direct path to the seed.
+      Prfx fields: 0xfeff1f u32 class (1 = IPv4), 0xfeff20 u32 IPv4 in
+      network byte order, 0xfeff21 IPv6, 0xfeff25 u32 prefix length.
+      BONDING. The policy cannot be chosen. A non-empty f10 makes the
+      handler write linkscore.conf plus a fixed local.conf block:
+      defaultBondingPolicy custom-active-backup (basePolicy
+      active-backup, activeReselect optimize, failoverInterval 1000).
+      Without f10 there is no bonding block and peers show bonded=no.
+      Proven live: bonded, path choice by priority, failover with one
+      lost ping at 1 s intervals, and failback.
+      LOW BANDWIDTH. Not reachable. The bundled zerotier-one daemon reads
+      settings.lowBandwidthMode from local.conf, but the handler has no
+      such string, key or console argument in any version checked
+      (7.1.5 to 7.26rc2). The same holds for allowTcpFallbackRelay,
+      forceTcpRelay, allowSecondaryPort and portMappingEnabled.
+      These are the only two things the handler puts in local.conf: the
+      bonding block here, and "virtual" try-addresses from [149,6].
+    evidence:
+      - source: sample
+        ref: "live arm64 CHR 7.25.3 (2026-12-22): GETALL, SETOBJ f10, error replies for commands 2, 5, 6 and 99 — fixtures/winbox-ipc/7.25.3-zerotier.json; test/profiles/winbox-ipc/zerotier.test.ts"
+      - source: sample
+        ref: "live two-node labs (moons on 7.20.8 + 7.25.3; bonding and hints on 7.25.3); see work/2026-12-zerotier-moons/README.md"
+      - source: code
+        ref: "/nova/bin/zerotier disassembly, 7.25.3; insert-key and string census across 7.15.3, 7.20.8, 7.22, 7.23, 7.24.8, 7.26rc2 (f10 and [149,6] first in 7.23); see work/2026-12-zerotier-moons/README.md"
+      - source: doc
+        ref: "RouterOS 7.25.3 .jg UI descriptors (zerotier.jg ZeroTier Instance map on [149,1])"
+
+  zerotier-controller-network-149-3:
+    sys-to: [149, 3]
+    status: identified
+    process-id: 0x95
+    process-ref: "./processes.yaml 0x95 (zerotier)"
+    cmd: GET_ALL
+    role: "/zerotier/controller — networks hosted on this router. Not in the .jg."
+    confidence: observed-only
+    fields:
+      row-id: { namespace: session, field: 1 }
+      namespace-user:
+        20481: { name: instance, tcode: u32, cli-alias: "/zerotier/controller instance", values-from: [149, 1], role: "0x5001" }
+        20482: { name: private, tcode: bool, cli-alias: "/zerotier/controller private", role: "0x5002" }
+        20483: { name: broadcast, tcode: bool, cli-alias: "/zerotier/controller broadcast", role: "0x5003" }
+        20484: { name: mtu, tcode: u32, cli-alias: "/zerotier/controller mtu", role: "0x5004" }
+        20485: { name: multicast-limit, tcode: u32, cli-alias: "/zerotier/controller multicast-limit", role: "0x5005" }
+        20486: { name: ip6-rfc4193, tcode: bool, cli-alias: "/zerotier/controller ip6-rfc4193", role: "0x5006" }
+        20487: { name: ip6-6plane, tcode: bool, cli-alias: "/zerotier/controller ip6-6plane", role: "0x5007" }
+        20488: { name: ip-range-start, tcode: message, cli-alias: "/zerotier/controller ip-range", role: "0x5008; Prfx" }
+        20489: { name: ip-range-end, tcode: message, cli-alias: "/zerotier/controller ip-range", role: "0x5009; Prfx" }
+        20490: { name: ip6-range-start, tcode: message, confidence: inferred, cli-alias: "/zerotier/controller ip6-range", role: "0x500a; Prfx; from the disassembly, not seen live" }
+        20491: { name: ip6-range-end, tcode: message, confidence: inferred, cli-alias: "/zerotier/controller ip6-range", role: "0x500b; Prfx; from the disassembly, not seen live" }
+        20492: { name: routes, tcode: message_array, cli-alias: "/zerotier/controller routes", role: "0x500c; each element: 0x500e destination Prfx, 0x050f gateway Prfx (0x050f, not 0x500f, in both the reader and the writer)" }
+        20497: { name: network-id, tcode: string, cli-alias: "/zerotier/controller network", role: "0x5011; 16 hex" }
+        20498: { name: store-json, tcode: string, confidence: inferred, role: "0x5012; the daemon's network JSON in the store record; absent from GETALL" }
+      namespace-session:
+        8: { name: inactive, tcode: bool, cli-alias: "/zerotier/controller inactive" }
+        9: { name: comment, tcode: string, cli-alias: "/zerotier/controller comment" }
+        10: { name: disabled, tcode: bool, cli-alias: "/zerotier/controller disabled" }
+        16: { name: name, tcode: string, cli-alias: "/zerotier/controller name" }
+    evidence:
+      - source: sample
+        ref: "live arm64 CHR 7.25.3 (2026-12-22): GETALL read next to REST — fixtures/winbox-ipc/7.25.3-zerotier.json"
+      - source: code
+        ref: "/nova/bin/zerotier 7.25.3 disassembly (field order against the controller JSON writer: private, enableBroadcast, 6plane, rfc4193); see work/2026-12-zerotier-moons/README.md"
+
+  zerotier-controller-member-149-4:
+    sys-to: [149, 4]
+    status: identified
+    process-id: 0x95
+    process-ref: "./processes.yaml 0x95 (zerotier)"
+    cmd: GET_ALL
+    role: "/zerotier/controller/member. Not in the .jg."
+    confidence: observed-only
+    fields:
+      row-id: { namespace: session, field: 1 }
+      namespace-user:
+        24577: { name: network, tcode: u32, cli-alias: "/zerotier/controller/member network", values-from: [149, 3], role: "0x6001" }
+        24578: { name: zt-address, tcode: string, cli-alias: "/zerotier/controller/member zt-address", role: "0x6002; 10 hex" }
+        24579: { name: authorized, tcode: bool, cli-alias: "/zerotier/controller/member authorized", role: "0x6003" }
+        24580: { name: bridge, tcode: bool, cli-alias: "/zerotier/controller/member bridge", role: "0x6004" }
+        24581: { name: ip-address, tcode: message_array, cli-alias: "/zerotier/controller/member ip-address", role: "0x6005; array of Prfx" }
+        24582: { name: store-json, tcode: string, confidence: inferred, role: "0x6006; the daemon's member JSON in the store record; absent from GETALL" }
+        24583: { name: lost, tcode: bool, confidence: inferred, role: "0x6007; sent only when true; name from the console argument list" }
+        24584: { name: last-seen, tcode: u32, cli-alias: "/zerotier/controller/member last-seen", role: "0x6008; age computed from the daemon clock (511 on a connected member, so probably ms); absent on the controller's own node" }
+      namespace-session:
+        8: { name: inactive, tcode: bool, cli-alias: "/zerotier/controller/member inactive" }
+        9: { name: comment, tcode: string, cli-alias: "/zerotier/controller/member comment" }
+        10: { name: disabled, tcode: bool, cli-alias: "/zerotier/controller/member disabled" }
+        16: { name: name, tcode: string, cli-alias: "/zerotier/controller/member name" }
+    evidence:
+      - source: sample
+        ref: "live arm64 CHR 7.25.3 (2026-12-22): GETALL with one authorized and addressed member, read next to REST — fixtures/winbox-ipc/7.25.3-zerotier.json"
+      - source: code
+        ref: "/nova/bin/zerotier 7.25.3 disassembly; see work/2026-12-zerotier-moons/README.md"
+
+  zerotier-peer-149-5:
+    sys-to: [149, 5]
+    status: identified
+    process-id: 0x95
+    process-ref: "./processes.yaml 0x95 (zerotier)"
+    cmd: GET_ALL
+    role: "/zerotier/peer — read-only; the .jg refreshes it every second. Row ids change on every service restart."
+    confidence: observed-only
+    fields:
+      row-id: { namespace: session, field: 1 }
+      namespace-user:
+        28673: { name: instance, tcode: u32, cli-alias: "/zerotier/peer instance", label: "Instance", values-from: [149, 1], role: "0x7001" }
+        28674: { name: zt-address, tcode: string, cli-alias: "/zerotier/peer zt-address", label: "Zt Address", role: "0x7002" }
+        28675: { name: bonded, tcode: bool, cli-alias: "/zerotier/peer bonded", role: "0x7003; true once backup-priorities is set and the peer has paths" }
+        28676: { name: latency, tcode: u32, cli-alias: "/zerotier/peer latency", label: "Latency", role: "0x7004; milliseconds; absent without a path; 0 on bonded peers" }
+        28677: { name: role, tcode: string, cli-alias: "/zerotier/peer role", label: "Role", role: "0x7005; LEAF, PLANET or MOON" }
+        28678: { name: path, tcode: string_array, cli-alias: "/zerotier/peer path", label: "Path", role: "0x7006; one 'active,preferred,<ip>/<port>,recvd:<age>,sent:<age>' string per path" }
+    evidence:
+      - source: sample
+        ref: "live arm64 CHR 7.25.3 (2026-12-22): GETALL with a bonded peer — fixtures/winbox-ipc/7.25.3-zerotier.json"
+      - source: doc
+        ref: "RouterOS 7.25.3 .jg UI descriptors (zerotier.jg Peer map on [149,5])"
+
+  zerotier-peer-hint-149-6:
+    sys-to: [149, 6]
+    status: identified
+    process-id: 0x95
+    process-ref: "./processes.yaml 0x95 (zerotier)"
+    cmd: GET_ALL
+    role: "/zerotier/peer/hint — known addresses for a peer; 7.23 and later. In the console and REST, not in the .jg."
+    confidence: observed-only
+    fields:
+      row-id: { namespace: session, field: 1 }
+      namespace-user:
+        28929: { name: instance, tcode: u32, cli-alias: "/zerotier/peer/hint instance", values-from: [149, 1], role: "0x7101" }
+        28930: { name: identity, tcode: string, cli-alias: "/zerotier/peer/hint identity", role: "0x7102; the peer's full public identity. A bare 10-hex address fails with 'invalid public key in identity'." }
+        28931: { name: addresses, tcode: message_array, cli-alias: "/zerotier/peer/hint addresses", role: "0x7103; Prfx per address; paired by index with 0x7104" }
+        28932: { name: ports, tcode: u32_array, cli-alias: "/zerotier/peer/hint addresses", role: "0x7104; UDP port per address (the '/port' part of the CLI value)" }
+      namespace-session:
+        9: { name: comment, tcode: string, cli-alias: "/zerotier/peer/hint comment" }
+        10: { name: disabled, tcode: bool, cli-alias: "/zerotier/peer/hint disabled" }
+    notes: |
+      The handler writes each hint as a "virtual" try-list in local.conf
+      and seeds peers.d. With no root server reachable, a node stayed at
+      REQUESTING_CONFIGURATION; one hint for the controller node brought
+      the network to OK over a direct path. That makes it the supported
+      way to reach a known peer without roots. Unlike a moon, it relays
+      nothing for other nodes.
+    evidence:
+      - source: sample
+        ref: "live arm64 CHR 7.25.3 (2026-12-22): GETALL with two addresses — fixtures/winbox-ipc/7.25.3-zerotier.json; no-roots control and hint run in work/2026-12-zerotier-moons/README.md"
+      - source: code
+        ref: "/nova/bin/zerotier 7.25.3 disassembly (local.conf 'virtual' writer); see work/2026-12-zerotier-moons/README.md"
+
 investigation-trail:
   - date: 2026-07-14
     finding: |
@@ -3398,3 +3604,9 @@ investigation-trail:
       provider unlocated, out of
       scope); v7 family string block
       recorded.
+  - date: 2026-12-22
+    finding: |
+      ZeroTier batch (issue #19): [149,1/3/4/5/6] mapped on 7.25.3
+      arm64, with the hidden moon commands. backup-priorities (f10) is
+      the only bonding control and lowBandwidthMode has no control at
+      all. [149,2] answers NOTIMP to GETALL.

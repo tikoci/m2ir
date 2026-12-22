@@ -84,7 +84,13 @@ errors:
       - source: sample
         ref: "WinBox 4.4 recovery run (step 5 follow-up, 7.25, 2026-11-22): SETOBJ [16,2] moving a port onto an interface that is already a port -> FAILED + errstr 'device already added as bridge port' (a validation error, not a malformed request) — fixtures/winbox-ipc/7.25-winbox4-recovery.json marks instruct-r0+r1, ui-r1c"
   0xfe0007: { canonical-name: ERROR_EXISTS,         confidence: documented }
-  0xfe0009: { canonical-name: ERROR_NOTALLOWED,     confidence: documented }
+  0xfe0009:
+    canonical-name: ERROR_NOTALLOWED
+    confidence: documented
+    notes: "First live sighting: a command number the handler has no policy for, e.g. 99 on [149,1] (also seen on [24,2]). No errstr."
+    evidence:
+      - source: sample
+        ref: "live arm64 CHR 7.25.3 (2026-12-22): command 99 on [149,1] -> NOTALLOWED — fixtures/winbox-ipc/7.25.3-zerotier.json"
   0xfe000a: { canonical-name: ERROR_TOOBIG,         confidence: documented }
   0xfe000b: { canonical-name: ERROR_UNKNOWNNEXTID,  confidence: documented }
   0xfe000c: { canonical-name: ERROR_BUSY,           confidence: documented }

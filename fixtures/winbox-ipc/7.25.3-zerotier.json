@@ -1,0 +1,1545 @@
+{
+	"provenance": {
+		"report": "work/2026-12-zerotier-moons/README.md (2026-12-22)",
+		"routeros_version": "7.25.3",
+		"route": "[149,1] [149,2] [149,3] [149,4] [149,5] [149,6]",
+		"note": "arm64 CHR, zerotier package. Plaintext M2 hex plus decoded entries. ZeroTier identities are same-length placeholders: public key zeroed, secret all f. ZeroTier addresses belong to throwaway lab nodes; 198.51.100.0/24, 203.0.113.0/24 and 192.0.2.0/24 are lab networks."
+	},
+	"records": [
+		{
+			"id": "instance-set-backup-priorities-tx",
+			"role": "SETOBJ zt1 backup-priorities=ether2:1,ether3:2 request",
+			"source": "lab CHR A reqId=2 tx",
+			"hex": "4d320500ff010600ff09020700ff080300fe000100ff88020095000000010000000200ff880200000000000b0000000100fe09010a000088040003000000010000000400000002000000",
+			"cmd": 16646147,
+			"to": [149, 1],
+			"from": [0, 11],
+			"reqId": 2,
+			"entries": [
+				{
+					"key": "0xff0005",
+					"tcode": "0x1",
+					"value": true
+				},
+				{
+					"key": "0xff0006",
+					"tcode": "0x9",
+					"value": 2
+				},
+				{
+					"key": "0xff0007",
+					"tcode": "0x8",
+					"value": 16646147
+				},
+				{
+					"key": "0xff0001",
+					"tcode": "0x88",
+					"value": [149, 1]
+				},
+				{
+					"key": "0xff0002",
+					"tcode": "0x88",
+					"value": [0, 11]
+				},
+				{
+					"key": "0xfe0001",
+					"tcode": "0x9",
+					"value": 1
+				},
+				{
+					"key": "0x00000a",
+					"tcode": "0x88",
+					"value": [3, 1, 4, 2]
+				}
+			]
+		},
+		{
+			"id": "instance-set-backup-priorities-rx",
+			"role": "SETOBJ zt1 backup-priorities=ether2:1,ether3:2 reply",
+			"source": "lab CHR A reqId=2 rx",
+			"hex": "4d320100ff880200000000000b0000000200ff88020095000000010000001c00ffa0010010006d73672d70726f78792d372e32352e330300ff09020600ff0902",
+			"cmd": null,
+			"to": [0, 11],
+			"from": [149, 1],
+			"reqId": 2,
+			"entries": [
+				{
+					"key": "0xff0001",
+					"tcode": "0x88",
+					"value": [0, 11]
+				},
+				{
+					"key": "0xff0002",
+					"tcode": "0x88",
+					"value": [149, 1]
+				},
+				{
+					"key": "0xff001c",
+					"tcode": "0xa0",
+					"value": ["msg-proxy-7.25.3"]
+				},
+				{
+					"key": "0xff0003",
+					"tcode": "0x9",
+					"value": 2
+				},
+				{
+					"key": "0xff0006",
+					"tcode": "0x9",
+					"value": 2
+				}
+			]
+		},
+		{
+			"id": "instance-getall-tx",
+			"role": "GETALL [149,1] request",
+			"source": "lab CHR A reqId=3 tx",
+			"hex": "4d320500ff010600ff09030700ff080400fe000100ff88020095000000010000000200ff880200000000000b000000",
+			"cmd": 16646148,
+			"to": [149, 1],
+			"from": [0, 11],
+			"reqId": 3,
+			"entries": [
+				{
+					"key": "0xff0005",
+					"tcode": "0x1",
+					"value": true
+				},
+				{
+					"key": "0xff0006",
+					"tcode": "0x9",
+					"value": 3
+				},
+				{
+					"key": "0xff0007",
+					"tcode": "0x8",
+					"value": 16646148
+				},
+				{
+					"key": "0xff0001",
+					"tcode": "0x88",
+					"value": [149, 1]
+				},
+				{
+					"key": "0xff0002",
+					"tcode": "0x88",
+					"value": [0, 11]
+				}
+			]
+		},
+		{
+			"id": "instance-getall-rx",
+			"role": "GETALL [149,1] reply",
+			"source": "lab CHR A reqId=3 rx",
+			"hex": "4d320100ff880200000000000b0000000200ff88020095000000010000001c00ffa0010010006d73672d70726f78792d372e32352e330200fea801005f024d32040100a001001e00303030303030373632376632393930363a313739373937323839373636320a00008804000300000001000000040000000200000003000088020003000000040000000d00fe01020100010a00fe0004000009010100fe09010100000809270000010100210772756e6e696e67000100218d373632376632393930363a303a3030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030020000200e01373632376632393930363a303a30303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303a66666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666660900fe21365a65726f546965722043656e7472616c20636f6e74726f6c6c6572202d2068747470733a2f2f6d792e7a65726f746965722e636f6d2f1000fe21037a74310300ff09021900fe09010600ff0903",
+			"cmd": null,
+			"to": [0, 11],
+			"from": [149, 1],
+			"reqId": 3,
+			"entries": [
+				{
+					"key": "0xff0001",
+					"tcode": "0x88",
+					"value": [0, 11]
+				},
+				{
+					"key": "0xff0002",
+					"tcode": "0x88",
+					"value": [149, 1]
+				},
+				{
+					"key": "0xff001c",
+					"tcode": "0xa0",
+					"value": ["msg-proxy-7.25.3"]
+				},
+				{
+					"key": "0xfe0002",
+					"tcode": "0xa8",
+					"value": [
+						[
+							{
+								"key": "0x000104",
+								"tcode": "0xa0",
+								"value": ["0000007627f29906:1797972897662"]
+							},
+							{
+								"key": "0x00000a",
+								"tcode": "0x88",
+								"value": [3, 1, 4, 2]
+							},
+							{
+								"key": "0x000003",
+								"tcode": "0x88",
+								"value": [3, 4]
+							},
+							{
+								"key": "0xfe000d",
+								"tcode": "0x1",
+								"value": true
+							},
+							{
+								"key": "0x000102",
+								"tcode": "0x1",
+								"value": true
+							},
+							{
+								"key": "0xfe000a",
+								"tcode": "0x0",
+								"value": false
+							},
+							{
+								"key": "0x000004",
+								"tcode": "0x9",
+								"value": 1
+							},
+							{
+								"key": "0xfe0001",
+								"tcode": "0x9",
+								"value": 1
+							},
+							{
+								"key": "0x000001",
+								"tcode": "0x8",
+								"value": 9993
+							},
+							{
+								"key": "0x000101",
+								"tcode": "0x21",
+								"value": "running"
+							},
+							{
+								"key": "0x000100",
+								"tcode": "0x21",
+								"value": "7627f29906:0:00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+							},
+							{
+								"key": "0x000002",
+								"tcode": "0x20",
+								"value": "7627f29906:0:00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+							},
+							{
+								"key": "0xfe0009",
+								"tcode": "0x21",
+								"value": "ZeroTier Central controller - https://my.zerotier.com/"
+							},
+							{
+								"key": "0xfe0010",
+								"tcode": "0x21",
+								"value": "zt1"
+							}
+						]
+					]
+				},
+				{
+					"key": "0xff0003",
+					"tcode": "0x9",
+					"value": 2
+				},
+				{
+					"key": "0xfe0019",
+					"tcode": "0x9",
+					"value": 1
+				},
+				{
+					"key": "0xff0006",
+					"tcode": "0x9",
+					"value": 3
+				}
+			]
+		},
+		{
+			"id": "controller-network-getall-tx",
+			"role": "GETALL [149,3] request",
+			"source": "lab CHR A reqId=4 tx",
+			"hex": "4d320500ff010600ff09040700ff080400fe000100ff88020095000000030000000200ff880200000000000b000000",
+			"cmd": 16646148,
+			"to": [149, 3],
+			"from": [0, 11],
+			"reqId": 4,
+			"entries": [
+				{
+					"key": "0xff0005",
+					"tcode": "0x1",
+					"value": true
+				},
+				{
+					"key": "0xff0006",
+					"tcode": "0x9",
+					"value": 4
+				},
+				{
+					"key": "0xff0007",
+					"tcode": "0x8",
+					"value": 16646148
+				},
+				{
+					"key": "0xff0001",
+					"tcode": "0x88",
+					"value": [149, 3]
+				},
+				{
+					"key": "0xff0002",
+					"tcode": "0x88",
+					"value": [0, 11]
+				}
+			]
+		},
+		{
+			"id": "controller-network-getall-rx",
+			"role": "GETALL [149,3] reply",
+			"source": "lab CHR A reqId=4 rx",
+			"hex": "4d320100ff880200000000000b0000000200ff88020095000000030000001c00ffa0010010006d73672d70726f78792d372e32352e330200fea801009e004d320c5000a801001b004d320e500029144d3225fffe09181ffffe090120fffe08c0000200025000010350000106500000075000000800fe000a00fe000100fe0901015000090104500008f00a00000550000920095000290f4d321ffffe090120fffe08c0000214085000290f4d321ffffe090120fffe08c000020a1150002110373632376632393930363730303563330900fe21001000fe21036c61620300ff09021900fe09010600ff0904",
+			"cmd": null,
+			"to": [0, 11],
+			"from": [149, 3],
+			"reqId": 4,
+			"entries": [
+				{
+					"key": "0xff0001",
+					"tcode": "0x88",
+					"value": [0, 11]
+				},
+				{
+					"key": "0xff0002",
+					"tcode": "0x88",
+					"value": [149, 3]
+				},
+				{
+					"key": "0xff001c",
+					"tcode": "0xa0",
+					"value": ["msg-proxy-7.25.3"]
+				},
+				{
+					"key": "0xfe0002",
+					"tcode": "0xa8",
+					"value": [
+						[
+							{
+								"key": "0x00500c",
+								"tcode": "0xa8",
+								"value": [
+									[
+										{
+											"key": "0x00500e",
+											"tcode": "0x29",
+											"value": [
+												{
+													"key": "0xfeff25",
+													"tcode": "0x9",
+													"value": 24
+												},
+												{
+													"key": "0xfeff1f",
+													"tcode": "0x9",
+													"value": 1
+												},
+												{
+													"key": "0xfeff20",
+													"tcode": "0x8",
+													"value": 131264
+												}
+											]
+										}
+									]
+								]
+							},
+							{
+								"key": "0x005002",
+								"tcode": "0x1",
+								"value": true
+							},
+							{
+								"key": "0x005003",
+								"tcode": "0x1",
+								"value": true
+							},
+							{
+								"key": "0x005006",
+								"tcode": "0x0",
+								"value": false
+							},
+							{
+								"key": "0x005007",
+								"tcode": "0x0",
+								"value": false
+							},
+							{
+								"key": "0xfe0008",
+								"tcode": "0x0",
+								"value": false
+							},
+							{
+								"key": "0xfe000a",
+								"tcode": "0x0",
+								"value": false
+							},
+							{
+								"key": "0xfe0001",
+								"tcode": "0x9",
+								"value": 1
+							},
+							{
+								"key": "0x005001",
+								"tcode": "0x9",
+								"value": 1
+							},
+							{
+								"key": "0x005004",
+								"tcode": "0x8",
+								"value": 2800
+							},
+							{
+								"key": "0x005005",
+								"tcode": "0x9",
+								"value": 32
+							},
+							{
+								"key": "0x005009",
+								"tcode": "0x29",
+								"value": [
+									{
+										"key": "0xfeff1f",
+										"tcode": "0x9",
+										"value": 1
+									},
+									{
+										"key": "0xfeff20",
+										"tcode": "0x8",
+										"value": 335675584
+									}
+								]
+							},
+							{
+								"key": "0x005008",
+								"tcode": "0x29",
+								"value": [
+									{
+										"key": "0xfeff1f",
+										"tcode": "0x9",
+										"value": 1
+									},
+									{
+										"key": "0xfeff20",
+										"tcode": "0x8",
+										"value": 167903424
+									}
+								]
+							},
+							{
+								"key": "0x005011",
+								"tcode": "0x21",
+								"value": "7627f299067005c3"
+							},
+							{
+								"key": "0xfe0009",
+								"tcode": "0x21",
+								"value": ""
+							},
+							{
+								"key": "0xfe0010",
+								"tcode": "0x21",
+								"value": "lab"
+							}
+						]
+					]
+				},
+				{
+					"key": "0xff0003",
+					"tcode": "0x9",
+					"value": 2
+				},
+				{
+					"key": "0xfe0019",
+					"tcode": "0x9",
+					"value": 1
+				},
+				{
+					"key": "0xff0006",
+					"tcode": "0x9",
+					"value": 4
+				}
+			]
+		},
+		{
+			"id": "controller-member-getall-tx",
+			"role": "GETALL [149,4] request",
+			"source": "lab CHR A reqId=5 tx",
+			"hex": "4d320500ff010600ff09050700ff080400fe000100ff88020095000000040000000200ff880200000000000b000000",
+			"cmd": 16646148,
+			"to": [149, 4],
+			"from": [0, 11],
+			"reqId": 5,
+			"entries": [
+				{
+					"key": "0xff0005",
+					"tcode": "0x1",
+					"value": true
+				},
+				{
+					"key": "0xff0006",
+					"tcode": "0x9",
+					"value": 5
+				},
+				{
+					"key": "0xff0007",
+					"tcode": "0x8",
+					"value": 16646148
+				},
+				{
+					"key": "0xff0001",
+					"tcode": "0x88",
+					"value": [149, 4]
+				},
+				{
+					"key": "0xff0002",
+					"tcode": "0x88",
+					"value": [0, 11]
+				}
+			]
+		},
+		{
+			"id": "controller-member-getall-rx",
+			"role": "GETALL [149,4] reply",
+			"source": "lab CHR A reqId=5 rx",
+			"hex": "4d320100ff880200000000000b0000000200ff88020095000000040000001c00ffa0010010006d73672d70726f78792d372e32352e330200fea802004c004d32056000a801000f004d321ffffe090120fffe08c000020a03600001046000000800fe000a00fe000100fe09010160000901026000210a373632376632393930360900fe21001000fe210054004d32056000a801000f004d321ffffe090120fffe08c000020c03600001046000000800fe000a00fe000100fe090208600008ff0100000160000901026000210a663666373766323563650900fe21001000fe21000300ff09021900fe09020600ff0905",
+			"cmd": null,
+			"to": [0, 11],
+			"from": [149, 4],
+			"reqId": 5,
+			"entries": [
+				{
+					"key": "0xff0001",
+					"tcode": "0x88",
+					"value": [0, 11]
+				},
+				{
+					"key": "0xff0002",
+					"tcode": "0x88",
+					"value": [149, 4]
+				},
+				{
+					"key": "0xff001c",
+					"tcode": "0xa0",
+					"value": ["msg-proxy-7.25.3"]
+				},
+				{
+					"key": "0xfe0002",
+					"tcode": "0xa8",
+					"value": [
+						[
+							{
+								"key": "0x006005",
+								"tcode": "0xa8",
+								"value": [
+									[
+										{
+											"key": "0xfeff1f",
+											"tcode": "0x9",
+											"value": 1
+										},
+										{
+											"key": "0xfeff20",
+											"tcode": "0x8",
+											"value": 167903424
+										}
+									]
+								]
+							},
+							{
+								"key": "0x006003",
+								"tcode": "0x1",
+								"value": true
+							},
+							{
+								"key": "0x006004",
+								"tcode": "0x0",
+								"value": false
+							},
+							{
+								"key": "0xfe0008",
+								"tcode": "0x0",
+								"value": false
+							},
+							{
+								"key": "0xfe000a",
+								"tcode": "0x0",
+								"value": false
+							},
+							{
+								"key": "0xfe0001",
+								"tcode": "0x9",
+								"value": 1
+							},
+							{
+								"key": "0x006001",
+								"tcode": "0x9",
+								"value": 1
+							},
+							{
+								"key": "0x006002",
+								"tcode": "0x21",
+								"value": "7627f29906"
+							},
+							{
+								"key": "0xfe0009",
+								"tcode": "0x21",
+								"value": ""
+							},
+							{
+								"key": "0xfe0010",
+								"tcode": "0x21",
+								"value": ""
+							}
+						],
+						[
+							{
+								"key": "0x006005",
+								"tcode": "0xa8",
+								"value": [
+									[
+										{
+											"key": "0xfeff1f",
+											"tcode": "0x9",
+											"value": 1
+										},
+										{
+											"key": "0xfeff20",
+											"tcode": "0x8",
+											"value": 201457856
+										}
+									]
+								]
+							},
+							{
+								"key": "0x006003",
+								"tcode": "0x1",
+								"value": true
+							},
+							{
+								"key": "0x006004",
+								"tcode": "0x0",
+								"value": false
+							},
+							{
+								"key": "0xfe0008",
+								"tcode": "0x0",
+								"value": false
+							},
+							{
+								"key": "0xfe000a",
+								"tcode": "0x0",
+								"value": false
+							},
+							{
+								"key": "0xfe0001",
+								"tcode": "0x9",
+								"value": 2
+							},
+							{
+								"key": "0x006008",
+								"tcode": "0x8",
+								"value": 511
+							},
+							{
+								"key": "0x006001",
+								"tcode": "0x9",
+								"value": 1
+							},
+							{
+								"key": "0x006002",
+								"tcode": "0x21",
+								"value": "f6f77f25ce"
+							},
+							{
+								"key": "0xfe0009",
+								"tcode": "0x21",
+								"value": ""
+							},
+							{
+								"key": "0xfe0010",
+								"tcode": "0x21",
+								"value": ""
+							}
+						]
+					]
+				},
+				{
+					"key": "0xff0003",
+					"tcode": "0x9",
+					"value": 2
+				},
+				{
+					"key": "0xfe0019",
+					"tcode": "0x9",
+					"value": 2
+				},
+				{
+					"key": "0xff0006",
+					"tcode": "0x9",
+					"value": 5
+				}
+			]
+		},
+		{
+			"id": "peer-getall-tx",
+			"role": "GETALL [149,5] request",
+			"source": "lab CHR A reqId=6 tx",
+			"hex": "4d320500ff010600ff09060700ff080400fe000100ff88020095000000050000000200ff880200000000000b000000",
+			"cmd": 16646148,
+			"to": [149, 5],
+			"from": [0, 11],
+			"reqId": 6,
+			"entries": [
+				{
+					"key": "0xff0005",
+					"tcode": "0x1",
+					"value": true
+				},
+				{
+					"key": "0xff0006",
+					"tcode": "0x9",
+					"value": 6
+				},
+				{
+					"key": "0xff0007",
+					"tcode": "0x8",
+					"value": 16646148
+				},
+				{
+					"key": "0xff0001",
+					"tcode": "0x88",
+					"value": [149, 5]
+				},
+				{
+					"key": "0xff0002",
+					"tcode": "0x88",
+					"value": [0, 11]
+				}
+			]
+		},
+		{
+			"id": "peer-getall-rx",
+			"role": "GETALL [149,5] reply",
+			"source": "lab CHR A reqId=6 rx",
+			"hex": "4d320100ff880200000000000b0000000200ff88020095000000050000001c00ffa0010010006d73672d70726f78792d372e32352e330200fea805002a004d320370000001700009010100fe09290570002106504c414e4554027000210a373738636465373139302a004d320370000001700009010100fe092a0570002106504c414e4554027000210a636166653034656261392a004d320370000001700009010100fe092b0570002106504c414e4554027000210a636166653830656437342a004d320370000001700009010100fe092c0570002106504c414e4554027000210a63616665666436373137b4034d32067000a0120039006163746976652c7072656665727265642c3139382e35312e3130302e322f393939332c72656376643a3531366d732c73656e743a3531366d732e006163746976652c3230332e302e3131332e322f393939332c72656376643a3531356d732c73656e743a3531356d732f006163746976652c3139382e35312e3130302e322f393939332c72656376643a3531346d732c73656e743a3531346d732e006163746976652c3230332e302e3131332e322f393939332c72656376643a3531336d732c73656e743a3531336d732f006163746976652c3139382e35312e3130302e322f393939332c72656376643a3531326d732c73656e743a3531326d732e006163746976652c3230332e302e3131332e322f393939332c72656376643a3531316d732c73656e743a3531316d7330006163746976652c3139382e35312e3130302e322f32373439372c72656376643a3531356d732c73656e743a3531356d7330006163746976652c3139382e35312e3130302e322f32373439372c72656376643a3531346d732c73656e743a3531346d7330006163746976652c3139382e35312e3130302e322f32373439372c72656376643a3531326d732c73656e743a3531326d7330006163746976652c3139382e35312e3130302e322f36313339302c72656376643a3531356d732c73656e743a3531356d7331006163746976652c3230332e302e3131332e322f32373439372c72656376643a317331356d732c73656e743a317331356d732f006163746976652c3230332e302e3131332e322f36313339302c72656376643a3531346d732c73656e743a3531346d7330006163746976652c3139382e35312e3130302e322f36313339302c72656376643a3531346d732c73656e743a3531346d732f006163746976652c3230332e302e3131332e322f32373439372c72656376643a3835316d732c73656e743a3835316d732f006163746976652c3230332e302e3131332e322f36313339302c72656376643a3531326d732c73656e743a3531336d7330006163746976652c3139382e35312e3130302e322f36313339302c72656376643a3531326d732c73656e743a3531326d732f006163746976652c3230332e302e3131332e322f32373439372c72656376643a3531316d732c73656e743a3531316d732f006163746976652c3230332e302e3131332e322f36313339302c72656376643a3531316d732c73656e743a3531316d730370000101700009010100fe092d047000090005700021044c454146027000210a663666373766323563650300ff09021900fe09050600ff0906",
+			"cmd": null,
+			"to": [0, 11],
+			"from": [149, 5],
+			"reqId": 6,
+			"entries": [
+				{
+					"key": "0xff0001",
+					"tcode": "0x88",
+					"value": [0, 11]
+				},
+				{
+					"key": "0xff0002",
+					"tcode": "0x88",
+					"value": [149, 5]
+				},
+				{
+					"key": "0xff001c",
+					"tcode": "0xa0",
+					"value": ["msg-proxy-7.25.3"]
+				},
+				{
+					"key": "0xfe0002",
+					"tcode": "0xa8",
+					"value": [
+						[
+							{
+								"key": "0x007003",
+								"tcode": "0x0",
+								"value": false
+							},
+							{
+								"key": "0x007001",
+								"tcode": "0x9",
+								"value": 1
+							},
+							{
+								"key": "0xfe0001",
+								"tcode": "0x9",
+								"value": 41
+							},
+							{
+								"key": "0x007005",
+								"tcode": "0x21",
+								"value": "PLANET"
+							},
+							{
+								"key": "0x007002",
+								"tcode": "0x21",
+								"value": "778cde7190"
+							}
+						],
+						[
+							{
+								"key": "0x007003",
+								"tcode": "0x0",
+								"value": false
+							},
+							{
+								"key": "0x007001",
+								"tcode": "0x9",
+								"value": 1
+							},
+							{
+								"key": "0xfe0001",
+								"tcode": "0x9",
+								"value": 42
+							},
+							{
+								"key": "0x007005",
+								"tcode": "0x21",
+								"value": "PLANET"
+							},
+							{
+								"key": "0x007002",
+								"tcode": "0x21",
+								"value": "cafe04eba9"
+							}
+						],
+						[
+							{
+								"key": "0x007003",
+								"tcode": "0x0",
+								"value": false
+							},
+							{
+								"key": "0x007001",
+								"tcode": "0x9",
+								"value": 1
+							},
+							{
+								"key": "0xfe0001",
+								"tcode": "0x9",
+								"value": 43
+							},
+							{
+								"key": "0x007005",
+								"tcode": "0x21",
+								"value": "PLANET"
+							},
+							{
+								"key": "0x007002",
+								"tcode": "0x21",
+								"value": "cafe80ed74"
+							}
+						],
+						[
+							{
+								"key": "0x007003",
+								"tcode": "0x0",
+								"value": false
+							},
+							{
+								"key": "0x007001",
+								"tcode": "0x9",
+								"value": 1
+							},
+							{
+								"key": "0xfe0001",
+								"tcode": "0x9",
+								"value": 44
+							},
+							{
+								"key": "0x007005",
+								"tcode": "0x21",
+								"value": "PLANET"
+							},
+							{
+								"key": "0x007002",
+								"tcode": "0x21",
+								"value": "cafefd6717"
+							}
+						],
+						[
+							{
+								"key": "0x007006",
+								"tcode": "0xa0",
+								"value": [
+									"active,preferred,198.51.100.2/9993,recvd:516ms,sent:516ms",
+									"active,203.0.113.2/9993,recvd:515ms,sent:515ms",
+									"active,198.51.100.2/9993,recvd:514ms,sent:514ms",
+									"active,203.0.113.2/9993,recvd:513ms,sent:513ms",
+									"active,198.51.100.2/9993,recvd:512ms,sent:512ms",
+									"active,203.0.113.2/9993,recvd:511ms,sent:511ms",
+									"active,198.51.100.2/27497,recvd:515ms,sent:515ms",
+									"active,198.51.100.2/27497,recvd:514ms,sent:514ms",
+									"active,198.51.100.2/27497,recvd:512ms,sent:512ms",
+									"active,198.51.100.2/61390,recvd:515ms,sent:515ms",
+									"active,203.0.113.2/27497,recvd:1s15ms,sent:1s15ms",
+									"active,203.0.113.2/61390,recvd:514ms,sent:514ms",
+									"active,198.51.100.2/61390,recvd:514ms,sent:514ms",
+									"active,203.0.113.2/27497,recvd:851ms,sent:851ms",
+									"active,203.0.113.2/61390,recvd:512ms,sent:513ms",
+									"active,198.51.100.2/61390,recvd:512ms,sent:512ms",
+									"active,203.0.113.2/27497,recvd:511ms,sent:511ms",
+									"active,203.0.113.2/61390,recvd:511ms,sent:511ms"
+								]
+							},
+							{
+								"key": "0x007003",
+								"tcode": "0x1",
+								"value": true
+							},
+							{
+								"key": "0x007001",
+								"tcode": "0x9",
+								"value": 1
+							},
+							{
+								"key": "0xfe0001",
+								"tcode": "0x9",
+								"value": 45
+							},
+							{
+								"key": "0x007004",
+								"tcode": "0x9",
+								"value": 0
+							},
+							{
+								"key": "0x007005",
+								"tcode": "0x21",
+								"value": "LEAF"
+							},
+							{
+								"key": "0x007002",
+								"tcode": "0x21",
+								"value": "f6f77f25ce"
+							}
+						]
+					]
+				},
+				{
+					"key": "0xff0003",
+					"tcode": "0x9",
+					"value": 2
+				},
+				{
+					"key": "0xfe0019",
+					"tcode": "0x9",
+					"value": 5
+				},
+				{
+					"key": "0xff0006",
+					"tcode": "0x9",
+					"value": 6
+				}
+			]
+		},
+		{
+			"id": "peer-hint-getall-tx",
+			"role": "GETALL [149,6] request",
+			"source": "lab CHR A reqId=7 tx",
+			"hex": "4d320500ff010600ff09070700ff080400fe000100ff88020095000000060000000200ff880200000000000b000000",
+			"cmd": 16646148,
+			"to": [149, 6],
+			"from": [0, 11],
+			"reqId": 7,
+			"entries": [
+				{
+					"key": "0xff0005",
+					"tcode": "0x1",
+					"value": true
+				},
+				{
+					"key": "0xff0006",
+					"tcode": "0x9",
+					"value": 7
+				},
+				{
+					"key": "0xff0007",
+					"tcode": "0x8",
+					"value": 16646148
+				},
+				{
+					"key": "0xff0001",
+					"tcode": "0x88",
+					"value": [149, 6]
+				},
+				{
+					"key": "0xff0002",
+					"tcode": "0x88",
+					"value": [0, 11]
+				}
+			]
+		},
+		{
+			"id": "peer-hint-getall-rx",
+			"role": "GETALL [149,6] reply",
+			"source": "lab CHR A reqId=7 rx",
+			"hex": "4d320100ff880200000000000b0000000200ff88020095000000060000001c00ffa0010010006d73672d70726f78792d372e32352e330200fea80100dd004d320471008802000927000009270000037100a802000f004d321ffffe090120fffe08c63364020f004d321ffffe090120fffe08cb0071020a00fe000100fe09010171000901027100218d663666373766323563653a303a30303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030300900fe21000300ff09021900fe09010600ff0907",
+			"cmd": null,
+			"to": [0, 11],
+			"from": [149, 6],
+			"reqId": 7,
+			"entries": [
+				{
+					"key": "0xff0001",
+					"tcode": "0x88",
+					"value": [0, 11]
+				},
+				{
+					"key": "0xff0002",
+					"tcode": "0x88",
+					"value": [149, 6]
+				},
+				{
+					"key": "0xff001c",
+					"tcode": "0xa0",
+					"value": ["msg-proxy-7.25.3"]
+				},
+				{
+					"key": "0xfe0002",
+					"tcode": "0xa8",
+					"value": [
+						[
+							{
+								"key": "0x007104",
+								"tcode": "0x88",
+								"value": [9993, 9993]
+							},
+							{
+								"key": "0x007103",
+								"tcode": "0xa8",
+								"value": [
+									[
+										{
+											"key": "0xfeff1f",
+											"tcode": "0x9",
+											"value": 1
+										},
+										{
+											"key": "0xfeff20",
+											"tcode": "0x8",
+											"value": 40121286
+										}
+									],
+									[
+										{
+											"key": "0xfeff1f",
+											"tcode": "0x9",
+											"value": 1
+										},
+										{
+											"key": "0xfeff20",
+											"tcode": "0x8",
+											"value": 40960203
+										}
+									]
+								]
+							},
+							{
+								"key": "0xfe000a",
+								"tcode": "0x0",
+								"value": false
+							},
+							{
+								"key": "0xfe0001",
+								"tcode": "0x9",
+								"value": 1
+							},
+							{
+								"key": "0x007101",
+								"tcode": "0x9",
+								"value": 1
+							},
+							{
+								"key": "0x007102",
+								"tcode": "0x21",
+								"value": "f6f77f25ce:0:00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+							},
+							{
+								"key": "0xfe0009",
+								"tcode": "0x21",
+								"value": ""
+							}
+						]
+					]
+				},
+				{
+					"key": "0xff0003",
+					"tcode": "0x9",
+					"value": 2
+				},
+				{
+					"key": "0xfe0019",
+					"tcode": "0x9",
+					"value": 1
+				},
+				{
+					"key": "0xff0006",
+					"tcode": "0x9",
+					"value": 7
+				}
+			]
+		},
+		{
+			"id": "handler-2-getall-tx",
+			"role": "GETALL [149,2] request",
+			"source": "lab CHR A reqId=8 tx",
+			"hex": "4d320500ff010600ff09080700ff080400fe000100ff88020095000000020000000200ff880200000000000b000000",
+			"cmd": 16646148,
+			"to": [149, 2],
+			"from": [0, 11],
+			"reqId": 8,
+			"entries": [
+				{
+					"key": "0xff0005",
+					"tcode": "0x1",
+					"value": true
+				},
+				{
+					"key": "0xff0006",
+					"tcode": "0x9",
+					"value": 8
+				},
+				{
+					"key": "0xff0007",
+					"tcode": "0x8",
+					"value": 16646148
+				},
+				{
+					"key": "0xff0001",
+					"tcode": "0x88",
+					"value": [149, 2]
+				},
+				{
+					"key": "0xff0002",
+					"tcode": "0x88",
+					"value": [0, 11]
+				}
+			]
+		},
+		{
+			"id": "handler-2-getall-rx",
+			"role": "GETALL [149,2] reply",
+			"source": "lab CHR A reqId=8 rx",
+			"hex": "4d320100ff880200000000000b0000000200ff88020095000000020000001c00ffa0010010006d73672d70726f78792d372e32352e330800ff080300fe000300ff09020400ff09020600ff0908",
+			"cmd": null,
+			"to": [0, 11],
+			"from": [149, 2],
+			"reqId": 8,
+			"entries": [
+				{
+					"key": "0xff0001",
+					"tcode": "0x88",
+					"value": [0, 11]
+				},
+				{
+					"key": "0xff0002",
+					"tcode": "0x88",
+					"value": [149, 2]
+				},
+				{
+					"key": "0xff001c",
+					"tcode": "0xa0",
+					"value": ["msg-proxy-7.25.3"]
+				},
+				{
+					"key": "0xff0008",
+					"tcode": "0x8",
+					"value": 16646147
+				},
+				{
+					"key": "0xff0003",
+					"tcode": "0x9",
+					"value": 2
+				},
+				{
+					"key": "0xff0004",
+					"tcode": "0x9",
+					"value": 2
+				},
+				{
+					"key": "0xff0006",
+					"tcode": "0x9",
+					"value": 8
+				}
+			]
+		},
+		{
+			"id": "unknown-command-tx",
+			"role": "command 99 request",
+			"source": "lab CHR A reqId=9 tx",
+			"hex": "4d320500ff010600ff09090700ff09630100ff88020095000000010000000200ff880200000000000b000000",
+			"cmd": 99,
+			"to": [149, 1],
+			"from": [0, 11],
+			"reqId": 9,
+			"entries": [
+				{
+					"key": "0xff0005",
+					"tcode": "0x1",
+					"value": true
+				},
+				{
+					"key": "0xff0006",
+					"tcode": "0x9",
+					"value": 9
+				},
+				{
+					"key": "0xff0007",
+					"tcode": "0x9",
+					"value": 99
+				},
+				{
+					"key": "0xff0001",
+					"tcode": "0x88",
+					"value": [149, 1]
+				},
+				{
+					"key": "0xff0002",
+					"tcode": "0x88",
+					"value": [0, 11]
+				}
+			]
+		},
+		{
+			"id": "unknown-command-rx",
+			"role": "command 99 reply",
+			"source": "lab CHR A reqId=9 rx",
+			"hex": "4d320100ff880200000000000b0000000200ff88020095000000010000001c00ffa0010010006d73672d70726f78792d372e32352e330800ff080900fe000300ff09020400ff09020600ff0909",
+			"cmd": null,
+			"to": [0, 11],
+			"from": [149, 1],
+			"reqId": 9,
+			"entries": [
+				{
+					"key": "0xff0001",
+					"tcode": "0x88",
+					"value": [0, 11]
+				},
+				{
+					"key": "0xff0002",
+					"tcode": "0x88",
+					"value": [149, 1]
+				},
+				{
+					"key": "0xff001c",
+					"tcode": "0xa0",
+					"value": ["msg-proxy-7.25.3"]
+				},
+				{
+					"key": "0xff0008",
+					"tcode": "0x8",
+					"value": 16646153
+				},
+				{
+					"key": "0xff0003",
+					"tcode": "0x9",
+					"value": 2
+				},
+				{
+					"key": "0xff0004",
+					"tcode": "0x9",
+					"value": 2
+				},
+				{
+					"key": "0xff0006",
+					"tcode": "0x9",
+					"value": 9
+				}
+			]
+		},
+		{
+			"id": "moon-json-no-address-tx",
+			"role": "command 2 (update-moon-json) without an address request",
+			"source": "lab CHR A reqId=10 tx",
+			"hex": "4d320500ff010600ff090a0700ff09020100ff88020095000000010000000200ff880200000000000b0000000100000901",
+			"cmd": 2,
+			"to": [149, 1],
+			"from": [0, 11],
+			"reqId": 10,
+			"entries": [
+				{
+					"key": "0xff0005",
+					"tcode": "0x1",
+					"value": true
+				},
+				{
+					"key": "0xff0006",
+					"tcode": "0x9",
+					"value": 10
+				},
+				{
+					"key": "0xff0007",
+					"tcode": "0x9",
+					"value": 2
+				},
+				{
+					"key": "0xff0001",
+					"tcode": "0x88",
+					"value": [149, 1]
+				},
+				{
+					"key": "0xff0002",
+					"tcode": "0x88",
+					"value": [0, 11]
+				},
+				{
+					"key": "0x000001",
+					"tcode": "0x9",
+					"value": 1
+				}
+			]
+		},
+		{
+			"id": "moon-json-no-address-rx",
+			"role": "command 2 (update-moon-json) without an address reply",
+			"source": "lab CHR A reqId=10 rx",
+			"hex": "4d320100ff880200000000000b0000000200ff88020095000000010000001c00ffa0010010006d73672d70726f78792d372e32352e330800ff080600fe000300ff09020400ff09020600ff090a0900ff21216d7573742073706563696679206174206c65617374206f6e652061646472657373",
+			"cmd": null,
+			"to": [0, 11],
+			"from": [149, 1],
+			"reqId": 10,
+			"entries": [
+				{
+					"key": "0xff0001",
+					"tcode": "0x88",
+					"value": [0, 11]
+				},
+				{
+					"key": "0xff0002",
+					"tcode": "0x88",
+					"value": [149, 1]
+				},
+				{
+					"key": "0xff001c",
+					"tcode": "0xa0",
+					"value": ["msg-proxy-7.25.3"]
+				},
+				{
+					"key": "0xff0008",
+					"tcode": "0x8",
+					"value": 16646150
+				},
+				{
+					"key": "0xff0003",
+					"tcode": "0x9",
+					"value": 2
+				},
+				{
+					"key": "0xff0004",
+					"tcode": "0x9",
+					"value": 2
+				},
+				{
+					"key": "0xff0006",
+					"tcode": "0x9",
+					"value": 10
+				},
+				{
+					"key": "0xff0009",
+					"tcode": "0x21",
+					"value": "must specify at least one address"
+				}
+			]
+		},
+		{
+			"id": "moon-export-unknown-tx",
+			"role": "command 5 (export-moon) with an unknown moon id request",
+			"source": "lab CHR A reqId=11 tx",
+			"hex": "4d320500ff010600ff090b0700ff09050100ff88020095000000010000000200ff880200000000000b0000000100fe0901040000211030303030303030303030303030303031",
+			"cmd": 5,
+			"to": [149, 1],
+			"from": [0, 11],
+			"reqId": 11,
+			"entries": [
+				{
+					"key": "0xff0005",
+					"tcode": "0x1",
+					"value": true
+				},
+				{
+					"key": "0xff0006",
+					"tcode": "0x9",
+					"value": 11
+				},
+				{
+					"key": "0xff0007",
+					"tcode": "0x9",
+					"value": 5
+				},
+				{
+					"key": "0xff0001",
+					"tcode": "0x88",
+					"value": [149, 1]
+				},
+				{
+					"key": "0xff0002",
+					"tcode": "0x88",
+					"value": [0, 11]
+				},
+				{
+					"key": "0xfe0001",
+					"tcode": "0x9",
+					"value": 1
+				},
+				{
+					"key": "0x000004",
+					"tcode": "0x21",
+					"value": "0000000000000001"
+				}
+			]
+		},
+		{
+			"id": "moon-export-unknown-rx",
+			"role": "command 5 (export-moon) with an unknown moon id reply",
+			"source": "lab CHR A reqId=11 rx",
+			"hex": "4d320100ff880200000000000b0000000200ff88020095000000010000001c00ffa0010010006d73672d70726f78792d372e32352e330800ff080600fe000300ff09020400ff09020600ff090b0900ff2117756e6b6e6f776e206d6f6f6e206964656e746966696572",
+			"cmd": null,
+			"to": [0, 11],
+			"from": [149, 1],
+			"reqId": 11,
+			"entries": [
+				{
+					"key": "0xff0001",
+					"tcode": "0x88",
+					"value": [0, 11]
+				},
+				{
+					"key": "0xff0002",
+					"tcode": "0x88",
+					"value": [149, 1]
+				},
+				{
+					"key": "0xff001c",
+					"tcode": "0xa0",
+					"value": ["msg-proxy-7.25.3"]
+				},
+				{
+					"key": "0xff0008",
+					"tcode": "0x8",
+					"value": 16646150
+				},
+				{
+					"key": "0xff0003",
+					"tcode": "0x9",
+					"value": 2
+				},
+				{
+					"key": "0xff0004",
+					"tcode": "0x9",
+					"value": 2
+				},
+				{
+					"key": "0xff0006",
+					"tcode": "0x9",
+					"value": 11
+				},
+				{
+					"key": "0xff0009",
+					"tcode": "0x21",
+					"value": "unknown moon identifier"
+				}
+			]
+		},
+		{
+			"id": "moon-orbit-bad-seed-tx",
+			"role": "command 6 (orbit-moon) with a malformed seed request",
+			"source": "lab CHR A reqId=12 tx",
+			"hex": "4d320500ff010600ff090c0700ff09060100ff88020095000000010000000200ff880200000000000b0000000100fe090104000021103030303030303030303030303030303105000021027a7a",
+			"cmd": 6,
+			"to": [149, 1],
+			"from": [0, 11],
+			"reqId": 12,
+			"entries": [
+				{
+					"key": "0xff0005",
+					"tcode": "0x1",
+					"value": true
+				},
+				{
+					"key": "0xff0006",
+					"tcode": "0x9",
+					"value": 12
+				},
+				{
+					"key": "0xff0007",
+					"tcode": "0x9",
+					"value": 6
+				},
+				{
+					"key": "0xff0001",
+					"tcode": "0x88",
+					"value": [149, 1]
+				},
+				{
+					"key": "0xff0002",
+					"tcode": "0x88",
+					"value": [0, 11]
+				},
+				{
+					"key": "0xfe0001",
+					"tcode": "0x9",
+					"value": 1
+				},
+				{
+					"key": "0x000004",
+					"tcode": "0x21",
+					"value": "0000000000000001"
+				},
+				{
+					"key": "0x000005",
+					"tcode": "0x21",
+					"value": "zz"
+				}
+			]
+		},
+		{
+			"id": "moon-orbit-bad-seed-rx",
+			"role": "command 6 (orbit-moon) with a malformed seed reply",
+			"source": "lab CHR A reqId=12 rx",
+			"hex": "4d320100ff880200000000000b0000000200ff88020095000000010000001c00ffa0010010006d73672d70726f78792d372e32352e330800ff080600fe000300ff09020400ff09020600ff090c0900ff2111696e76616c6964206d6f6f6e2073656564",
+			"cmd": null,
+			"to": [0, 11],
+			"from": [149, 1],
+			"reqId": 12,
+			"entries": [
+				{
+					"key": "0xff0001",
+					"tcode": "0x88",
+					"value": [0, 11]
+				},
+				{
+					"key": "0xff0002",
+					"tcode": "0x88",
+					"value": [149, 1]
+				},
+				{
+					"key": "0xff001c",
+					"tcode": "0xa0",
+					"value": ["msg-proxy-7.25.3"]
+				},
+				{
+					"key": "0xff0008",
+					"tcode": "0x8",
+					"value": 16646150
+				},
+				{
+					"key": "0xff0003",
+					"tcode": "0x9",
+					"value": 2
+				},
+				{
+					"key": "0xff0004",
+					"tcode": "0x9",
+					"value": 2
+				},
+				{
+					"key": "0xff0006",
+					"tcode": "0x9",
+					"value": 12
+				},
+				{
+					"key": "0xff0009",
+					"tcode": "0x21",
+					"value": "invalid moon seed"
+				}
+			]
+		}
+	]
+}

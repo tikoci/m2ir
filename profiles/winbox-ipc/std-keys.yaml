@@ -304,8 +304,10 @@ keys:
     physical: { tcodes: ["*"] }
     semantic: any
     confidence: documented
-    notes: "Sightings: bool T on the v7 [20,114]/[20,115]/[20,126] 0xfe-family singletons (alongside 0xfe0007/08=T, 0xfe000a=F, 0xfe0029=F). Role beyond the documented label not yet decoded."
+    notes: "Sightings: bool T on the v7 [20,114]/[20,115]/[20,126] 0xfe-family singletons (alongside 0xfe0007/08=T, 0xfe000a=F, 0xfe0029=F). On the ZeroTier instance list [149,1] it is T on the built-in zt1, which the handler refuses to remove ('can not remove preset instance'), so there it marks a built-in row. Not decoded for the singletons."
     evidence:
+      - source: sample
+        ref: "live arm64 CHR 7.25.3 (2026-12-22): GETALL [149,1] zt1 row — fixtures/winbox-ipc/7.25.3-zerotier.json"
       - source: sample
         ref: "live CHR interrogation (mask-leg batch, 7.25): ev/7.25-getone-20-{114,115,126}.json; see work/2026-10-chr-extraction/ws3c-prober-findings.md §16"
 
