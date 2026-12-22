@@ -1,16 +1,21 @@
-# ZeroTier moon commands over WinBox (2026-12-22)
+# ZeroTier over WinBox: moons, bonding, peer hints (2026-12-22)
 
 Tracking issue: [#19](https://github.com/tikoci/m2ir/issues/19). This came out of
 a forum question about which RouterOS release had a ZeroTier `orbit` command
 ([forum.mikrotik.com 275230](https://forum.mikrotik.com/t/self-hosted-zerotier-controller-on-a-hap-ax/275230/8)).
-The question here is narrow: can the moon commands still be used by going around
-the console? Nothing is promoted into `profiles/` yet.
+The first question was whether the moon commands can still be used by going
+around the console. The second was which other ZeroTier settings are reachable.
 
-**Result: partly.** All five moon commands still run over WinBox at `[149,1]`.
-But `update-moon-json` writes an endpoint with no UDP port. A moon generated
-that way can be imported, but other nodes can't reach it. When the endpoint
-carries the right port by coincidence, a second node orbits the moon with a live
-direct path.
+The field maps are in
+[`gui-handlers.yaml`](../../profiles/winbox-ipc/gui-handlers.yaml) (`zerotier-*`);
+this note holds the method and the experiments behind them.
+
+| Feature | Reachable? | How |
+|---|---|---|
+| Moons | yes, hidden | WinBox `[149,1]` commands 2-6; make the `.moon` off the router |
+| Bonding policy | on or off only | `/zerotier set backup-priorities=`, visible, 7.23 and later; always active-backup |
+| Static peer addresses | yes | `/zerotier/peer/hint`, visible, 7.23 and later |
+| Low-bandwidth mode | **no** | the daemon supports it, but nothing in RouterOS sets it |
 
 ## Background
 
@@ -62,7 +67,7 @@ bun work/2026-10-chr-extraction/ws3c/probe.ts --host 127.0.0.1 --port <winbox> \
 - An unknown command number on `[149,1]` (and on `[24,2]`) also gets
   `ERROR_NOTALLOWED`. This is the first live sighting of that error;
   [`slice-c-verbs-errors-scratch.md`](../2026-11-winbox-attributes/slice-c-verbs-errors-scratch.md)
-  says it had never been seen.
+  says it had never been seen (now recorded in `std-errors.yaml`).
 
 ## Commands and arguments (`[149,1]`)
 
@@ -96,8 +101,15 @@ Each element of the `Prfx` address array is a message with these fields
 - No `Prfx` field that carries a port was found.
 - **Workaround:** set the zt instance port to 32 or lower and use an address
   aligned to that prefix. For example, port 30 with `198.51.100.4/30`.
-- **Untried:** generating the `.moon` off-box with `zerotier-idtool` and
-  loading it with import-moon.
+- **Better:** make the `.moon` off the router. This worked on 7.25.3 with the
+  standard port, and needs only the moon node's *public* identity:
+  1. `zerotier-idtool initmoon a.public > m.json`
+  2. set `stableEndpoints` to `["198.51.100.1/9993"]`
+  3. `zerotier-idtool genmoon m.json`
+  4. copy the `.moon` to both routers and send command 3 (import-moon) on each
+
+  With no root server reachable, B then showed A as role MOON with an active
+  path on `198.51.100.1/9993`, and its network came up `OK`.
 
 ## Requests and replies
 
@@ -147,12 +159,92 @@ The keys and behavior are the same as on 7.25.3:
 
 7.15 was not tried.
 
+## Bonding: `backup-priorities`
+
+`/zerotier set zt1 backup-priorities=ether2:1,ether3:2` is a normal console and
+REST property, first present in 7.23 (7.22 lacks it). It is missing from the
+`.jg`, so WebFig does not show it. On the wire it is `[149,1]` key `0x0a`, a flat
+u32 array `[3, 1, 4, 2]` of interface id and priority pairs.
+
+When the array is not empty, the handler writes `linkscore.conf` and this fixed
+`local.conf` block. No field feeds into it, so no other policy can be chosen:
+
+```json
+"defaultBondingPolicy": "custom-active-backup",
+"policies": { "custom-active-backup": { "basePolicy": "active-backup",
+  "activeReselect": "optimize", "failoverInterval": 1000 } }
+```
+
+Two nodes on 7.25.3 with two direct links (ether2 198.51.100.0/24, ether3
+203.0.113.0/24), both set the same way:
+
+| step | result |
+|---|---|
+| not set | peer `bonded=no`; paths on both links, either one preferred |
+| `ether2:1,ether3:2` | `bonded=yes`, preferred path on ether2 |
+| `ether2:2,ether3:1` | preferred path on ether3 |
+| ether2 disabled on B during a 1 s ping | one ping lost, then ether3 |
+| ether2 enabled again | preferred path back on ether2 |
+
+A write over WinBox (SETOBJ) works like the console one. Every change restarts
+the ZeroTier service.
+
+## Peer hints
+
+`/zerotier/peer/hint` (`[149,6]`, also 7.23 and later, also missing from the
+`.jg`) gives a node the addresses of a known peer. The handler writes them to
+`local.conf` as a `virtual` try-list. `identity` takes the peer's full public
+identity; the bare 10-hex address is refused.
+
+Test: both nodes limited to the lab links, so no root server was reachable. B had
+joined a network hosted on A.
+
+| B | network status | A as a peer |
+|---|---|---|
+| no hint, after 30 s | `REQUESTING_CONFIGURATION` | absent |
+| hint for A, `198.51.100.1/9993` | `OK` within 10 s | LEAF, direct path |
+
+For reaching known nodes without the public roots, this does the job of a moon
+through a supported menu. It does not relay for other nodes, as a moon does.
+
+## Low-bandwidth mode
+
+Not available. `zerotier-one` reads `lowBandwidthMode` from `local.conf`. The
+handler writes only the bonding block and the hint list there. It has no string
+for this setting, nor for `forceTcpRelay`, `allowTcpFallbackRelay`,
+`allowSecondaryPort`, `portMappingEnabled` or the daemon's `/config/settings`
+endpoint, in any of 7.1.5, 7.9.2, 7.15.3, 7.20.8, 7.21, 7.22, 7.23, 7.24.8,
+7.25.3 and 7.26rc2. The console menu has no argument for it either.
+
+An OK reply to SETOBJ proves nothing here: an unknown key (`0x0b`) was accepted
+and dropped.
+
+## Static analysis
+
+- Packages: the `zerotier` npk from each release's `all_packages-arm64` archive.
+  `/nova/bin/zerotier` is a 32-bit ARM binary even on arm64; `zerotier-one` is
+  aarch64.
+- Method: disassembly with the imported `nv::message` accessors named, then a
+  census of the keys passed to each getter and insert.
+- The key set gains `0x0a` and `0x7101`-`0x7104` in 7.23 and is the same size in
+  7.24.8, 7.25.3 and 7.26rc2.
+
+## Fixture
+
+[`capture.ts`](capture.ts) made
+[`7.25.3-zerotier.json`](../../fixtures/winbox-ipc/7.25.3-zerotier.json) on
+node A with both nodes bonded and hinted. It replaces identities with same-length
+placeholders before writing.
+
 ## Open
 
-- **Seed-only `orbit-moon`:** in this lab it never caused a WHOIS for the seed.
-  Both CHRs sit behind QEMU user-mode NAT on one host, so a NAT effect can't be
-  ruled out. Not settled; needs hardware or a routed lab.
+- **Seed-only `orbit-moon`:** still never fetches the world. This time the seed
+  was a live, bonded, direct LEAF peer that had the moon loaded, and the moon
+  stayed at `:?` for over 3 minutes. That rules out the QEMU NAT effect
+  suspected earlier. The cause is unknown; use import-moon.
 - **IPv6 `Prfx` elements:** not tried.
+- **Command 1 on `[149,1]`:** accepted, no visible effect.
+- **Handlers 100-102:** registered in the binary, not probed.
 
 ## Secrets
 
@@ -162,10 +254,3 @@ The keys and behavior are the same as on 7.25.3:
 - `.moon.json` carries `signingKey_SECRET`; the `.moon` does not.
 - Any schema entry or tooling must treat these as secrets. This note records
   only node IDs and moon IDs.
-
-## Landing
-
-Branch `research/zerotier-moons`, draft PR referencing #19. It can land as is:
-a research note plus a backward-compatible prober flag. Promotion into
-`profiles/winbox-ipc/` waits until there is a reason to add the ZeroTier handler
-to the schema.

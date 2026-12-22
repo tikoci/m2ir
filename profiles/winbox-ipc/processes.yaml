@@ -911,6 +911,23 @@ processes:
         evidence:
           - source: code
             ref: "RouterOS 6.49.23 .x3 map: 0x78 = quickset; see work/2026-10-chr-extraction/README.md"
+  0x95:
+    canonical-name: zerotier
+    confidence: observed-only
+    notes: |
+      Not in Cisco-Talos typeIDCode. /nova/bin/zerotier from the zerotier
+      extra package (arm and arm64 only). Handlers: 1 instances and moon
+      commands, 3 controller networks, 4 controller members, 5 peers,
+      6 peer hints (7.23 and later). nova/etc/net-remote/zerotier.x3
+      declares [149,2], which answers NOTIMP to GETALL and NOTALLOWED to
+      other commands. The disassembly also registers handlers 100-102;
+      their role was not traced or probed.
+      See ./gui-handlers.yaml zerotier-*.
+    evidence:
+      - source: sample
+        ref: "live arm64 CHR 7.25.3 (2026-12-22): GETALL on handlers 1-6 — fixtures/winbox-ipc/7.25.3-zerotier.json"
+      - source: code
+        ref: "zerotier-7.25.3-arm64.npk: net-remote/zerotier.x3 and addHandler sites; see work/2026-12-zerotier-moons/README.md"
   0xfd:
     canonical-name: local
     confidence: documented

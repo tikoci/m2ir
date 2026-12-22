@@ -24,6 +24,7 @@
 //                default MarginResearch framing has NO inner tag)
 //   --padded32   padded-32 REDP1/z encodings (MarginResearch/centrs style)
 //                instead of minimal-length libucrypto bin() (default)
+import { isIPv4, isIPv6 } from "node:net";
 import { ChunkConn, frameMessage } from "./chunk.ts";
 import { clientShared, keygen, type SharedDiag, srpId } from "./ec-srp5.ts";
 import {
@@ -358,10 +359,17 @@ function encodeExtras(a: Args): EncEntry[] {
 }
 
 // --xarg <fullkey>=<type>:<value>; arrays take comma-separated items.
-// types: u32 ip str bytes(hex) ip6 u32a ipa stra ip6a
+// types: u32 ip str bytes(hex) ip6 u32a ipa stra ip6a msga
+function uint(s: string, max: number): number {
+	const n = Number(s);
+	if (s.trim() === "" || !Number.isInteger(n) || n < 0 || n > max) {
+		throw new Error(`--xarg: bad number "${s}" (want 0..${max})`);
+	}
+	return n;
+}
 function ip4(s: string): number {
+	if (!isIPv4(s)) throw new Error(`--xarg: bad IPv4 address "${s}"`);
 	const o = s.split(".").map(Number);
-	if (o.length !== 4) throw new Error(`bad ipv4 ${s}`);
 	return (
 		((o[0] ?? 0) |
 			((o[1] ?? 0) << 8) |
@@ -371,6 +379,10 @@ function ip4(s: string): number {
 	);
 }
 function ip6(s: string): Uint8Array {
+	// Hex groups only: no zone id, no embedded dotted quad.
+	if (!isIPv6(s) || /[.%]/.test(s)) {
+		throw new Error(`--xarg: bad IPv6 address "${s}"`);
+	}
 	const [l, r] = s.includes("::") ? s.split("::") : [s, undefined];
 	const lh = (l ?? "").split(":").filter(Boolean);
 	const rh = r === undefined ? [] : r.split(":").filter(Boolean);
@@ -383,26 +395,38 @@ function ip6(s: string): Uint8Array {
 	});
 	return out;
 }
-function parseXarg(spec: string): EncEntry {
+function hexArg(s: string): Uint8Array {
+	if (!/^([0-9a-f]{2})*$/i.test(s)) {
+		throw new Error(`--xarg: bad hex "${s}" (want whole bytes)`);
+	}
+	return Uint8Array.from(Buffer.from(s, "hex"));
+}
+export function parseXarg(spec: string): EncEntry {
 	const eq = spec.indexOf("=");
 	const colon = spec.indexOf(":", eq);
-	const key = Number(spec.slice(0, eq));
+	if (eq < 1 || colon < 0) {
+		throw new Error(`--xarg "${spec}": want <fullkey>=<type>:<value>`);
+	}
+	const key = uint(spec.slice(0, eq), 0xffffff);
 	const type = spec.slice(eq + 1, colon);
 	const v = spec.slice(colon + 1);
 	const items = v === "" ? [] : v.split(",");
 	switch (type) {
 		case "u32":
-			return encU32(key, Number(v));
+			return encU32(key, uint(v, 0xffffffff));
 		case "ip":
 			return encU32(key, ip4(v));
 		case "str":
 			return encStr(key, v);
 		case "bytes":
-			return encBytes(key, Uint8Array.from(Buffer.from(v, "hex")));
+			return encBytes(key, hexArg(v));
 		case "ip6":
 			return encBytes16(key, ip6(v));
 		case "u32a":
-			return encU32Array(key, items.map(Number));
+			return encU32Array(
+				key,
+				items.map((x) => uint(x, 0xffffffff)),
+			);
 		case "ipa":
 			return encU32Array(key, items.map(ip4));
 		case "stra":
