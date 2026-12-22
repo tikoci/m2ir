@@ -162,9 +162,9 @@ The keys and behavior are the same as on 7.25.3:
 ## Bonding: `backup-priorities`
 
 `/zerotier set zt1 backup-priorities=ether2:1,ether3:2` is a normal console and
-REST property, first present in 7.23 (7.22 lacks it). It is missing from the
-`.jg`, so WebFig does not show it. On the wire it is `[149,1]` key `0x0a`, a flat
-u32 array `[3, 1, 4, 2]` of interface id and priority pairs.
+REST property, first present in 7.23 (7.22 lacks it). The 7.25.3 `.jg`
+does not list it, so WebFig does not show it there; the 7.26rc2 `.jg` does. On
+the wire it is `[149,1]` key `0x0a`, a flat u32 array `[3, 1, 4, 2]` of interface id and priority pairs.
 
 When the array is not empty, the handler writes `linkscore.conf` and this fixed
 `local.conf` block. No field feeds into it, so no other policy can be chosen:
@@ -191,9 +191,9 @@ the ZeroTier service.
 
 ## Peer hints
 
-`/zerotier/peer/hint` (`[149,6]`, also 7.23 and later, also missing from the
-`.jg`) gives a node the addresses of a known peer. The handler writes them to
-`local.conf` as a `virtual` try-list. `identity` takes the peer's full public
+`/zerotier/peer/hint` (`[149,6]`, also 7.23 and later, also in the 7.26rc2 but
+not the 7.25.3 `.jg`) gives a node the addresses of a known peer. The handler
+writes them to `local.conf` as a `virtual` try-list. `identity` takes the peer's full public
 identity; the bare 10-hex address is refused.
 
 Test: both nodes limited to the lab links, so no root server was reachable. B had
@@ -228,6 +228,16 @@ and dropped.
   census of the keys passed to each getter and insert.
 - The key set gains `0x0a` and `0x7101`-`0x7104` in 7.23 and is the same size in
   7.24.8, 7.25.3 and 7.26rc2.
+- The 7.26rc2 `.jg` adds the controller, member and peer hint dialogs
+  ([7.26beta3 changelog](https://download.mikrotik.com/routeros/7.26beta3/CHANGELOG):
+  "add ZeroTier controller, member and peer hint settings"). Its field ids and
+  types match the ones found here from the 7.25.3 binary and wire. The 7.26rc2
+  `.jg` has no moon command, and the console on 7.26rc2 still answers
+  `/zerotier/orbit-moon` with "bad command name". The hidden IPC moon commands
+  were not tried on 7.26rc2.
+- The route gateway key is `0x050f`, not `0x500f`. A GETALL on `[149,3]` with a
+  route `198.51.100.0/24@192.0.2.1` returned it under `0x050f` on 7.25.3 and
+  7.26rc2, and the 7.26rc2 `.jg` uses the same id (`m50f`).
 
 ## Fixture
 
@@ -249,8 +259,9 @@ placeholders before writing.
 ## Secrets
 
 - GETALL `[149,1]` key `0x000002` returns the full ZeroTier identity
-  **including the secret half**. So does the REST reply to
-  `PATCH /zerotier/zt1`.
+  **including the secret half**. So do the REST replies to
+  `PATCH /zerotier/zt1` and `GET /zerotier` (7.25.3 and 7.26rc2).
+  `GET /zerotier?.proplist=name,identity.public` returns only the public half.
 - `.moon.json` carries `signingKey_SECRET`; the `.moon` does not.
 - Any schema entry or tooling must treat these as secrets. This note records
   only node IDs and moon IDs.

@@ -3283,7 +3283,7 @@ handlers:
         4: { name: route-distance, tcode: u32, cli-alias: "/zerotier route-distance", label: "Route Distance" }
         5: { name: store-planet, tcode: bytes, confidence: inferred, role: "store record only, never in a GETALL reply; cached planet world (disassembly: raw value next to the planet writer)" }
         6: { name: store-moons, tcode: message_array, confidence: inferred, role: "store record only, never in a GETALL reply; orbited moons: 7 raw world, 8 u64 moon id, 9 u64 read only when 7 is empty (likely the seed)" }
-        10: { name: backup-priorities, tcode: u32_array, cli-alias: "/zerotier backup-priorities", versions-seen: ["7.25.3"], role: "ZeroTier multipath switch, 7.23 and later. Flat pairs [interface row-id, priority, ...]; the lower priority is preferred. Not in the .jg, so WebFig does not show it. See notes." }
+        10: { name: backup-priorities, tcode: u32_array, cli-alias: "/zerotier backup-priorities", label: "Backup Priorities", versions-seen: ["7.25.3"], role: "ZeroTier multipath switch, 7.23 and later. Flat pairs [interface row-id, priority, ...]; the lower priority is preferred. In the 7.26rc2 .jg as Backup Priorities; not in the 7.25.3 .jg. See notes." }
         256: { name: identity-public, tcode: string, cli-alias: "/zerotier identity.public", label: "Public Identity", role: "read-only" }
         257: { name: state, tcode: string, cli-alias: "/zerotier state", label: "State", role: "read-only: disabled, starting, running, stopping" }
         258: { name: online, tcode: bool, cli-alias: "/zerotier online", role: "read-only" }
@@ -3332,6 +3332,8 @@ handlers:
       These are the only two things the handler puts in local.conf: the
       bonding block here, and "virtual" try-addresses from [149,6].
     evidence:
+      - source: doc
+        ref: "RouterOS 7.26rc2 .jg UI descriptors (zerotier.jg ZeroTier Instance map on [149,1]): adds Backup Priorities Ua as interface and priority pairs; no moon command, bonding policy or low-bandwidth control"
       - source: sample
         ref: "live arm64 CHR 7.25.3 (2026-12-22): GETALL, SETOBJ f10, error replies for commands 2, 5, 6 and 99 — fixtures/winbox-ipc/7.25.3-zerotier.json; test/profiles/winbox-ipc/zerotier.test.ts"
       - source: sample
@@ -3347,7 +3349,7 @@ handlers:
     process-id: 0x95
     process-ref: "./processes.yaml 0x95 (zerotier)"
     cmd: GET_ALL
-    role: "/zerotier/controller — networks hosted on this router. Not in the .jg."
+    role: "/zerotier/controller — networks hosted on this router. In the 7.26rc2 .jg; not in the 7.25.3 .jg."
     confidence: observed-only
     fields:
       row-id: { namespace: session, field: 1 }
@@ -3361,9 +3363,9 @@ handlers:
         20487: { name: ip6-6plane, tcode: bool, cli-alias: "/zerotier/controller ip6-6plane", role: "0x5007" }
         20488: { name: ip-range-start, tcode: message, cli-alias: "/zerotier/controller ip-range", role: "0x5008; Prfx" }
         20489: { name: ip-range-end, tcode: message, cli-alias: "/zerotier/controller ip-range", role: "0x5009; Prfx" }
-        20490: { name: ip6-range-start, tcode: message, confidence: inferred, cli-alias: "/zerotier/controller ip6-range", role: "0x500a; Prfx; from the disassembly, not seen live" }
-        20491: { name: ip6-range-end, tcode: message, confidence: inferred, cli-alias: "/zerotier/controller ip6-range", role: "0x500b; Prfx; from the disassembly, not seen live" }
-        20492: { name: routes, tcode: message_array, cli-alias: "/zerotier/controller routes", role: "0x500c; each element: 0x500e destination Prfx, 0x050f gateway Prfx (0x050f, not 0x500f, in both the reader and the writer)" }
+        20490: { name: ip6-range-start, tcode: message, confidence: documented, cli-alias: "/zerotier/controller ip6-range", role: "0x500a; Prfx; from the disassembly and the 7.26rc2 .jg, not seen live" }
+        20491: { name: ip6-range-end, tcode: message, confidence: documented, cli-alias: "/zerotier/controller ip6-range", role: "0x500b; Prfx; from the disassembly and the 7.26rc2 .jg, not seen live" }
+        20492: { name: routes, tcode: message_array, cli-alias: "/zerotier/controller routes", role: "0x500c; each element: 0x500e destination Prfx, 0x050f gateway Prfx (0x050f, not 0x500f, in the reader, the writer, the 7.26rc2 .jg (m50f) and live GETALL replies)" }
         20497: { name: network-id, tcode: string, cli-alias: "/zerotier/controller network", role: "0x5011; 16 hex" }
         20498: { name: store-json, tcode: string, confidence: inferred, role: "0x5012; the daemon's network JSON in the store record; absent from GETALL" }
       namespace-session:
@@ -3372,6 +3374,10 @@ handlers:
         10: { name: disabled, tcode: bool, cli-alias: "/zerotier/controller disabled" }
         16: { name: name, tcode: string, cli-alias: "/zerotier/controller name" }
     evidence:
+      - source: doc
+        ref: "RouterOS 7.26rc2 .jg UI descriptors (zerotier.jg ZeroTier Controller map on [149,3]): field ids and types match"
+      - source: sample
+        ref: "live arm64 CHRs 7.25.3 and 7.26rc2 (2026-12-22): GETALL of a controller with routes=192.0.2.0/24,198.51.100.0/24@192.0.2.1 returned the gateway under 0x050f; work/2026-12-zerotier-moons/README.md"
       - source: sample
         ref: "live arm64 CHR 7.25.3 (2026-12-22): GETALL read next to REST — fixtures/winbox-ipc/7.25.3-zerotier.json"
       - source: code
@@ -3383,7 +3389,7 @@ handlers:
     process-id: 0x95
     process-ref: "./processes.yaml 0x95 (zerotier)"
     cmd: GET_ALL
-    role: "/zerotier/controller/member. Not in the .jg."
+    role: "/zerotier/controller/member. In the 7.26rc2 .jg; not in the 7.25.3 .jg."
     confidence: observed-only
     fields:
       row-id: { namespace: session, field: 1 }
@@ -3394,14 +3400,16 @@ handlers:
         24580: { name: bridge, tcode: bool, cli-alias: "/zerotier/controller/member bridge", role: "0x6004" }
         24581: { name: ip-address, tcode: message_array, cli-alias: "/zerotier/controller/member ip-address", role: "0x6005; array of Prfx" }
         24582: { name: store-json, tcode: string, confidence: inferred, role: "0x6006; the daemon's member JSON in the store record; absent from GETALL" }
-        24583: { name: lost, tcode: bool, confidence: inferred, role: "0x6007; sent only when true; name from the console argument list" }
-        24584: { name: last-seen, tcode: u32, cli-alias: "/zerotier/controller/member last-seen", role: "0x6008; age computed from the daemon clock (511 on a connected member, so probably ms); absent on the controller's own node" }
+        24583: { name: lost, tcode: bool, confidence: documented, label: "Lost", role: "0x6007; sent only when true; read-only; not seen live" }
+        24584: { name: last-seen, tcode: u32, cli-alias: "/zerotier/controller/member last-seen", role: "0x6008; age since last seen, inferred to be milliseconds from the 7.26rc2 .jg (fixedpoint, scale 1000) and the clock arithmetic in the binary; not timed live; absent on the controller's own node" }
       namespace-session:
         8: { name: inactive, tcode: bool, cli-alias: "/zerotier/controller/member inactive" }
         9: { name: comment, tcode: string, cli-alias: "/zerotier/controller/member comment" }
         10: { name: disabled, tcode: bool, cli-alias: "/zerotier/controller/member disabled" }
         16: { name: name, tcode: string, cli-alias: "/zerotier/controller/member name" }
     evidence:
+      - source: doc
+        ref: "RouterOS 7.26rc2 .jg UI descriptors (zerotier.jg ZeroTier Controller Member map on [149,4]): field ids and types match"
       - source: sample
         ref: "live arm64 CHR 7.25.3 (2026-12-22): GETALL with one authorized and addressed member, read next to REST — fixtures/winbox-ipc/7.25.3-zerotier.json"
       - source: code
@@ -3436,7 +3444,7 @@ handlers:
     process-id: 0x95
     process-ref: "./processes.yaml 0x95 (zerotier)"
     cmd: GET_ALL
-    role: "/zerotier/peer/hint — known addresses for a peer; 7.23 and later. In the console and REST, not in the .jg."
+    role: "/zerotier/peer/hint — known addresses for a peer; 7.23 and later in the console and REST. In the 7.26rc2 .jg; not in the 7.25.3 .jg."
     confidence: observed-only
     fields:
       row-id: { namespace: session, field: 1 }
@@ -3456,6 +3464,8 @@ handlers:
       way to reach a known peer without roots. Unlike a moon, it relays
       nothing for other nodes.
     evidence:
+      - source: doc
+        ref: "RouterOS 7.26rc2 .jg UI descriptors (zerotier.jg ZeroTier Peer Hint map on [149,6]): field ids and types match"
       - source: sample
         ref: "live arm64 CHR 7.25.3 (2026-12-22): GETALL with two addresses — fixtures/winbox-ipc/7.25.3-zerotier.json; no-roots control and hint run in work/2026-12-zerotier-moons/README.md"
       - source: code
