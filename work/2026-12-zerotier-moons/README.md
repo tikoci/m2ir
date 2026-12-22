@@ -162,9 +162,9 @@ The keys and behavior are the same as on 7.25.3:
 ## Bonding: `backup-priorities`
 
 `/zerotier set zt1 backup-priorities=ether2:1,ether3:2` is a normal console and
-REST property, first present in 7.23 (7.22 lacks it). It is missing from the
-`.jg`, so WebFig does not show it. On the wire it is `[149,1]` key `0x0a`, a flat
-u32 array `[3, 1, 4, 2]` of interface id and priority pairs.
+REST property, first present in 7.23 (7.22 lacks it). The 7.25.3 `.jg`
+does not list it, so WebFig does not show it there; the 7.26rc2 `.jg` does. On
+the wire it is `[149,1]` key `0x0a`, a flat u32 array `[3, 1, 4, 2]` of interface id and priority pairs.
 
 When the array is not empty, the handler writes `linkscore.conf` and this fixed
 `local.conf` block. No field feeds into it, so no other policy can be chosen:
@@ -191,9 +191,9 @@ the ZeroTier service.
 
 ## Peer hints
 
-`/zerotier/peer/hint` (`[149,6]`, also 7.23 and later, also missing from the
-`.jg`) gives a node the addresses of a known peer. The handler writes them to
-`local.conf` as a `virtual` try-list. `identity` takes the peer's full public
+`/zerotier/peer/hint` (`[149,6]`, also 7.23 and later, also in the 7.26rc2 but
+not the 7.25.3 `.jg`) gives a node the addresses of a known peer. The handler
+writes them to `local.conf` as a `virtual` try-list. `identity` takes the peer's full public
 identity; the bare 10-hex address is refused.
 
 Test: both nodes limited to the lab links, so no root server was reachable. B had
@@ -228,6 +228,10 @@ and dropped.
   census of the keys passed to each getter and insert.
 - The key set gains `0x0a` and `0x7101`-`0x7104` in 7.23 and is the same size in
   7.24.8, 7.25.3 and 7.26rc2.
+- The 7.26rc2 `.jg` adds the controller, member and peer hint dialogs
+  (changelog, 7.26beta3: "add ZeroTier controller, member and peer hint
+  settings"). Its field ids and types match the ones found here from the 7.25.3
+  binary and wire. It still has no moon command.
 
 ## Fixture
 
