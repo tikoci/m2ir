@@ -8,14 +8,17 @@
 // returns the private half of the instance identity.
 import {
 	decodeFixtureEntries,
+	type FixtureEntry,
 	type FixtureRecord,
 } from "../../test/profiles/winbox-ipc/m2-replay";
 import { frameMessage } from "../2026-10-chr-extraction/ws3c/chunk";
 import {
+	decodeM2,
 	type EncEntry,
 	encStr,
 	encU32,
 	encU32Array,
+	findEntry,
 } from "../2026-10-chr-extraction/ws3c/m2";
 import {
 	type Authed,
@@ -100,12 +103,32 @@ const steps: Array<{
 	},
 ];
 
-async function exchange(s: Authed, plain: Uint8Array): Promise<Uint8Array> {
+/** Send one request; skip notifications until its own SYS_REQID answers. */
+async function exchange(
+	s: Authed,
+	plain: Uint8Array,
+	reqId: number,
+): Promise<Uint8Array> {
 	await s.conn.write(
 		frameMessage(0x06, encryptEnvelope(s.keys.sendAes, s.keys.sendHmac, plain)),
 	);
-	const reply = await s.conn.readMessage();
-	return decryptEnvelope(s.keys.receiveAes, s.keys.receiveHmac, reply.payload);
+	for (let i = 0; i < 20; i++) {
+		const { payload } = await s.conn.readMessage();
+		const raw = decryptEnvelope(s.keys.receiveAes, s.keys.receiveHmac, payload);
+		if (findEntry(decodeM2(raw), 0xff0006)?.value === reqId) return raw;
+	}
+	throw new Error(`no reply with SYS_REQID ${reqId} in 20 messages`);
+}
+
+/** Refuse a [149,1] reply whose identity (key 2) is not a placeholder. */
+function assertScrubbed(id: string, entries: FixtureEntry[]): void {
+	const rows = entries.find((e) => e.key === "0xfe0002")?.value;
+	if (!Array.isArray(rows)) throw new Error(`${id}: no rows`);
+	for (const row of rows as FixtureEntry[][]) {
+		const identity = row.find((e) => e.key === "0x000002")?.value;
+		if (!/^([0-9a-f]{10}:0:0{128}:f{128})?$/.test(String(identity)))
+			throw new Error(`${id}: identity not scrubbed; nothing written`);
+	}
 }
 
 function record(
@@ -150,8 +173,10 @@ for (const step of steps) {
 		step.extra ?? [],
 	);
 	records.push(record(step.id, step.role, step.to, step.cmd, reqId, plain));
-	const reply = await exchange(session, plain);
-	records.push(record(step.id, step.role, step.to, null, reqId, reply));
+	const reply = await exchange(session, plain, reqId);
+	const rx = record(step.id, step.role, step.to, null, reqId, reply);
+	if (step.id === "instance-getall") assertScrubbed(rx.id, rx.entries);
+	records.push(rx);
 	reqId++;
 	// A SETOBJ restarts the ZeroTier service; let the peers come back.
 	if (step.cmd === CMD_SETOBJ) await Bun.sleep(25_000);

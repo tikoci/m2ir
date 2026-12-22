@@ -174,7 +174,19 @@ describe("zerotier [149,*] replay (7.25.3)", () => {
 		}
 	});
 
+	test("each reply answers the request recorded before it", () => {
+		for (const r of fixture.records)
+			expect(requiredEntry(r.entries, "0xff0006", r.id).value).toBe(r.reqId);
+		for (let i = 0; i < fixture.records.length; i += 2)
+			expect(fixture.records[i + 1]?.reqId).toBe(fixture.records[i]?.reqId);
+	});
+
 	test("no key material in the fixture", () => {
+		const inst = required(handlers["zerotier-instance-149-1"], "instance");
+		for (const row of rows("instance-getall-rx"))
+			expect(requiredEntry(row, keyOf(inst, "identity"), "f2").value).toMatch(
+				/^[0-9a-f]{10}:0:0{128}:f{128}$/,
+			);
 		for (const r of fixture.records) {
 			const text = Buffer.from(hexBytes(r.hex)).toString("latin1");
 			for (const [identity] of text.matchAll(/[0-9a-f]{10}:0:[0-9a-f:]+/g))

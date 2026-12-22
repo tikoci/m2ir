@@ -612,8 +612,8 @@ async function cmdGetAll(
 		return;
 	}
 	const to = hid === undefined ? [pid] : [pid, hid];
-	if (a.xfields.length > 0 || a.xstrs.length > 0) {
-		const extra = encodeExtras(a);
+	const extra = encodeExtras(a);
+	if (extra.length > 0) {
 		const rq = a.reqId;
 		const reply = await roundTrip(
 			s.conn,
