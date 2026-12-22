@@ -8,6 +8,10 @@
 //   bun work/2026-10-chr-extraction/ws3c/probe.ts --quickchr twin3 getobj 24 34 0
 //   bun work/2026-10-chr-extraction/ws3c/probe.ts --quickchr twin3 getone 24 31 --xfield 16646156=268435456
 //   bun work/2026-10-chr-extraction/ws3c/probe.ts --quickchr twin3 getone 13 6 --xstr 1=admin
+//   bun work/2026-10-chr-extraction/ws3c/probe.ts --host 127.0.0.1 --port 8291 raw 149 1 2 \
+//       --xarg 1=u32:1 --xarg '3=msga:0xfeff20=ip:198.51.100.4+0xfeff25=u32:30'
+//     (--xarg <fullkey>=<type>:<value>, types u32 ip str bytes ip6 u32a ipa stra
+//      ip6a msga; see work/2026-12-zerotier-moons/README.md)
 //   bun work/2026-10-chr-extraction/ws3c/probe.ts --quickchr twin3 sweep
 //   bun work/2026-10-chr-extraction/ws3c/probe.ts --quickchr twin3 redp1sweep 300
 //
@@ -26,8 +30,13 @@ import {
 	decodeM2,
 	type EncEntry,
 	encBool,
+	encBytes,
+	encBytes16,
+	encBytes16Array,
+	encMsgArray,
 	encodeM2,
 	encStr,
+	encStrArray,
 	encU32,
 	encU32Array,
 	findEntry,
@@ -61,6 +70,7 @@ interface Args {
 	xfields: Array<{ key: number; val: number }>;
 	xstrs: Array<{ key: number; val: string }>;
 	xbools: Array<{ key: number; val: boolean }>;
+	xargs: Array<{ spec: string; entry: EncEntry }>;
 	reqId: number;
 	holdMs: number;
 	cmd: string;
@@ -83,6 +93,7 @@ function parseArgs(argv: string[]): Args {
 		xfields: [],
 		xstrs: [],
 		xbools: [],
+		xargs: [],
 		reqId: 2,
 		holdMs: 0,
 		cmd: "auth",
@@ -130,6 +141,9 @@ function parseArgs(argv: string[]): Args {
 				throw new Error("--xbool <fullkey>=<0|1>");
 			}
 			a.xbools.push({ key, val: vs === "1" });
+		} else if (t === "--xarg") {
+			const spec = argv[++i] ?? "";
+			a.xargs.push({ spec, entry: parseXarg(spec) });
 		} else if (t.startsWith("--")) throw new Error(`unknown flag ${t}`);
 		else pos.push(t);
 	}
@@ -339,7 +353,82 @@ function encodeExtras(a: Args): EncEntry[] {
 		...a.xfields.map((f) => encU32(f.key, f.val)),
 		...a.xstrs.map((f) => encStr(f.key, f.val)),
 		...a.xbools.map((f) => encBool(f.key, f.val)),
+		...a.xargs.map((f) => f.entry),
 	];
+}
+
+// --xarg <fullkey>=<type>:<value>; arrays take comma-separated items.
+// types: u32 ip str bytes(hex) ip6 u32a ipa stra ip6a
+function ip4(s: string): number {
+	const o = s.split(".").map(Number);
+	if (o.length !== 4) throw new Error(`bad ipv4 ${s}`);
+	return (
+		((o[0] ?? 0) |
+			((o[1] ?? 0) << 8) |
+			((o[2] ?? 0) << 16) |
+			((o[3] ?? 0) << 24)) >>>
+		0
+	);
+}
+function ip6(s: string): Uint8Array {
+	const [l, r] = s.includes("::") ? s.split("::") : [s, undefined];
+	const lh = (l ?? "").split(":").filter(Boolean);
+	const rh = r === undefined ? [] : r.split(":").filter(Boolean);
+	const groups = [...lh, ...Array(8 - lh.length - rh.length).fill("0"), ...rh];
+	const out = new Uint8Array(16);
+	groups.forEach((g, i) => {
+		const v = Number.parseInt(g, 16);
+		out[i * 2] = v >> 8;
+		out[i * 2 + 1] = v & 0xff;
+	});
+	return out;
+}
+function parseXarg(spec: string): EncEntry {
+	const eq = spec.indexOf("=");
+	const colon = spec.indexOf(":", eq);
+	const key = Number(spec.slice(0, eq));
+	const type = spec.slice(eq + 1, colon);
+	const v = spec.slice(colon + 1);
+	const items = v === "" ? [] : v.split(",");
+	switch (type) {
+		case "u32":
+			return encU32(key, Number(v));
+		case "ip":
+			return encU32(key, ip4(v));
+		case "str":
+			return encStr(key, v);
+		case "bytes":
+			return encBytes(key, Uint8Array.from(Buffer.from(v, "hex")));
+		case "ip6":
+			return encBytes16(key, ip6(v));
+		case "u32a":
+			return encU32Array(key, items.map(Number));
+		case "ipa":
+			return encU32Array(key, items.map(ip4));
+		case "stra":
+			return encStrArray(key, items);
+		case "ip6a":
+			return encBytes16Array(key, items.map(ip6));
+		// msga: elements split by "|", fields by "+", each field "<fullkey>=<type>:<value>"
+		case "msga":
+			return encMsgArray(
+				key,
+				v.split("|").map((el) => ({
+					entries: el.split("+").map((f) => {
+						const e = parseXarg(f);
+						return {
+							fullKey: e.fullKey,
+							byte2: (e.fullKey >> 16) & 0xff,
+							keyId: e.fullKey & 0xffff,
+							tcode: e.tcode,
+							value: e.value,
+						};
+					}),
+				})),
+			);
+		default:
+			throw new Error(`--xarg type ${type}`);
+	}
 }
 
 function customSpec(a: Args): string {
@@ -347,6 +436,7 @@ function customSpec(a: Args): string {
 		...a.xfields.map((f) => `0x${f.key.toString(16)}=${f.val}`),
 		...a.xstrs.map((f) => `0x${f.key.toString(16)}=${JSON.stringify(f.val)}`),
 		...a.xbools.map((f) => `0x${f.key.toString(16)}=${f.val ? "T" : "F"}`),
+		...a.xargs.map((f) => f.spec),
 	];
 	return parts.length > 0 ? ` custom ${parts.join(" ")}` : "";
 }
