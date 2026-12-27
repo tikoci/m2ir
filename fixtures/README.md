@@ -80,6 +80,16 @@ regenerates them from `work/2026-11-mndp-grounding/evidence/`, and
 [`mndp-profile.test.ts`](../test/profiles/mndp/mndp-profile.test.ts)
 replays them against the YAML.
 
+## WinBox CDB evidence
+
+[`winbox-cdb/samples.json`](winbox-cdb/samples.json) holds 20 complete
+`.cdb` files WinBox saved, as hex, copied from centrs by
+[`make-fixtures.ts`](../work/2026-12-winbox-cdb-grounding/make-fixtures.ts).
+All credentials in them are fake. Two are encrypted; their file passwords
+are listed.
+[`winbox-cdb-profile.test.ts`](../test/profiles/winbox-cdb/winbox-cdb-profile.test.ts)
+parses them against the YAML.
+
 The Dude fixture collection remains unpopulated. Broader format
 discovery starts at the [profile index](../profiles/README.md); a profile
 placeholder does not imply a decoder or fixture corpus exists.

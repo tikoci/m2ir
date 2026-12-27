@@ -10,7 +10,7 @@ grammar but conveys the same concepts (see `/concepts/`).
 |---|---|---|
 | [`winbox-ipc/`](winbox-ipc/) | transport, authentication, session crypto, and selected management handlers; ongoing research | public sources + client/server analysis + live CHR probes; [implemented consumers and limits](winbox-ipc/README.md#existing-consumers-and-implementation-status) |
 | [`dude-on-disk/`](dude-on-disk/) | initial TAG/RANGE catalog drained into canonical YAML | [`tikoci/donny`](https://github.com/tikoci/donny) + [`german77/TheDudeToHuman`](https://github.com/german77/TheDudeToHuman) |
-| [`winbox-cdb/`](winbox-cdb/) | placeholder | [centrs CDB reader](https://github.com/tikoci/centrs/blob/0221b899da70b8c54410f357fd77c2133b286c08/src/data/winbox-cdb.ts) (external implementation, not a populated m2ir profile) |
+| [`winbox-cdb/`](winbox-cdb/) | container, encryption and record keys in [canonical YAML](winbox-cdb/profile.yaml), grounded on files saved by WinBox 4 ([evidence](../work/2026-12-winbox-cdb-grounding/README.md)) | [centrs CDB codec](https://github.com/tikoci/centrs/blob/368d959b6f31e9a418f32129aef2ade1207439a2/src/data/winbox-cdb.ts) |
 | [`mndp/`](mndp/) | separate TLV grammar; header, TLVs 1–19, requests, layout by version and timing in [canonical YAML](mndp/profile.yaml), grounded on 6.49 to 7.26beta5 ([evidence](../work/2026-11-mndp-grounding/FINDINGS.md)) | [centrs codec](https://github.com/tikoci/centrs/blob/0221b899da70b8c54410f357fd77c2133b286c08/src/data/mndp.ts) and [tests](https://github.com/tikoci/centrs/blob/0221b899da70b8c54410f357fd77c2133b286c08/test/unit/mndp.test.ts); [quickchr wire evidence](https://github.com/tikoci/quickchr/blob/dd7e0ad99aa51acc79f086fe5d71e65efbb511eb/examples/cmr/FINDINGS.md#mndp); external implementation evidence |
 
 A profile is one directory of YAML; prose lives inside the schema (in
@@ -27,7 +27,7 @@ link does not establish that its format is fully documented here.
 | Task or artifact | Reading route | Boundary |
 |---|---|---|
 | The Dude `dude.db` object blobs | [Profile](dude-on-disk/profile.yaml) → [object classes](dude-on-disk/object-classes.yaml) → [fields](dude-on-disk/fields.yaml); follow their evidence to donny and TheDudeToHuman | Initial populated schema, not a complete database specification; tags depend on object class and marker rules |
-| WinBox CDB saved connections | [CDB guide](winbox-cdb/README.md) → pinned centrs reader and tests linked there | Placeholder m2ir profile; external code is not canonical YAML |
+| WinBox CDB saved connections | [Profile](winbox-cdb/profile.yaml); follow its evidence to the samples and implementations | Record keys WinBox 4 has been seen to write; how it allocates row ids is open |
 | WBX saved sessions and WBX/CDB conversion | [Source inventory](../work/2026-05-winbox-nova-sources/winbox-nova-source-inventory.md), especially the converter and WBX-tools leads | Dated public-source scouting; no canonical WBX grammar here |
 | RouterOS `.x3` metadata and image extraction | [CHR extraction notes](../work/2026-10-chr-extraction/README.md) → [experimental decoder](../work/2026-10-chr-extraction/x3parse.ts) | Version-scoped research and tooling; no standalone `.x3` profile |
 | RouterOS `/rw/store/cfg.*` persistence | [SYS_OWNER](winbox-ipc/sys-keys.yaml) (`0xff001e`) → [live findings](../work/2026-10-chr-extraction/ws3c-prober-findings.md), especially store-forensics evidence | Selected native-write/store behavior, not a general store-file grammar |
@@ -52,7 +52,7 @@ link does not establish that its format is fully documented here.
 - **MAC-WinBox and RoMON:** follow the
   [source inventory](../work/2026-05-winbox-nova-sources/winbox-nova-source-inventory.md)
   for MAC-WinBox leads and the [CDB guide](winbox-cdb/README.md) for saved
-  RoMON neighbor/target records. Saved-record structure does not prove a
+  RoMON entries. Saved-record structure does not prove a
   RoMON tunnel protocol; neither has a populated canonical profile here.
 
 For a topic absent from this index, inspect the tracked

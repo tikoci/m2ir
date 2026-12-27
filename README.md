@@ -119,7 +119,7 @@ here remains the shared source of protocol knowledge.
 | [WinBox IPC](profiles/winbox-ipc/) | Transport, EC-SRP5 authentication, session encryption, system/session keys, commands, errors, processes, and selected GUI handlers; see the profile guide for coverage counts |
 | [The Dude on disk](profiles/dude-on-disk/) | Initial object-class and field catalogs, with upstream cross-checks |
 | [MNDP](profiles/mndp/) | Datagram grammar, TLVs 1–19 with version scope, requests, layout by version, and timing, grounded on RouterOS 6.49 to 7.26beta5 |
-| [WinBox CDB](profiles/winbox-cdb/) | Planned profile; currently a placeholder |
+| [WinBox CDB](profiles/winbox-cdb/) | Saved-connections container, file encryption, and record keys, checked against files saved by WinBox 4 |
 | [Cross-profile concepts](concepts/) | Planned semantic identities shared between profiles |
 
 Coverage is incremental. A populated schema is not a claim that an entire
@@ -127,7 +127,7 @@ protocol is understood. Handler IDs and field meanings can depend on the
 RouterOS version and context; check the evidence attached to the entry you
 intend to use.
 The [format and research index](profiles/README.md) also routes to material
-outside populated profiles: CDB/WBX sources, `.x3` extraction/decoder work,
+outside populated profiles: WBX sources, `.x3` extraction/decoder work,
 store persistence evidence, and leads for MAC-WinBox, terminal access,
 RoMON, and other RouterOS artifacts. A research link does not imply a
 complete grammar, decoder, or interoperability guarantee.

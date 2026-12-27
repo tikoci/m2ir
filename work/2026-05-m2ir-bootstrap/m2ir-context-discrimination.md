@@ -2,6 +2,11 @@
 
 _Imported from `subixonfire/winbox-terminal-protocol/schema/context-rules.md` and lightly adapted for this repository's initial bootstrap._
 
+> **Correction (2026-12-27):** the `winbox-cdb` `recordType` discriminator
+> used as an example below does not exist. The field is `STD_ID`
+> (`0xfe0001`), a row id, and `romonAgent` is an address string. See
+> [`profiles/winbox-cdb/profile.yaml`](../../profiles/winbox-cdb/profile.yaml).
+
 The crux of the IR problem. A field's *encoding* is described by tcode +
 marker. A field's *meaning* depends on context: which command is in
 flight, which object class this blob represents, what value some sibling

@@ -55,7 +55,7 @@ The same byte grammar shows up with completely different *usage*. Byte
 2 of an `nv::message` TLV header is `namespace` in `winbox-ipc` and
 `marker` in `dude-on-disk`. Compact-length signaling differs. Object
 classification differs (by `SYS_CMD` value vs. by leading-tag range vs.
-by `recordType`). Trying to make one schema describe both ends in a
+not at all in `winbox-cdb`). Trying to make one schema describe both ends in a
 mess of conditionals.
 
 Layering:
@@ -91,9 +91,9 @@ history. The format makes that visible.
 
 ### 5. Discriminators are one mechanism, not four
 
-Every profile faces the same problem: the meaning of one field depends
+Most profiles face the same problem: the meaning of one field depends
 on another field's value (mepty handler dispatch, dude tag-range
-classification, CDB recordType, MNDP per-tag). m2ir uses a single
+classification, MNDP per-tag). m2ir uses a single
 `discriminator:` block — `source` (field-by-tag, leading-tag, computed,
 transport-hint), `match` (exact, range, predicate), `variants` (each
 points at a separate field-table file). The strawman discussion of this
@@ -119,7 +119,7 @@ profiles/
     *.yaml         # transport, auth, session crypto, keys, handlers
     strawman/       # imported .ksy + .yaml — the input to v0.1
   dude-on-disk/     # initial object-class and field catalogs
-  winbox-cdb/       # placeholder
+  winbox-cdb/       # saved-connections container, encryption, record keys
   mndp/             # MNDP TLVs, requests, layouts, timing
 
 fixtures/           # sanitized evidence; winbox-ipc/ has plaintext replay JSON

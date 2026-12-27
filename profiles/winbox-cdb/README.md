@@ -1,30 +1,27 @@
 # profiles/winbox-cdb/
 
-The WinBox client's saved-connections file. Same `nv::message` grammar
-as `winbox-ipc/`, different field semantics, optional RC4-encrypted
-variant. Magic varies by encryption state:
+The WinBox client's saved-connections file (`*.cdb`): one `nv::message`
+per saved connection, with the same namespaces as `winbox-ipc/`, and
+optional password encryption.
 
-- `0d f0 1d c0` — open CDB
-- `0d f0 11 40` — encrypted CDB
+[`profile.yaml`](profile.yaml) is canonical. The traps a reader hits first:
 
-Discriminator is `recordType` on tag 1; record types include MAC target,
-IP admin, IP user, and RoMON neighbor / target. The CDB profile is one
-of the few places RoMON has a public, parseable shape.
+- **There is no record type.** `0xfe0001` is `STD_ID`, a row id. Earlier
+  versions of this page and of centrs read it as MAC target, IP admin, IP
+  user, or RoMON neighbor / target. Tell entries apart by the address in
+  `HOST` and by whether `ROMON_AGENT` is empty.
+- **Match the full 24-bit key.** `0x000001` is the address and `0xfe0001`
+  is the row id.
+- **There is no record header.** The four bytes after `M2` are a boolean
+  entry, `KEEP_PASSWORD`.
+- **Row ids may be 32-bit** (tcode `0x08`), and have gaps.
 
-Reference implementation, inspected centrs main revision
-`0221b899da70b8c54410f357fd77c2133b286c08`:
-
-- [CDB reader](https://github.com/tikoci/centrs/blob/0221b899da70b8c54410f357fd77c2133b286c08/src/data/winbox-cdb.ts)
-- [Reader tests](https://github.com/tikoci/centrs/blob/0221b899da70b8c54410f357fd77c2133b286c08/test/unit/winbox-cdb.test.ts)
-
-This profile remains a **placeholder**, without canonical field YAML.
-The prose above is orientation; inspect the external implementation and
-test provenance before relying on it. The
+The [grounding notes](../../work/2026-12-winbox-cdb-grounding/README.md)
+hold the method and limits. The
 [source inventory](../../work/2026-05-winbox-nova-sources/winbox-nova-source-inventory.md)
-adds WBX parsing and WBX/CDB conversion leads. Saved RoMON records do not
-document the RoMON tunnel wire protocol.
+has WBX parsing and WBX/CDB conversion leads. Saved RoMON entries do not
+document the RoMON tunnel protocol.
 
-For new evidence or a proposed schema drain, use the
-[discovery submission path](../../README.md#submit-a-discovery). Saved
-connections may contain credentials; submit sanitized minimal samples.
-The [format and research index](../README.md) routes other file formats.
+Saved connections may contain credentials. Submit only sanitized minimal
+samples, through the
+[discovery submission path](../../README.md#submit-a-discovery).
