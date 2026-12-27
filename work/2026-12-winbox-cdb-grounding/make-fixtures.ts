@@ -6,7 +6,7 @@
 
 import { $ } from "bun";
 
-const [checkout, ref = "368d959b6f31e9a418f32129aef2ade1207439a2"] =
+const [checkout, ref = "6f3dc91b4dfbbee09ce224cba7ac0851ea40a87d"] =
 	process.argv.slice(2);
 if (!checkout) throw new Error("usage: make-fixtures.ts <centrs checkout>");
 
@@ -38,9 +38,9 @@ const out = `${import.meta.dir}/../../fixtures/winbox-cdb/samples.json`;
 const provenance = {
 	source: `tikoci/centrs ${dir}/ at ${ref}`,
 	writer:
-		"WinBox 4; the version is recorded only for encrypted-saved-by-winbox-4.5-test-one.cdb",
+		"WinBox 4; the version is recorded only for the two files with 4.5 in their name",
 	sanitization:
-		"synthetic samples: documentation or lab addresses, fake credentials",
+		"synthetic samples: documentation or lab addresses, fake credentials; the last row, which held a password, is cut from saved-by-winbox-4.5-row-ids-above-255.cdb",
 };
 await Bun.write(out, JSON.stringify({ provenance, samples }, null, "\t"));
 await $`bunx biome format --write ${out}`.quiet();

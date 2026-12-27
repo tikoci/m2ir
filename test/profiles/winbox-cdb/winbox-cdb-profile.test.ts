@@ -150,8 +150,8 @@ const all = [...byFile.values()].flat();
 
 describe("winbox-cdb profile", () => {
 	test("every record parses, and every entry is a documented key and tcode", () => {
-		expect(samples.length).toBe(20);
-		expect(all.length).toBe(33);
+		expect(samples.length).toBe(21);
+		expect(all.length).toBe(36);
 		for (const entry of all.flat()) {
 			const known = profile.keys.find((k) => k.key === entry.key);
 			expect(known?.tcodes).toContain(entry.tcode);
@@ -208,6 +208,7 @@ describe("winbox-cdb profile", () => {
 				false,
 			],
 			[`${romon}-winbox-proxy-using-claude-saved-with-password`]: [true, true],
+			"saved-by-winbox-4.5-row-ids-above-255": [false, false, false],
 			"user-with-no-saved-password-profile-own-with-group-mygroup-with-comment-mycomment":
 				[false],
 			"user-with-saved-123-password-profile-none": [true],
@@ -260,6 +261,18 @@ describe("winbox-cdb profile", () => {
 			1, 2, 3, 4, 5, 6, 7, 8, 9,
 		]);
 		expect(ids("user-with-saved-123-password-profile-none.cdb")).toEqual([6]);
+	});
+
+	test("STD_ID is 32 bits wide above 255, in a file of three rows", () => {
+		const rows = byFile.get("saved-by-winbox-4.5-row-ids-above-255.cdb");
+		const ids = rows?.map((r) => r.find((e) => e.key === key("STD_ID")));
+		expect(ids).toEqual(
+			[558, 559, 560].map((value) => ({
+				key: key("STD_ID"),
+				tcode: 0x08,
+				value,
+			})),
+		);
 	});
 
 	test("STD_DESCR repeats NOTE", () => {

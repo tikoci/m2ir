@@ -14,7 +14,8 @@ optional password encryption.
   is the row id.
 - **There is no record header.** The four bytes after `M2` are a boolean
   entry, `KEEP_PASSWORD`.
-- **Row ids may be 32-bit** (tcode `0x08`), and have gaps.
+- **Row ids may be 32-bit** (tcode `0x08`), even in a file of a few rows,
+  and have gaps.
 
 The [grounding notes](../../work/2026-12-winbox-cdb-grounding/README.md)
 hold the method and limits. The
