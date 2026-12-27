@@ -12,7 +12,9 @@ after its `4D 32` magic) is shared across many RouterOS surfaces:
 - WinBox client's saved-connections file (CDB) — same wire format,
   different field semantics, optional RC4-encrypted variant. Reference
   impl: [`tikoci/centrs`](../../) `src/data/winbox-cdb.ts`. RoMON targets
-  show up here as `recordType=7/8` with a `romonAgent` field — i.e. the
+  show up here with a `romonAgent` field (corrected 2026-12-27: `recordType`,
+  here and below, is a row id; see
+  [the profile](../../profiles/winbox-cdb/profile.yaml)) — i.e. the
   CDB profile is one of the few places RoMON has a public, parseable
   shape today.
 - MNDP (UDP discovery) — *different* TLV grammar (BE u16 tag/length, no

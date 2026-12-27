@@ -1,0 +1,233 @@
+# winbox-cdb profile — the WinBox client's saved-connections file (*.cdb)
+#
+# Names the keys of the nv::message records in a CDB file, plus the file
+# container and its optional password encryption. Evidence and method:
+# work/2026-12-winbox-cdb-grounding/README.md. The test
+# (test/profiles/winbox-cdb/) replays fixtures/winbox-cdb/ against this file.
+---
+m2ir-version: 0.1
+schema-version: 0.1
+
+id: winbox-cdb
+title: WinBox saved connections (CDB)
+maturity: exploratory
+description: |
+  A 4-byte file magic, then one length-prefixed nv::message per saved
+  connection. A record is a row like any other WinBox list row: 0xfe keys
+  carry the row id and comment, 0x00 keys carry the connection's own
+  fields. There is one record shape. No key selects a record class.
+
+physical-ref: ../../physical/nv-message.yaml
+byte-2-as: namespace
+namespaces-ref: ../winbox-ipc/profile.yaml
+compact-rule: "as winbox-ipc: the tcode alone selects the width"
+
+# ── file container ───────────────────────────────────────────────────────
+container:
+  magics:
+    - { bytes: [0x0d, 0xf0, 0x1d, 0xc0], name: open }
+    - { bytes: [0x0d, 0xf0, 0x11, 0x40], name: encrypted }
+  open:
+    seq:
+      - { name: magic, size: 4 }
+      - { name: records, kind: record, repeat: eos }
+    record:
+      - { name: length, width: u32le, role: "size of `message`, including its M2 prefix" }
+      - { name: message, kind: nv-message }
+  encrypted:
+    seq:
+      - { name: magic, size: 4 }
+      - { name: salt, size: 32 }
+      - { name: ciphertext, repeat: eos }
+    cipher: rc4
+    key: "SHA1(salt || UTF-8 file password)"
+    drop-bytes: 0x300
+    plaintext: "a complete open file, magic included; a wrong password shows as a wrong magic"
+    integrity: none
+  confidence: documented
+  evidence:
+    - source: code
+      ref: "jabb3rd/RouterOS_Tools readcdb.py (open container and records)"
+      url: "https://github.com/jabb3rd/RouterOS_Tools/blob/f0df6187807fd370429ba4d16ebb69b726c8414a/readcdb.py"
+    - source: sample
+      ref: "fixtures/winbox-cdb/samples.json: two encrypted files saved by WinBox decrypt to well-formed open files"
+
+# ── keys ─────────────────────────────────────────────────────────────────
+# `presence: always` means every record in fixtures/winbox-cdb/.
+keys:
+  - key: 0x000007
+    canonical-name: KEEP_PASSWORD
+    semantic: bool
+    tcodes: [0x00, 0x01]
+    presence: always
+    role: "the password is saved with the entry"
+    aliases:
+      - { name: keep-pwd, source: "WBX field name" }
+    confidence: documented
+    notes: |
+      First entry of every sample record, so a record starts
+      `4d 32 07 00 00 00` or `4d 32 07 00 00 01`. This is an ordinary
+      boolean TLV, not a record header. True with an empty PASSWORD means a
+      saved empty password.
+    evidence:
+      - source: code
+        ref: "jabb3rd/RouterOS_Tools readcdb.py: reads a 3-byte key and a 1-byte type directly after M2"
+        url: "https://github.com/jabb3rd/RouterOS_Tools/blob/f0df6187807fd370429ba4d16ebb69b726c8414a/readcdb.py"
+      - source: sample
+        ref: "fixtures/winbox-cdb/samples.json: the value matches the saved-password state in each sample's file name"
+    revision-history:
+      - date: 2026-12-27
+        belief: "a record header: u16 declared field count (always 7), then u16 flags with 0x0100 meaning saved password (centrs)"
+        outcome: superseded
+        evidence:
+          - source: sample
+            ref: "fixtures/winbox-cdb/samples.json: the count is 7 on records with 9 and with 10 further entries, and the same four bytes parse as a TLV"
+
+  - key: 0xfe0001
+    canonical-name: STD_ID
+    semantic: row-id
+    tcodes: [0x08, 0x09]
+    presence: always
+    role: "row id, the same key as on every WinBox list row (../winbox-ipc/std-keys.yaml)"
+    confidence: documented
+    notes: |
+      Says nothing about the kind of connection. Never select or label a
+      record by it.
+      Ids are neither dense nor stable: single-record files saved by WinBox
+      hold 2, 5 and 6. WinBox 4.5 opened a file with repeated ids (6, 5, 5,
+      5, 5, 2, 5, 5) and saved it, with one more entry, as 1 to 9.
+      So an id above 255 does not need 255 rows; read both tcodes. No
+      WinBox-saved file with a 0x08 id has been seen. That form is inferred
+      from the M2 grammar and other WinBox rows.
+    evidence:
+      - source: code
+        ref: "Cisco-Talos Winbox_Dissector.lua:217-244 (typeIDCode: 0xfe0001 = STD_ID)"
+        url: "https://github.com/Cisco-Talos/Winbox_Protocol_Dissector/blob/master/Winbox_Dissector.lua#L217-L244"
+      - source: code
+        ref: "alireza-k7/winbox-wbx-to-cdb wbx_to_cdb.py: writes the 1-based entry index here for every entry"
+        url: "https://github.com/alireza-k7/winbox-wbx-to-cdb/blob/085ab3a39db8d9b37bf3e8791569ac6823c6ad33/wbx_to_cdb.py"
+      - source: sample
+        ref: "fixtures/winbox-cdb/samples.json: the same address and user has id 5 alone and 7 after another row; id 7 is also a RoMON entry"
+      - source: sample
+        ref: "WinBox 4.5 renumbering: ids before and after are in the issue"
+        url: "https://github.com/tikoci/centrs/issues/734"
+    revision-history:
+      - date: 2026-12-27
+        belief: "a recordType discriminator: 2 MAC target, 5 IP admin, 6 IP user, 7 RoMON neighbor, 8 RoMON target (centrs, and m2ir after it)"
+        outcome: superseded
+        notes: |
+          The names came from centrs's first CDB codec (tikoci/centrs
+          eaa0ffa, 2026-05-02), which gives no source for them. They match
+          ids the first sample files happened to hold.
+        evidence:
+          - source: sample
+            ref: "fixtures/winbox-cdb/samples.json: those same samples have an IP admin entry with id 7"
+          - source: code
+            ref: "removed from centrs by tikoci/centrs#736"
+            url: "https://github.com/tikoci/centrs/pull/736"
+
+  - key: 0x000001
+    canonical-name: HOST
+    semantic: utf8-string
+    tcodes: [0x20, 0x21]
+    presence: always
+    role: "target: IPv4, bracketed IPv6, DNS name or MAC, with an optional :port"
+    aliases:
+      - { name: host, source: "readcdb.py, WBX" }
+      - { name: target, source: "centrs" }
+    confidence: documented
+    notes: "The kind of target follows from this text. Same low 16 bits as STD_ID: match the full 24-bit key."
+
+  - key: 0x000002
+    canonical-name: LOGIN
+    semantic: utf8-string
+    tcodes: [0x20, 0x21]
+    presence: always
+    role: "user name; the same HOST may be saved under several"
+    confidence: documented
+
+  - key: 0x000003
+    canonical-name: PASSWORD
+    semantic: utf8-string
+    tcodes: [0x20, 0x21]
+    presence: always
+    sensitive: true
+    role: "router password in plain text; only file encryption protects it"
+    confidence: documented
+
+  - key: 0x000004
+    canonical-name: NOTE
+    semantic: utf8-string
+    tcodes: [0x20, 0x21]
+    presence: always
+    role: "comment"
+    confidence: documented
+
+  - key: 0xfe0009
+    canonical-name: STD_DESCR
+    semantic: utf8-string
+    tcodes: [0x20, 0x21]
+    presence: always
+    role: "row comment, as on WinBox list rows; equals NOTE in every sample"
+    confidence: documented
+    notes: "Which of the two WinBox shows when they differ is untested. Write both."
+
+  - key: 0x000006
+    canonical-name: SESSION
+    semantic: utf8-string
+    tcodes: [0x20, 0x21]
+    presence: optional
+    role: "session"
+    confidence: documented
+    notes: "Only seen on records centrs created, where WinBox 4.5 kept it (empty). Records WinBox created omit it."
+
+  - key: 0x000008
+    canonical-name: GROUP
+    semantic: utf8-string
+    tcodes: [0x20, 0x21]
+    presence: always
+    role: "group name"
+    confidence: documented
+
+  - key: 0x00000b
+    canonical-name: ROMON_AGENT
+    semantic: utf8-string
+    tcodes: [0x20, 0x21]
+    presence: always
+    role: "address of the RoMON agent to connect through; empty for a direct connection"
+    confidence: documented
+    notes: |
+      This, not the row id, marks a RoMON entry. It is an address string,
+      not a reference to another record's row id. The agent's own entry
+      names itself here in the RoMON samples.
+
+  - key: 0x00000c
+    canonical-name: PROFILE
+    semantic: utf8-string
+    tcodes: [0x20, 0x21]
+    presence: always
+    role: "`<own>`, `<none>`, or a name"
+    confidence: observed-only
+    notes: "centrs's name. Probably WinBox's Workspace column; not confirmed."
+
+evidence:
+  - source: code
+    ref: "jabb3rd/RouterOS_Tools readcdb.py ADDR_BOOK_FIELD: 1 host, 2 login, 3 password, 4 note, 6 session, 8 group, 11 romon-agent"
+    url: "https://github.com/jabb3rd/RouterOS_Tools/blob/f0df6187807fd370429ba4d16ebb69b726c8414a/readcdb.py"
+  - source: code
+    ref: "alireza-k7/winbox-wbx-to-cdb wbx_to_cdb.py: writes keys 1-4, 8, 11, 12 and 0xfe0009; imported by a WinBox beta"
+    url: "https://github.com/alireza-k7/winbox-wbx-to-cdb/blob/085ab3a39db8d9b37bf3e8791569ac6823c6ad33/wbx_to_cdb.py"
+  - source: sample
+    ref: "fixtures/winbox-cdb/samples.json"
+
+entry-order: |
+  KEEP_PASSWORD, then STD_ID, in every sample. The rest come in ascending
+  or reversed order, sometimes both in one file. Read by key, and keep keys
+  you do not know when rewriting a record.
+
+open-questions:
+  - "How WinBox allocates row ids, and whether it renumbers on load or on save."
+  - "A WinBox-saved file with a row id above 255."
+  - "When WinBox writes the reversed entry order."
+  - "Which of NOTE and STD_DESCR WinBox shows when they differ."
+  - "Whether PROFILE is the Workspace column."
