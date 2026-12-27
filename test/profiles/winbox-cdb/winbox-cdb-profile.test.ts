@@ -29,6 +29,7 @@ interface Profile {
 		encrypted: { "drop-bytes": number };
 	};
 	keys: KeyEntry[];
+	"entry-order": { first: string[]; then: string[] };
 }
 interface Sample {
 	file: string;
@@ -165,22 +166,78 @@ describe("winbox-cdb profile", () => {
 		}
 	});
 
-	test("KEEP_PASSWORD is the first entry, then STD_ID", () => {
+	test("entries follow `entry-order`, the second part as listed or reversed", () => {
+		const first = profile["entry-order"].first.map(key);
+		const listed = profile["entry-order"].then.map(key);
+		const session = key("SESSION");
+		const seen = new Set<string>();
 		for (const record of all) {
-			expect(record.slice(0, 2).map((e) => e.key)).toEqual([
-				key("KEEP_PASSWORD"),
-				key("STD_ID"),
-			]);
+			const keys = record.map((e) => e.key);
+			expect(keys.slice(0, first.length)).toEqual(first);
+			const rest = keys.slice(first.length);
+			const direction = rest[0] === listed[0] ? "listed" : "reversed";
+			seen.add(direction);
+			expect(rest.filter((k) => k !== session)).toEqual(
+				direction === "listed" ? listed : listed.toReversed(),
+			);
+			if (rest.includes(session)) {
+				const gap = rest.indexOf(session) - rest.indexOf(key("PASSWORD"));
+				expect(Math.abs(gap)).toBe(1);
+			}
 		}
+		expect(seen).toEqual(new Set(["listed", "reversed"]));
 	});
 
-	test("KEEP_PASSWORD matches the sample's saved-password state", () => {
-		const keep = (file: string) =>
-			byFile.get(file)?.map((r) => get(r, "KEEP_PASSWORD"));
-		expect(keep("admin-nosaved-password-profile-none.cdb")).toEqual([false]);
-		expect(keep("admin-with-saved-empty-password-profile-none.cdb")).toEqual([
-			true,
-		]);
+	test("KEEP_PASSWORD in every sample", () => {
+		const user = "user-with-saved-123-password-profile-own";
+		const both = `${user}-with-group-mygroup-with-comment-mycomment-and-admin-nopassword-on-same-ip-address`;
+		const romon = "romon-mac-saved-with";
+		const expected: Record<string, boolean[]> = {
+			"admin-nosaved-password-no-group": [false],
+			"admin-nosaved-password-profile-none": [false],
+			"admin-with-saved-empty-password-profile-none": [true],
+			"admin-with-saved-empty-password-profile-owne": [true],
+			"encrypted-min-with-one-normal-one-romon": [true, false],
+			"encrypted-saved-by-winbox-4.5-test-one": [
+				...[true, true, true, true, true, true],
+				...[false, true, true],
+			],
+			min: [],
+			[`${romon}-no-password-enabled-with-winbox-proxy-using-claude-saved`]: [
+				true,
+				false,
+			],
+			[`${romon}-winbox-proxy-using-claude-saved-with-password`]: [true, true],
+			"user-with-no-saved-password-profile-own-with-group-mygroup-with-comment-mycomment":
+				[false],
+			"user-with-saved-123-password-profile-none": [true],
+			[user]: [true],
+			[`${user}-with-group-mygroup`]: [true],
+			[`${user}-with-group-mygroup-with-comment-mycomment`]: [true],
+			// Despite the file name, the user row has no password in these three.
+			[`${both}-shows-two-entries`]: [false, false],
+			[`${both}-with-saved-password-on-admin-shows-two-entries`]: [false, true],
+			[`${both}-with-saved-password-with-comments-with-group-on-admin-shows-two-entries`]:
+				[false, true],
+			"using-mac-address-no-saved-password-no-group-no-comments": [false],
+			"using-mac-address-no-saved-password": [false],
+			"using-mac-address-with-saved-password": [true],
+		};
+		const actual = Object.fromEntries(
+			[...byFile].map(([file, rows]) => [
+				file.replace(/\.cdb$/, ""),
+				rows.map((r) => get(r, "KEEP_PASSWORD")),
+			]),
+		);
+		expect(actual).toEqual(expected);
+	});
+
+	test("no record has a PASSWORD with KEEP_PASSWORD false", () => {
+		for (const record of all) {
+			if (get(record, "PASSWORD") !== "") {
+				expect(get(record, "KEEP_PASSWORD")).toBe(true);
+			}
+		}
 	});
 
 	test("STD_ID does not identify a kind of entry", () => {

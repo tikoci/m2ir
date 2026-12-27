@@ -68,13 +68,13 @@ keys:
       First entry of every sample record, so a record starts
       `4d 32 07 00 00 00` or `4d 32 07 00 00 01`. This is an ordinary
       boolean TLV, not a record header. True with an empty PASSWORD means a
-      saved empty password.
+      saved empty password. No sample has it false with a PASSWORD.
     evidence:
       - source: code
         ref: "jabb3rd/RouterOS_Tools readcdb.py: reads a 3-byte key and a 1-byte type directly after M2"
         url: "https://github.com/jabb3rd/RouterOS_Tools/blob/f0df6187807fd370429ba4d16ebb69b726c8414a/readcdb.py"
       - source: sample
-        ref: "fixtures/winbox-cdb/samples.json: the value matches the saved-password state in each sample's file name"
+        ref: "fixtures/winbox-cdb/samples.json: true in the saved-password samples and false in the no-saved-password ones. The three two-entry samples named user-with-saved-123-password hold no password on that user's row, and there it is false."
     revision-history:
       - date: 2026-12-27
         belief: "a record header: u16 declared field count (always 7), then u16 flags with 0x0100 meaning saved password (centrs)"
@@ -220,10 +220,16 @@ evidence:
   - source: sample
     ref: "fixtures/winbox-cdb/samples.json"
 
-entry-order: |
-  KEEP_PASSWORD, then STD_ID, in every sample. The rest come in ascending
-  or reversed order, sometimes both in one file. Read by key, and keep keys
-  you do not know when rewriting a record.
+# Descriptive, not a rule for readers: read by key, and keep keys you do not
+# know when rewriting a record.
+entry-order:
+  first: [KEEP_PASSWORD, STD_ID]
+  then: [HOST, LOGIN, PASSWORD, NOTE, STD_DESCR, GROUP, PROFILE, ROMON_AGENT]
+  confidence: observed-only
+  notes: |
+    Every sample starts with `first`. `then` follows either as listed or
+    exactly reversed, sometimes both in one file. SESSION, where present, is
+    next to PASSWORD, on either side of it.
 
 open-questions:
   - "How WinBox allocates row ids, and whether it renumbers on load or on save."
