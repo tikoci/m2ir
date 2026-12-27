@@ -82,9 +82,10 @@ replays them against the YAML.
 
 ## WinBox CDB evidence
 
-[`winbox-cdb/samples.json`](winbox-cdb/samples.json) holds 20 complete
-`.cdb` files WinBox saved, as hex, copied from centrs by
+[`winbox-cdb/samples.json`](winbox-cdb/samples.json) holds 21 `.cdb` files
+WinBox saved, as hex, copied from centrs by
 [`make-fixtures.ts`](../work/2026-12-winbox-cdb-grounding/make-fixtures.ts).
+All are complete but one, whose last row is cut.
 All credentials in them are fake. Two are encrypted; their file passwords
 are listed.
 [`winbox-cdb-profile.test.ts`](../test/profiles/winbox-cdb/winbox-cdb-profile.test.ts)

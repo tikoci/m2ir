@@ -13,8 +13,9 @@ TLVs, nothing in between) read all 24 centrs CDB samples at `368d959`, and
 the result was compared with the centrs codec at that commit. All 35 records
 parse to the last byte, and the two agree on every field.
 
-[`make-fixtures.ts`](make-fixtures.ts) copies the 20 samples WinBox wrote to
-`fixtures/winbox-cdb/samples.json`. The test in `test/profiles/winbox-cdb/`
+[`make-fixtures.ts`](make-fixtures.ts) copies the samples WinBox wrote to
+`fixtures/winbox-cdb/samples.json`: those 20, and one added later from the
+session under "Ids carry on between files". The test in `test/profiles/winbox-cdb/`
 repeats the parse.
 
 ## `0xfe0001` is a row id, not a record type
@@ -39,6 +40,30 @@ ties ids above 255 to files with more than 255 rows, but ids have gaps. A
 WinBox-saved file with one record can have id 6, and a local file last
 written by WinBox 4.5 (not committed) has one record with id 10.
 
+## Ids carry on between files
+
+centrs wrote three open files. In one WinBox 4.5 (macOS) session, each was
+opened in turn, given new entries, and saved:
+
+| File | Ids centrs wrote | Ids WinBox saved |
+|---|---|---|
+| a | 1 to 255 | 1 to 257; two entries added |
+| b | 1 to 300 | 257 to 558; two entries added |
+| c | 1, 255, 300 | 558 to 561; one entry added |
+
+- WinBox read the 32-bit ids centrs wrote. It wrote 256 and up as tcode
+  `0x08`, little-endian, and 255 and below as `0x09`.
+- b and c start at the last id of the file before them. A count kept by the
+  running program explains that; the repeated id at each boundary is not
+  explained.
+- WinBox was then closed, and each file was reopened to check the rows. By
+  modification time, that did not rewrite a or b, so opening a file does not
+  save new ids by itself.
+- The centrs reader before #736 fails on all three, c included.
+
+The sample `saved-by-winbox-4.5-row-ids-above-255.cdb` is c without its last
+row, which held a password. a and b are not committed.
+
 ## The "field count" and "flags" are a TLV
 
 centrs reads the four bytes after `M2` as a u16 field count, always 7, and
@@ -49,6 +74,6 @@ there and not a known bug.
 
 ## Limits
 
-- The WinBox version is recorded for one sample only (4.5, macOS).
-- No WinBox-saved file has a 32-bit row id.
-- The renumbering was seen once, on a file with repeated ids.
+- The WinBox version is recorded for two samples only (4.5, macOS).
+- The count carrying on between files was seen in one session.
+- Nothing here separates renumbering on load from renumbering on save.

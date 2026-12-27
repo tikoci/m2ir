@@ -27,7 +27,7 @@ link does not establish that its format is fully documented here.
 | Task or artifact | Reading route | Boundary |
 |---|---|---|
 | The Dude `dude.db` object blobs | [Profile](dude-on-disk/profile.yaml) → [object classes](dude-on-disk/object-classes.yaml) → [fields](dude-on-disk/fields.yaml); follow their evidence to donny and TheDudeToHuman | Initial populated schema, not a complete database specification; tags depend on object class and marker rules |
-| WinBox CDB saved connections | [Profile](winbox-cdb/profile.yaml); follow its evidence to the samples and implementations | Record keys WinBox 4 has been seen to write; how it allocates row ids is open |
+| WinBox CDB saved connections | [Profile](winbox-cdb/profile.yaml); follow its evidence to the samples and implementations | Record keys WinBox 4 has been seen to write; when it renumbers row ids is open |
 | WBX saved sessions and WBX/CDB conversion | [Source inventory](../work/2026-05-winbox-nova-sources/winbox-nova-source-inventory.md), especially the converter and WBX-tools leads | Dated public-source scouting; no canonical WBX grammar here |
 | RouterOS `.x3` metadata and image extraction | [CHR extraction notes](../work/2026-10-chr-extraction/README.md) → [experimental decoder](../work/2026-10-chr-extraction/x3parse.ts) | Version-scoped research and tooling; no standalone `.x3` profile |
 | RouterOS `/rw/store/cfg.*` persistence | [SYS_OWNER](winbox-ipc/sys-keys.yaml) (`0xff001e`) → [live findings](../work/2026-10-chr-extraction/ws3c-prober-findings.md), especially store-forensics evidence | Selected native-write/store behavior, not a general store-file grammar |

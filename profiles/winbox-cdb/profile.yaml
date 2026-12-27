@@ -96,9 +96,12 @@ keys:
       Ids are neither dense nor stable: single-record files saved by WinBox
       hold 2, 5 and 6. WinBox 4.5 opened a file with repeated ids (6, 5, 5,
       5, 5, 2, 5, 5) and saved it, with one more entry, as 1 to 9.
-      So an id above 255 does not need 255 rows; read both tcodes. No
-      WinBox-saved file with a 0x08 id has been seen. That form is inferred
-      from the M2 grammar and other WinBox rows.
+      Ids carry on from one file to the next while WinBox 4.5 stays open:
+      three files edited in turn were saved with 1 to 257, 257 to 558, and
+      558 to 561 in a file of four rows. Each file starts at the last id of
+      the one before it, so ids can repeat between files.
+      So an id above 255 does not need 255 rows; read both tcodes. WinBox
+      writes 0x09 up to 255 and 0x08 from 256.
     evidence:
       - source: code
         ref: "Cisco-Talos Winbox_Dissector.lua:217-244 (typeIDCode: 0xfe0001 = STD_ID)"
@@ -111,6 +114,10 @@ keys:
       - source: sample
         ref: "WinBox 4.5 renumbering: ids before and after are in the issue"
         url: "https://github.com/tikoci/centrs/issues/734"
+      - source: sample
+        ref: "fixtures/winbox-cdb/samples.json saved-by-winbox-4.5-row-ids-above-255.cdb: ids 558 to 560, tcode 0x08"
+      - source: sample
+        ref: "the three-file session: work/2026-12-winbox-cdb-grounding/README.md, 'Ids carry on between files'"
     revision-history:
       - date: 2026-12-27
         belief: "a recordType discriminator: 2 MAC target, 5 IP admin, 6 IP user, 7 RoMON neighbor, 8 RoMON target (centrs, and m2ir after it)"
@@ -232,8 +239,8 @@ entry-order:
     next to PASSWORD, on either side of it.
 
 open-questions:
-  - "How WinBox allocates row ids, and whether it renumbers on load or on save."
-  - "A WinBox-saved file with a row id above 255."
+  - "Whether WinBox renumbers on load or on save, and what the count starts from after a restart."
+  - "Why each file starts at the last id of the file before it, not one past it."
   - "When WinBox writes the reversed entry order."
   - "Which of NOTE and STD_DESCR WinBox shows when they differ."
   - "Whether PROFILE is the Workspace column."
