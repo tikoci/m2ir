@@ -264,10 +264,12 @@ replay promotes it.
   leg sheet. Ownership is recorded, not inferred from the name: when
   this track creates a machine, `handoff.yaml` `lab.machines[]` records
   its name and quickchr's `createdAt`. If a machine with the chosen
-  name already exists before creation, stop; never adopt it. Before any
-  write, the machine's name and `createdAt` must match a record. Every
-  other quickchr machine on the host is someone else's and is never
-  touched. Each keeps its quickchr management NIC for
+  name already exists before creation, stop; never adopt it. Before an
+  approval-free write, the machine's name and `createdAt` must match a
+  record. Any other router (real hardware, or a quickchr machine this
+  track did not create) is written only after the user's explicit
+  per-leg yes (*Budgets and gates*) and is never added to
+  `lab.machines`. Each keeps its quickchr management NIC for
   control (centrs) and observation (`/user/active`). User-mode NICs
   share no L2, so RoMON reaches the target only over the link.
 - One `socket::<link>` between them, created with `capture=on` and a
@@ -397,7 +399,8 @@ fan-out. The harness needs:
   reversal, cleanup verification, and resumable results. Stop a slice
   if cleanup fails or capture output becomes incomplete.
 - Explicit target/version checks and mutation opt-in limited to this
-  track's recorded CHRs (*Lab shape*). Pin quickchr and its invocation contract;
+  track's recorded CHRs (*Lab shape*), or to a router the user approved
+  for that leg. Pin quickchr and its invocation contract;
   read quickchr/centrs skills at execution time.
 
 Credential and artifact boundary: RoMON secrets and lab passwords are
@@ -663,8 +666,8 @@ slices hold leg sheets + report + fragment, no live artifacts.
   is data); all captures and native reads 0w; quickchr start/stop 0r.
   Relay opens are not writes, but a leg that opens more than a few
   states a session budget.
-- Writes to CHRs this track created (quickchr, `romon-` names) need no
-  approval: they are test routers. A write to any router this track did
+- Writes to CHRs this track created (recorded in `handoff.yaml`
+  `lab.machines`) need no approval: they are test routers. A write to any router this track did
   not create — real hardware, or another project's quickchr machine —
   needs the user's explicit per-leg "yes" in that session. Either way,
   each write leg needs a stated budget, named VMs/ports, baseline
@@ -688,7 +691,8 @@ slices hold leg sheets + report + fragment, no live artifacts.
 - The reviewer owns exactly one dir (`proof/<phase>-reviewer/`),
   touches nothing else, makes no canonical edits, and stays offline
   (no VMs, no RouterOS contact; Rosetta read-only with hash
-  re-verified against `source-inventory.yaml`).
+  re-verified against the generated `rosetta-inventory.yaml`;
+  `source-inventory.yaml` stays the R0/R0.1 source record).
 - Strict blind order: write all reconstructions BEFORE any read of
   proposer reports/fragments/leg-sheets (order auditable in the
   session tool-call log; attestation recorded).
