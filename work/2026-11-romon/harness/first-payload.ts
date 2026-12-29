@@ -42,6 +42,7 @@ export function maskFirstPayload(
 	const refuse = (why: string): never => {
 		throw new Error(`maskFirstPayload: ${why}`);
 	};
+	if (!names.agentUser || !names.targetUser) return refuse("needs both names");
 	const p = Buffer.from(payload);
 	if (p[0] !== p.length - 2) return refuse("not one whole chunk");
 	if (p[1] === TAG_LOGIN) {
@@ -75,7 +76,11 @@ export function maskFirstPayload(
 	if (JSON.stringify(seen) !== JSON.stringify(identityRead(names.agentUser)))
 		return refuse("not the expected plaintext message");
 	const { agentUser } = names;
-	for (let at = p.indexOf(agentUser); at >= 0; at = p.indexOf(agentUser))
-		p.fill("a", at, at + agentUser.length);
+	let at = p.indexOf(agentUser);
+	while (at >= 0) {
+		const end = at + agentUser.length;
+		p.fill("a", at, end);
+		at = p.indexOf(agentUser, end);
+	}
 	return { replaced: ["agent user"], payloadHex: p.toString("hex") };
 }

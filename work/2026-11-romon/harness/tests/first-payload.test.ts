@@ -47,6 +47,15 @@ describe("maskFirstPayload", () => {
 		).toBe(plain.toString("hex"));
 	});
 
+	test("a masked payload stays as it is, and empty names are refused", () => {
+		for (const p of [login, plain])
+			expect(maskFirstPayload(p, names).payloadHex).toBe(p.toString("hex"));
+		for (const empty of [{ agentUser: "" }, { targetUser: "" }])
+			expect(() => maskFirstPayload(plain, { ...names, ...empty })).toThrow(
+				"needs both names",
+			);
+	});
+
 	test("refuses everything but the two known messages, quoting nothing", () => {
 		const secret = "Unlisted-Pass";
 		const extra = Buffer.concat([

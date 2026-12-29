@@ -243,7 +243,7 @@ describe("romon discovery frames", () => {
 		expect([...seen].sort()).toEqual(["100+100", "100+1234", "777+100"]);
 	});
 
-	test("the unicast request does not wait for an answer to the flood", () => {
+	test("in 4 of 12 windows a unicast request is ahead of the flood's answer", () => {
 		let [early, first] = [0, 0];
 		const steps = new Set(frames.map((f) => f.step));
 		for (const step of steps) {
