@@ -33,27 +33,27 @@ overlay:
   - id: O-flag-authenticated
     claim: "byte 15 bit 0 is set when the frame is authenticated; the receiver drops an unset one ('not hashed') unless the port accepts it"
     sources: ["static: 0x8050786, 0x8050bdf; sender 0x804f392"]
-    status: observed
+    status: candidate
     tested_by: R1, R3
-    result: "0 in all 3012 frames without secrets; the set case waits for R3"
+    result: "0 in every frame without secrets, which proves nothing about the set case (R3)"
   - id: O-length
     claim: "bytes 16-17 are the u16 big-endian frame length, counted from the Ethernet header"
     sources: [S4, S11, "static: 0x8050738"]
     status: corroborated
     tested_by: R1
-    result: "equals the captured length in all 3012 frames (R1)"
+    result: "equals the captured length in all 3078 frames (R1)"
   - id: O-sequence
     claim: "bytes 18-25 are a u64 big-endian sequence, one counter per router; the receiver keeps the last value per source MAC and drops anything not greater ('bad seq'). Zero without secrets."
     sources: ["static: receive 0x805088a-0x8050aa3, send 0x804f3a3"]
-    status: observed
+    status: candidate
     tested_by: R1, R3
-    result: "zero without secrets, as predicted; the counter waits for R3"
+    result: "zero without secrets, as predicted; proves nothing until R3"
   - id: O-hmac
     claim: "bytes 26-41 are HMAC-MD5 over the whole frame, Ethernet header included, with this field zero. The key is the secret's bytes. Zero without secrets."
     sources: ["static: imports HMAC and MD5; 0x8050790-0x8050860", "S1 says MD5"]
-    status: observed
+    status: candidate
     tested_by: R3
-    result: "zero without secrets, as predicted; the HMAC waits for R3"
+    result: "zero without secrets, as predicted; proves nothing until R3"
   - id: O-secret-rotation
     claim: "a sender uses its port's first secret; a receiver tries each non-empty one"
     sources: ["static: send 0x804f3ef, receive 0x80507c9", "S1 rotation procedure"]
@@ -85,7 +85,7 @@ overlay:
     sources: [S4, "static: 0x8052012"]
     status: observed
     tested_by: R1
-    result: "count 0 or 1, pointer always 0 on one hop; byte 56 is 0 when flooded and 1 when a hop list is used"
+    result: "count 0 or 1, pointer always 0 on one hop; byte 56 is 0 without a hop and 1 with one, not told from the count"
   - id: O-route-hop
     claim: "each hop is a u32 interface id and a 6-byte interface MAC, not a RoMON id. Each router on the way overwrites its hop with its own incoming interface and the MAC the frame came from, so the reply's route is the request's, reversed."
     sources: ["static: 0x8052024-0x8052091", "S4 calls them 'link id?' and 'link MAC?'"]
@@ -95,9 +95,9 @@ overlay:
   - id: O-fragment
     claim: "in type 3, bytes 56-57 are a datagram id and 58-59 a word: bit 0 fragment, bit 1 last, bits 3-15 the byte offset. S4 has them as 4 unknown zero bytes."
     sources: ["static: 0x80520fb-0x8052188, Fwd::selfData strings"]
-    status: observed
+    status: candidate
     tested_by: R1, R6
-    result: "both words 0 in all type 3 frames; no fragment seen"
+    result: "both words 0 in every type 3 frame; no fragment seen"
   - id: O-data-alignment
     claim: "a type 3 payload starts on a multiple of 4 from the ids, so an even hop count is followed by 2 bytes of padding. S4 only had 3-hop samples."
     sources: ["static: 0x8051ff4"]
@@ -108,25 +108,25 @@ overlay:
     sources: [S4, "static: 0x804cfc8"]
     status: corroborated
     tested_by: R2
-    result: "936 discovery messages decode with no byte left over"
+    result: "984 discovery messages decode with no byte left over"
   - id: O-tlv-route
     claim: "tag 1, 34 bytes: node RoMON id, then two sides of u32 interface id, u16 L2MTU, u16 cost, interface MAC. One per router passed."
     sources: [S4, "static: 0x8051eff, 0x8051f4f"]
     status: discriminated
     tested_by: R2
-    result: "node follows the RoMON id. Side a is where the request came in, side b where it left; each holds the cost of that router port (1234 and 777 landed apart). The CLI cost is the sum. The u16 before the cost is open: 1500, then 0 after an MTU change and still 0 after the restore"
+    result: "discriminated: node follows the RoMON id, and each side holds the cost of that router port (1234 and 777 landed apart; the CLI cost is the sum). Observed only: the interface id, the in and out reading of sides a and b, and the u16 before the cost (1500, then 0 after an MTU change and still 0 after the restore; do not call it L2MTU)"
   - id: O-tlv-2
     claim: "tag 2 is not used: the 7.25.3 parser handles 1, 3, 4, 5 and 6 and skips the rest"
     sources: ["static: 0x804df4a-0x804dfca", "S4 never saw it"]
     status: observed
     tested_by: R2
-    result: "absent from 936 discovery messages on 7.25.3"
+    result: "absent from 984 discovery messages on 7.25.3"
   - id: O-tlv-text
     claim: "tag 3 is the identity and tag 5 the board, both text"
     sources: [S4, "static: 0x804df54, 0x804df89"]
     status: discriminated
     tested_by: R2
-    result: "tag 3 followed an identity change and its reversal; tag 5 is CHR, as in the CLI"
+    result: "tag 3 discriminated: it followed an identity change and its reversal. Tag 5 observed: CHR, as in the CLI"
   - id: O-tlv-version
     claim: "tag 4 is 4 bytes: major, minor, a letter ('f' in the 7.13 sample), a number"
     sources: [S4, "static: a big-endian u32, 0x804df79"]
@@ -138,7 +138,7 @@ overlay:
     sources: ["static: 0x804dfbb", "7.17 changelog note, S9", "S11: no uptime from a RouterOS 6 neighbour"]
     status: corroborated
     tested_by: R2
-    result: "matches the CLI uptime in every step, and rises with it"
+    result: "the CLI uptime within 1 s in 12 of 12 steps"
   - id: O-ports
     claim: "a type 3 payload starts with u16 source and destination ports: 1 ping, 3 SSH, 4 WinBox"
     sources: [S4, S11]
@@ -150,7 +150,7 @@ overlay:
     sources: [S4, "static: Stream::portRecv 0x805859a wants 10 bytes or more"]
     status: corroborated
     tested_by: R6
-    result: "sequence and acknowledgement count payload bytes; a bare ACK has sequence 0; the unknown byte is always 0"
+    result: "sequence and acknowledgement count payload bytes. A bare ACK has sequence 0, except the one that ends the opening, which has the first number of its sender, as does CLOSE. The unknown byte is always 0"
   - id: O-stream-types
     claim: "stream types: 0 CONNECT, 1 ACCEPT, 3 ACK, 5 RESET, and by elimination 2 DATA, 4 CLOSE"
     sources: ["static: 0x80585ec, 0x80586e1", S4]
@@ -158,22 +158,22 @@ overlay:
     tested_by: R6
     result: "0 to 4 seen in their roles, including DATA and CLOSE; 5 RESET not seen"
   - id: O-winbox-stream
-    claim: "the port 4 stream is the TCP 8291 protocol unchanged, from the login frame on"
+    claim: "the port 4 stream starts with the TCP 8291 login frame"
     sources: ["proof/w1-open-link", "proof/r1-r2-header-discovery"]
     status: observed
     tested_by: R6
   - id: O-path-refresh
-    claim: "while a stream is open each end floods 3 discoveries 0.5 s apart, again about every 21 s; with none open the link is silent"
+    claim: "while a stream is open each end sends discoveries in bursts of 3 rounds, 0.5 s apart, about every 21.5 s; with none open the link is silent. Ten streams do not raise the rate"
     sources: ["proof/r1-r2-header-discovery/control-refresh.json"]
     status: discriminated
     tested_by: R6
   - id: O-keepalive
-    claim: "an idle stream sends a bare ACK each way every 10 s"
+    claim: "each side of a stream sends a bare ACK every 10 s from the open, with or without traffic"
     sources: ["proof/r1-r2-header-discovery/step-r1-streams.jsonl"]
     status: observed
     tested_by: R6
   - id: O-current-id
-    claim: "with id 0 the router uses the MAC of one of its interfaces; which one can change when id is set again (ether2 on enable, ether1 after id was set and cleared)"
+    claim: "with id 0 the router picks an interface MAC itself, and can pick another one after id is set and cleared (ether2 on enable, then ether1, also after a restart)"
     sources: ["proof/l0-lab", "proof/r1-r2-header-discovery"]
     status: observed
     tested_by: R4
@@ -184,13 +184,13 @@ relay:
     sources: [S11, "static_recon_r01: mproxy CMD_ROMON_CONNECT"]
     status: discriminated
     tested_by: W1
-    result: "keys 4, 7 and 8 are enough (W1)"
+    result: "keys 4, 7 and 8 are enough, 6 of 6 (W1)"
   - id: W-connect-key-6
     claim: "key 6 is a bool of unknown meaning, true from WinBox and also in the reply"
     sources: [S11, static_recon_r01]
     status: discriminated
     tested_by: W1
-    result: "no effect with a user. Without one it picks the framing towards the target: true gives 05, absent gives 01"
+    result: "no effect with a user (absent, false, true and u32 1 act alike). Without one it picks the framing towards the target: true gives 05, false or absent gives 01. In the reply it is true only when the login worked"
   - id: W-agent-login-option
     claim: "WinBox logs in to the agent as `name+r`; a plain login opens links too, and a `+r` session may not read [127,2]"
     sources: [S11]
@@ -225,12 +225,13 @@ relay:
     sources: [S11]
     status: observed
     tested_by: W3
-    result: "the logout from [0xff0003, link] came for refused logins at once and for no-user links after 30 s; a lost link waits for W3"
+    result: "logout for a refused login at once, and for a no-user 05 link after 30 s; a lost link waits for W3"
   - id: W-close
     claim: "nothing the client sends ends a link; the agent reaps dead ones after 30 s to minutes, or when its slots fill"
     sources: [S11]
-    status: candidate
+    status: observed
     tested_by: W4
+    result: "closing the agent session leaves links open: 10 of 10 still exchanged ACKs 3 to 5 minutes later. The reaping rule waits for W4"
   - id: W-session-limit
     claim: "an agent holds 100 WinBox and Dude sessions, dead links included"
     sources: [S11, "static_recon_r01: string 'too many winbox/dude sessions'"]
@@ -243,15 +244,26 @@ relay:
     tested_by: W1, R2
 
   - id: W-link-id
-    claim: "the link id is a per-agent session counter in the high bits and the framing tag (06, 05 or 01) in the low byte; the logout for a link that never logged in has 0 there"
+    claim: "the link id is the agent's session counter in the high bits and the framing tag (06, 05 or 01) in the low byte. The logout of a timed-out 05 link has 0 there; that of a refused login keeps 06"
     sources: ["proof/w1-open-link"]
     status: observed
     tested_by: W4
+  - id: W-forwarded-identity
+    claim: "the agent sends its own login name (0xff000a), the client address (0xff0013) and its trace (0xff001c) along with each message to the target"
+    sources: ["proof/r1-r2-header-discovery/step-r1-first-message.jsonl, a plaintext 01 stream"]
+    status: observed
+    tested_by: W2
+  - id: W-login-delay
+    claim: "a target login takes about 310 ms longer right after a refused one, and as the first since boot"
+    sources: ["proof/w1-open-link, 19 of 19 logins with a known predecessor; 2 of 2 first logins"]
+    status: observed
+    tested_by: W3
   - id: W-target-session
     claim: "in the target's [13,4] rows key 0x0a is true for a relayed session and 0x0b is the agent's RoMON id"
     sources: ["proof/w1-open-link", "7.25.3 .jg, By RoMON = rb"]
-    status: corroborated
+    status: observed
     tested_by: W1
+    result: "by-romon and 0x0a appear only for links that logged in. RoMON id and ether2 MAC were equal, so 0x0b is not told apart"
 
 terminal:
   - id: T-login-fields

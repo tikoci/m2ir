@@ -99,7 +99,11 @@ export function linkPath(link: number, path: number[]): number[] {
 	return [2, link, ...path];
 }
 
-/** Is this the agent's logout for the link? Others belong to other sessions. */
+/**
+ * Is this the agent's logout for the link? Others belong to other sessions.
+ * The low byte of a link id is a framing tag, and a link that timed out before
+ * it logged in is named with 0 there (W1: 0x405 opened, 0x400 logged out).
+ */
 export function isLinkLogout(rec: PumpRecord, link: number): boolean {
 	return (
 		rec.direction === "rx" &&
@@ -107,7 +111,7 @@ export function isLinkLogout(rec: PumpRecord, link: number): boolean {
 		rec.cmd === CMD_LOGOUT &&
 		rec.from?.length === 2 &&
 		rec.from[0] === LINK_LOGOUT_ORIGIN &&
-		rec.from[1] === link
+		(rec.from[1] === link || rec.from[1] === (link & ~0xff) >>> 0)
 	);
 }
 

@@ -285,4 +285,20 @@ describe("pcap", () => {
 		expect(JSON.stringify(r)).not.toContain("5a".repeat(16));
 		expect(r.records[0]?.frameHex).toBeUndefined();
 	});
+
+	test("nor does one with a wrong length or an unknown type leak it", () => {
+		for (const start of ["03 01 0f ff", "09 01 00 54", "03 00 0f ff"]) {
+			const bad = bytes(
+				CONNECT.replace("03 00 00 54", start).replace(ZERO24, "5a ".repeat(24)),
+			);
+			const r = readCaptureFile(
+				new Uint8Array(Buffer.concat([header, record(1, bad)])),
+				"02:aa:00:00:00:01",
+				"x",
+			);
+			expect(r.records[0]?.decode.ok).toBe(false);
+			expect(r.records[0]?.frameHex).toBeUndefined();
+			expect(JSON.stringify(r)).not.toContain("5a".repeat(16));
+		}
+	});
 });

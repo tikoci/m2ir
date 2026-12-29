@@ -112,6 +112,11 @@ describe("relay client", () => {
 		if (!push) throw new Error("no push");
 		expect(isLinkLogout(push, 9)).toBe(true);
 		expect(isLinkLogout(push, 5)).toBe(false);
+		const from = (id: number) => ({ ...push, from: [0xff0003, id] });
+		expect(isLinkLogout(from(0x400), 0x405)).toBe(true);
+		expect(isLinkLogout(from(0x506), 0x506)).toBe(true);
+		expect(isLinkLogout(from(0x506), 0x405)).toBe(false);
+		expect(isLinkLogout(from(0x400), 0x505)).toBe(false);
 		// The transcript: routes kept, credentials gone, no bytes.
 		expect(records.map((r) => r.path)).toEqual([
 			[2],

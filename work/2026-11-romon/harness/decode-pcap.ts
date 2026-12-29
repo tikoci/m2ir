@@ -6,7 +6,8 @@
  * `--nic` is the captured NIC's MAC: a frame from it is `tx`, any other `rx`.
  * With --summary, print one line per message type, direction and length.
  * The HMAC of an authenticated frame is derived from a secret, so it is
- * redacted and `frameHex` is left out.
+ * redacted and `frameHex` is left out. That is decided on the raw bytes, so a
+ * frame that does not decode is covered too.
  */
 import { basename } from "node:path";
 import {
@@ -29,14 +30,17 @@ export interface FrameRecord {
 	decode: OverlayDecode;
 }
 
+const FLAG_AUTHENTICATED = 1;
+const [HMAC_START, HMAC_END] = [26, 42];
+
 export function toFrameRecord(
 	f: PcapFrame,
 	o: { nic: string; capturePoint: string; t0: number },
 ): FrameRecord {
 	const decode = decodeOverlay(f.bytes);
-	const authenticated = !/^0*$/.test(
-		String(field(decode, "header.hmac") ?? ""),
-	);
+	const authenticated =
+		((f.bytes[15] ?? 0) & FLAG_AUTHENTICATED) !== 0 ||
+		f.bytes.subarray(HMAC_START, HMAC_END).some((b) => b !== 0);
 	const source = field(decode, "ethernet.source");
 	return {
 		seq: f.no,
@@ -51,7 +55,9 @@ export function toFrameRecord(
 			? {
 					...decode,
 					fields: decode.fields.map((x) =>
-						x.name === "header.hmac" ? { ...x, value: REDACTED } : x,
+						x.off < HMAC_END && x.off + x.len > HMAC_START
+							? { ...x, value: REDACTED }
+							: x,
 					),
 				}
 			: decode,

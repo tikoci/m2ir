@@ -1,7 +1,8 @@
 // cspell:ignore pcaps
 /**
  * R1: every RoMON frame of both captures, by type, and both ends compared.
- * Offline, reads the pcaps in LAB_DIR.
+ * Offline, reads the first pcap of each router in LAB_DIR, as listed in
+ * ../l0-lab/control-captures.json (L0, W1, R1 and R2 all ran in that boot).
  *
  *   bun census.ts
  *
@@ -10,23 +11,31 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { CaptureManifest } from "../../harness/capture-manifest.ts";
 import {
 	type FrameRecord,
 	readCaptureFile,
 } from "../../harness/decode-pcap.ts";
 import { AGENT, TARGET } from "../../harness/lab.ts";
-import { liveMachines } from "../../harness/lab-machines.ts";
+import { CAPTURE_DIR, readSecrets } from "../../harness/lab-secrets.ts";
 import { field } from "../../harness/overlay.ts";
+import { redactM2 } from "../../harness/redact.ts";
 
 const STREAMS_KEPT = 4; // enough for a login, a dead no-user link and a refusal
 const FRAMES_PER_STREAM = 13;
 
+const manifest = (await Bun.file(
+	join(import.meta.dir, "..", "l0-lab", "control-captures.json"),
+).json()) as CaptureManifest;
 const read = (name: string): FrameRecord[] => {
-	const m = liveMachines().find((x) => x.name === name);
-	const nic = m?.networks[1]?.mac;
-	const path = m?.captures?.["ether2"];
-	if (!nic || !path) throw new Error(`census: no capture for ${name}`);
-	return readCaptureFile(readFileSync(path), nic, `${name}/ether2`).records;
+	const m = manifest[name];
+	const file = m?.captures[0]?.file;
+	if (!m || !file) throw new Error(`census: no capture for ${name}`);
+	return readCaptureFile(
+		readFileSync(join(CAPTURE_DIR, file)),
+		m.ether2,
+		`${name}/ether2`,
+	).records;
 };
 const [agent, target] = [read(AGENT), read(TARGET)];
 
@@ -39,17 +48,17 @@ const f = (r: FrameRecord, name: string) => field(r.decode, name);
 const constant = (name: string) =>
 	count(agent.map((r) => `type ${f(r, "header.type")}: ${f(r, name)}`));
 
-/** Frames at one end that never show at the other. Captures are live, so cut both at the last shared frame. */
+/** Frames at one end that never show at the other. */
 const hex = (r: FrameRecord) => r.frameHex ?? "";
 const [a, t] = [agent.map(hex), target.map(hex)];
 const minus = (x: string[], y: string[]) => {
 	const left = new Map<string, number>();
 	for (const h of y) left.set(h, (left.get(h) ?? 0) + 1);
-	return x.filter((h) => {
+	return x.flatMap((h, i) => {
 		const n = left.get(h) ?? 0;
 		left.set(h, n - 1);
-		return n <= 0;
-	}).length;
+		return n <= 0 ? [i] : [];
+	});
 };
 
 const lengthMismatch = agent.filter(
@@ -61,7 +70,10 @@ const summary = {
 	frames: { [AGENT]: agent.length, [TARGET]: target.length },
 	"decoder stops": stops,
 	"frame length differs from header.length": lengthMismatch,
-	"only at one end": { [AGENT]: minus(a, t), [TARGET]: minus(t, a) },
+	"only at one end": {
+		[AGENT]: minus(a, t).length,
+		[TARGET]: minus(t, a).length,
+	},
 	"by type, direction and destination": count(
 		agent.map(
 			(r) =>
@@ -136,3 +148,64 @@ writeFileSync(
 		.join(""),
 );
 console.log("streams kept:", [...kept.keys()]);
+
+const lines = (name: string, rows: unknown[]) =>
+	writeFileSync(
+		join(import.meta.dir, name),
+		rows.map((r) => `${JSON.stringify(r)}\n`).join(""),
+	);
+
+// The first discovery exchange, whole, as both NICs saw it.
+const exchange = (rows: FrameRecord[]) => rows.slice(0, 4);
+lines("step-r1-both-ends.jsonl", [...exchange(agent), ...exchange(target)]);
+
+// The segment the link lost: every copy of it at both ends. A resend carries a
+// newer acknowledgement, so copies match on ports, sequence and payload.
+const segment = (r: FrameRecord) =>
+	[
+		"data.source-port",
+		"data.destination-port",
+		"stream.sequence",
+		"data.payload",
+	]
+		.map((name) => f(r, name))
+		.join(" ");
+const lost = new Set(
+	minus(t, a).map((i) => segment(target[i] as FrameRecord)),
+);
+lines(
+	"step-r1-lost.jsonl",
+	[...target, ...agent].filter((r) => lost.has(segment(r))).map(cut),
+);
+
+// What the first DATA segment of each kept stream says.
+const payloadOf = (rows: FrameRecord[]) =>
+	Buffer.from(
+		String(
+			f(
+				rows.find((r) => f(r, "stream.type") === 2) as FrameRecord,
+				"data.payload",
+			),
+		),
+		"hex",
+	);
+const secrets = Object.values(readSecrets());
+lines(
+	"step-r1-first-message.jsonl",
+	[...kept].map(([stream, rows]) => {
+		const p = payloadOf(rows);
+		const [size, tag] = [p[0] ?? 0, p[1]];
+		const base = { stream, bytes: p.length, size, tag };
+		if (tag === 6) {
+			// Length, 06, user, 00, 32-byte public key, parity bit.
+			const zero = p.indexOf(0, 2);
+			return {
+				...base,
+				user: p.subarray(2, zero).toString(),
+				bytesAfterUser: p.length - zero - 1,
+			};
+		}
+		if (tag === 1) return { ...base, m2: redactM2(p.subarray(4), secrets) };
+		return base;
+	}),
+);

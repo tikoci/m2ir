@@ -1,0 +1,347 @@
+# cspell:ignore Lnn keepalives unrequested unblinded pcaps nics
+# Blind reconstruction of the RoMON pilot (commit 0a9dc32), written before any
+# proposer report, leg sheet, ledger or plan acceptance text was opened.
+# "Lnn" is a 1-based line of the named jsonl file. "+r" is
+# w1-open-link/step-w1-plus-r.jsonl, "plain" is step-w1-plain.jsonl,
+# "disc" is r1-r2-header-discovery/step-r2-discovery.jsonl and
+# "streams" is step-r1-streams.jsonl. Offsets count from the start of the
+# Ethernet frame. strength: strong = the bytes separate it from alternatives;
+# medium = consistent, one alternative left; weak = a guess with support.
+complete: true
+date: 2026-12-29
+scope: two RouterOS 7.25.3 routers, one link, no secrets, one pass per login form
+
+w1:
+  cases:
+    basis: >-
+      w1-open-link/control-results.json, both arrays, checked against the 2001
+      requests and replies in +r and plain (21 requests each, 42 in all). Every
+      case has the same status, error and read result under both login forms.
+    usable_link:  # identity read answered in 1 to 2 ms with the target's name
+      full: {keys: [4, 6, 7, 8], ms: {plus_r: 323, plain: 11}}
+      drop-6: {keys: [4, 7, 8], ms: {plus_r: 16, plain: 11}}
+      retype-6-false: {keys: [4, 6, 7, 8], ms: {plus_r: 325, plain: 313}}
+      retype-6-u32-1: {keys: [4, 6, 7, 8], ms: {plus_r: 13, plain: 17}}
+      full-again: {keys: [4, 6, 7, 8], ms: {plus_r: 324, plain: 319}}
+    open_but_dead_link:  # 2001 returns a link; both reads time out at 8 s
+      drop-7: {keys: [4, 6, 8], ms: {plus_r: 2, plain: 1}, link_low_byte: 5}
+      retype-7-raw: {keys: [4, 6, 7, 8], ms: {plus_r: 1, plain: 1}, link_low_byte: 5}
+      drop-7-8: {keys: [4, 6], ms: {plus_r: 5, plain: 6}, link_low_byte: 5}
+      drop-6-7: {keys: [4, 8], ms: {plus_r: 2, plain: 1}, link_low_byte: 1}
+      replay-of-drop-6-7: {keys: [4, 8], ms: {plus_r: 2, plain: 1}, link_low_byte: 1}
+    refused_0xfe0009_no_text:
+      drop-8: {keys: [4, 6, 7], ms: {plus_r: 15, plain: 12}}
+      retype-8-raw: {keys: [4, 6, 7, 8], ms: {plus_r: 14, plain: 14}}
+      value-7-unknown: {keys: [4, 6, 7, 8], ms: {plus_r: 310, plain: 309}}
+      value-8-wrong: {keys: [4, 6, 7, 8], ms: {plus_r: 322, plain: 321}}
+      drop-6-8: {keys: [4, 7], ms: {plus_r: 319, plain: 321}}
+    refused_0xfe0006_bad_destination_or_port:
+      drop-4: {keys: [6, 7, 8], ms: {plus_r: 1, plain: 1}}
+      retype-4-text: {keys: [4, 6, 7, 8], ms: {plus_r: 1, plain: 1}}
+      value-4-short: {keys: [4, 6, 7, 8], ms: {plus_r: 5, plain: 6}}
+      drop-4-6: {keys: [7, 8], ms: {plus_r: 4, plain: 5}}
+      drop-4-7: {keys: [6, 8], ms: {plus_r: 1, plain: 1}}
+      drop-4-8: {keys: [6, 7], ms: {plus_r: 1, plain: 1}}
+  needed_keys:
+    answer: >-
+      Key 4 (6 raw bytes), key 7 (string) and key 8 (string) are needed for a
+      usable link. Key 6 is not. The smallest usable request is {4, 7, 8}.
+    strength: strong for this version and target, two runs each
+  keys:
+    "4": >-
+      Target RoMON id, raw, 6 bytes. Missing, text or 5 bytes all give 0xfe0006
+      at once and use up no link number, so the agent rejects it before it opens
+      a stream. Strong. On the target, id and ether2 MAC were equal in this leg,
+      so W1 alone cannot tell a RoMON id from a MAC.
+    "7": >-
+      Target user name. Without it (or as raw bytes) the agent does no login,
+      yet still answers with a link id. Strong.
+    "8": >-
+      Target password. It matters only when key 7 is a string: drop-7-8 and
+      drop-7 end the same way. Missing or raw gives the same error as a wrong
+      password. Medium: "treated as empty" and "rejected before sending" both
+      fit for drop-8 and retype-8-raw, except that the timing is that of a real
+      login exchange, and streams L27-L39 (drop-8 of +r, by time) show one.
+    "6": >-
+      With a string key 7 it changes nothing seen here: absent, false, u32 1
+      and true all give a usable link, and the reply always carries key 6 =
+      true. Without a user it selects the handshake: present and true gives
+      link low byte 5 and stream payload tag 05, absent gives low byte 1 and
+      tag 01. A fit is "ask for an encrypted session" (tag 01 being plain M2),
+      but only the tag change is shown. key 6 = false without a user was not
+      tested.
+  reply_key_6: >-
+    The 2001 reply carries key 6 = true on all 10 usable links and on none of
+    the 10 dead ones (+r L4 L12 L27 L33 L87 against L18 L41 L71 L83 L91; same
+    lines in plain). Strong. It is the one early sign that a link is usable.
+  timing:
+    answer: >-
+      Two groups: 11 to 17 ms and 309 to 325 ms. The group is not set by the
+      request form. A login on the target is slow exactly when the login before
+      it, over any link, was refused. This fits all 19 logins that have a known
+      predecessor (9 fast after a success, 10 slow after a refusal; the slow
+      ones include good and bad credentials). The first login has no recorded
+      predecessor and was slow.
+    basis: control-results.json in case order, both runs in sequence
+    where: >-
+      streams L4-L10: the target's two login answers came 104 and 208 ms after
+      the agent's messages, so the wait is on the target. In the fast stream
+      L30-L36 they came in 2.5 and 3.9 ms.
+    strength: >-
+      strong as a correlation, medium as a cause: no case was repeated with only
+      the predecessor changed. The plain run's first login counts as following
+      the +r run's last one, which was good.
+  login_forms:
+    answer: >-
+      The only difference is a GET to [127, 2] on the agent: 0xfe0009 with "+r"
+      (+r L2), settings with the plain name (plain L2). All 21 connect cases
+      match. "+r" is not needed for 2001. One handler was read, so "the +r
+      session has no other rights" is not shown.
+  link_id:
+    answer: >-
+      id = (counter << 8) | low byte. The counter goes up by one per opened
+      stream, refused logins included, and goes on across agent sessions: 2 to
+      16 in +r, 18 to 32 in plain. The 6 requests per run that fail with
+      0xfe0006 use none. 17 (and 1) are skipped; one number per agent login is
+      a guess that fits. Low byte: 6 with a user, 5 without a user and with key
+      6, 1 without both.
+    match_with_stream: >-
+      The low byte equals the tag byte of the first stream payload in the four
+      kept streams (06, 05, 06, 01), which is the WinBox message tag. Strong
+      for the match, medium for the meaning.
+    not_constant: >-
+      Links 1029, 2053 and 3589 (low byte 5) are logged out as 1024, 2048 and
+      3584 (low byte 0) in +r L45, L75, L95; plain does the same. So the low
+      byte is state and code that waits for a logout with the exact link id
+      misses it. harness/relay.ts isLinkLogout has that flaw.
+    strength: strong for the split, weak for any name of the low byte values
+  link_logout: >-
+    An ended link sends three messages to SYS_TO []: SYS_FROM [2, link],
+    [0xff0003, link] and [2, link] with 0xff000b = 0xffffffff, all command
+    0xfe0014. They come for refused logins too, with a link id the client never
+    got in a reply (+r L24-L26, 1286 = counter 5, the refused drop-8), after the
+    refusal, so they can arrive between a later request and its reply.
+  dead_links:
+    low_byte_5: >-
+      The agent gives up 30.03 s after opening (353 to 30382 ms, 16718 to 46752,
+      49704 to 79741 in +r) and sends the logout.
+    low_byte_1: >-
+      No logout in the 46 s or more that the session went on. The kept stream
+      ends 145 s after its start (streams L40, L53); why then is not shown.
+  target_view: >-
+    Each usable link adds one row in [13, 4], read through the link itself:
+    user lab-target, key 0x0a = true, key 0x0b = 0246801e64e3, which is the
+    agent's RoMON id and also its ether2 MAC, so the two cannot be told apart.
+    REST shows by-romon=true, via=winbox and no address (control-active.json).
+    Dead and refused links add no row and use no row id (7 to 16 are all used
+    by the ten good links).
+  links_outlive_the_agent_session: >-
+    All ten rows are still there after both agent sessions closed: the plain
+    session sees the five of the +r session (plain L8, 11 rows), and
+    control-active.json "after" has ids *7 to *10 (hex). The later quiet window
+    has 120 stream keepalives in 60 s, which is ten streams with one from each
+    side every 10 s (control-run.json quiet). The census has 31 opens and 40
+    close frames, so 20 closed pairs: 10 refused logins and 10 dead links. The
+    11 logged-in links (10 plus the refresh one) never closed on the wire. So
+    closing the TCP session to the agent does not close the link. Strong.
+  replay: >-
+    No reduced usable request was replayed. The replay picks the accepted case
+    with the fewest fields, and "accepted" means a link id came back, so it
+    replayed drop-6-7, a dead link, in both runs. The only repeat of {4, 7, 8}
+    is that each login form ran it once.
+
+overlay_header:
+  basis: >-
+    Own parser on the 50 frameHex values in disc (types 1 and 2 only). It agrees
+    with decode.fields on every byte. Type 3 has no frameHex, so its layout
+    rests on the harness decoder's offsets.
+  common:
+    - {off: 0, len: 6, is: "destination MAC, 01:80:c2:00:88:bf or a unicast MAC", strength: strong}
+    - {off: 6, len: 6, is: source MAC, strength: strong}
+    - {off: 12, len: 2, is: EtherType 0x88bf, strength: strong}
+    - {off: 14, len: 1, is: "message type: 1 request, 2 reply, 3 data", strength: strong}
+    - {off: 15, len: 1, is: always 0, strength: none for a meaning}
+    - {off: 16, len: 2, is: "length of the whole frame, big endian; 7 different values, all equal to the frame length", strength: strong}
+    - {off: 18, len: 8, is: always 0, strength: none for a meaning}
+    - {off: 26, len: 16, is: always 0, strength: none for a meaning}
+    - {off: 42, len: 6, is: "type 1 and 2: requester id. type 3: sender id", strength: medium}
+    - {off: 48, len: 6, is: "type 1: ff x 6. type 2: responder id. type 3: receiver id", strength: strong for the responder}
+    - {off: 54, len: 1, is: "hop count, 0 or 1", strength: strong for 0 and 1}
+    - {off: 55, len: 1, is: always 0, strength: none for a meaning}
+    - {off: 56, len: 1, is: "types 1 and 2: 0 when the count is 0, 1 when it is 1", strength: cannot be told from the count}
+    - {off: 57, len: 5, is: "types 1 and 2: always 0", strength: none for a meaning}
+  hop:
+    layout: 4 bytes, always 5, then a MAC
+    mac: >-
+      Equal to the Ethernet destination in all 24 frames that have one. With
+      one link, "next hop", "path to the destination" and "rewritten per hop"
+      all look the same.
+    four_bytes: >-
+      Always 5 on both routers and the same as the first field of a route
+      block. ether2 has .id *3, so it is not that id. An interface index is a
+      guess. Whose index it is cannot be told.
+  type_3_only: >-
+    56-57 and 58-59 always 0 (census), hop at 60-69, ports at 70 and 72, stream
+    header at 74-83. Nothing was fragmented and no path had two hops, so fragment
+    fields, the pointer and any padding rule are not shown.
+  never_vary:
+    [15, "18-25", "26-41", 55, "57-61 (types 1 and 2)", "56-59 (type 3)", "75 (type 3)", "hop interface number"]
+  not_separated: >-
+    On the agent the RoMON id and the ether2 MAC are the same value in every
+    frame, so for the requester id only the target's change helps, and that one
+    was read on the responder side.
+
+discovery:
+  exchange: >-
+    The agent sends one multicast request (98 B, no hop) and one unicast request
+    to the known neighbor (72 B, one hop, no TLV). Order between them varies
+    (disc L23 has unicast first). Each gets one unicast reply: 165 B to the
+    multicast one, 139 B to the unicast one. In the census requests and replies
+    pair up exactly (198, 150, 87, 33). The file keeps the first frame of each
+    kind per step, so repeats within one 3 s run are not visible.
+  names:
+    request: requester id at 42, ff x 6 at 48
+    reply: >-
+      requester id stays at 42 and the responder is at 48. It is not a swap.
+      Strong, because the target id change moved bytes 48-53 and not 42-47, and
+      disc L10 shows the other direction.
+  tlvs:
+    route_1:
+      layout: "node id 6, then side A 14 and side B 14; a side is u32, u16, u16 cost, MAC 6"
+      sides: >-
+        The requester fills B and leaves A zero. The responder repeats the
+        requester's block and adds its own with A filled and B zero. So A looks
+        like the port a node received on and B the port it sent on. Medium: a
+        middle node, which would fill both, was not seen.
+      node_id: strong, moves with the target's id while the MAC in side A stays
+      cost: >-
+        strong. Target 1234 moves 112-113, agent 777 moves 90-91. The CLI cost
+        is requester B plus responder A in all 12 steps.
+      u16_before_cost: >-
+        Shown as 1500, then 0 after the target's MTU went to 1400, and still 0
+        after it went back to 1500 (disc L45, L46, L48, L50). It never showed
+        1400. So it is not the current MTU, and "l2mtu" is only a name. The CLI
+        l2mtu stayed 1500 in every step, so it is not simply this field of the
+        responder.
+      u32: always 5, see hop
+    identity_3: strong, text without a terminator, length follows the name
+    version_4: >-
+      07 19 66 03, one value. 7, 25 and 3 match 7.25.3. 0x66 is ASCII f, maybe
+      "final". Weak for the third byte.
+    board_5: medium, "CHR" matches the CLI, never varied
+    uptime_6: >-
+      strong. u32 seconds, equal to the CLI uptime or 1 above it in 12 of 12
+      steps.
+  tlvs_by_message: >-
+    Multicast request: 1. Unicast request: none. Multicast reply: 1, 1, 3, 4, 5,
+    6. Unicast reply: 1, 3, 4, 5, 6. The unicast reply has no block for the
+    requester, so a change of the agent's cost shows in it nowhere.
+  moved_bytes:  # each step against the step before, same kind of frame
+    unchanged: only the last byte of uptime
+    target-identity: TLV 3, the header length and the later offsets
+    target-romon-id: "48-53 and the node id of the responder's block"
+    target-port-cost: "112-113 in the multicast reply, 86-87 in the unicast one"
+    agent-port-cost: "90-91 in the multicast request and its reply; nothing in the unicast pair"
+    target-mtu: "110-111 and 84-85, 05dc to 0000"
+  went_back:
+    target-identity: yes
+    target-port-cost: yes
+    agent-port-cost: yes
+    target-romon-id: >-
+      No. The setting went back to all zero, but the id in use became
+      02:3C:E6:DA:55:AC, not the old 02:49:E8:47:2C:DD (control-run.json
+      after.romon-target.romon.current-id, disc L25). control-run.json says
+      restored false. Every later step ran with this third id.
+    target-mtu: >-
+      The setting did, the wire field did not (0 instead of 1500). The snapshot
+      compare cannot see that.
+
+streams:
+  basis: streams L1-L54, four streams cut to 13 frames each plus their closes, and control-census.json
+  types:
+    "0": open, first sequence number, acknowledgement 0
+    "1": answer to open, own first number, acknowledges the other's first number
+    "2": data
+    "3": acknowledgement and keepalive
+    "4": close
+  counting: >-
+    Bytes, not messages. Open and close use no number. A data frame carries the
+    offset of its first byte; the acknowledgement is the next byte expected
+    (L4-L13: 46, 51, 80, 85, 292 above the start). Strong.
+  type_3_sequence: >-
+    0 in every type 3 frame except the one that ends the opening, which carries
+    the sender's first number. A receiver must not check it.
+  payload: >-
+    First two bytes are the WinBox message header, length then tag: L4 has 2c 06
+    and 46 bytes, 44 + 2. All 12 kept payloads fit length + 2. Only the service
+    on port 4 was seen; the client port is high and changes.
+  keepalive: >-
+    One type 3 frame from each side every 10 s, counted from the open, not from
+    the last data: in the 01 stream data went at 8.0 s and the keepalive still
+    came at 10.0 s (L45-L48). It repeats the last acknowledgement.
+  close: >-
+    Both sides send type 4 with their first sequence number and the peer's, not
+    the current ones, after 80, 250 or 350 bytes (L25, L26, L38, L39, L53, L54).
+    The agent sent first in all three. 0.5 to 1.2 ms apart. No type 3 follows
+    in the kept frames.
+  refused_login: >-
+    The agent closes 0.4 ms after a 35 byte answer (L36-L38). The accepted
+    login has a 34 byte answer there (L10).
+  dead_streams: >-
+    05: the agent sends 250 bytes, the target acknowledges and never answers.
+    01: the agent sends the two reads as 175 bytes each, 8 s apart, both
+    acknowledged and never answered. So the target's stream layer takes the data
+    and the WinBox service says nothing. The two 05 reads never reach the wire.
+  not_shown: loss, retransmission, a window, reordering, a reset, type 5
+
+unrequested_traffic:
+  facts:
+    - "no stream, 50 s: no RoMON frame of any kind (control-refresh.json)"
+    - "one stream, 50 s: 12 requests each way in three bursts, about 21.5 s apart, three rounds 0.5 s apart per burst; the first burst has two requests per round"
+    - "ten streams, 60 s: 18 requests and 18 replies, 120 keepalives (control-run.json quiet)"
+  cause: >-
+    Open streams are the likely cause, and both ends then ask. Ten streams give
+    the same rate as one, so it is per router or per peer, not per stream.
+    Medium.
+  limits: >-
+    One window each, always without a stream first. The WinBox session was
+    opened together with the link, so "a WinBox session on the agent" is not
+    ruled out. There was no third window after the stream ended, so it is not
+    shown that the traffic stops. Request kinds (multicast or unicast) were not
+    saved for these windows. 50 s cannot rule out a slower timer. The record
+    does not show how the ten W1 streams ended between the two windows; the
+    target's id change is a candidate.
+
+l0:
+  supported:
+    - "RoMON was off and is on after setup, current-id equals the ether2 MAC on both (control-setup.json)"
+    - "each router finds the other: cost 200, one hop, 7.25.3 (control-discover.json)"
+    - "ten writes accepted, two routers, groups and users present (control-setup.json)"
+    - "the default port row covers interface all, cost 100, no secrets"
+  sniffer: >-
+    Only frames sent by the agent are listed. The counts add up rows of repeated
+    print sections, so they are not frame counts. That received frames are
+    missing from the sniffer is likely (the last row is 138 B, the size of an
+    agent's reply to a target request, so something was received), but no
+    capture of the same seconds is committed and the script threw away the
+    discovery result it ran alongside.
+  not_supported: >-
+    Topology, link type and "no other L2 path" come from lab.ts, not from a
+    record. That id 0 always means the ether2 MAC is wrong: after a set back to
+    zero the target used another address.
+
+redaction:
+  evidence_files: >-
+    Clean as far as they can be read without the secrets. 42 of 42 requests with
+    command 2001 have keys 7 and 8 replaced when present. No string has the
+    shape of a lab password. /user/add lines hold a placeholder. Stream payloads
+    are cut to two bytes. All frameHex values are types 1 and 2 with zero in
+    26-41. The scan was by shape; the value check needs the lab secrets.
+  code_gaps:  # tried with dummy values
+    - "harness/decode-pcap.ts toFrameRecord: a frame with a wrong header length stops the decoder before the 16 bytes at 26, so it counts as not authenticated and keeps frameHex and the raw bytes. It matters once secrets are on."
+    - "harness/redact.ts: a reply from [2] that repeats key 7 or 8 has no command, so only the value rule hides it. A password under another handler is hidden only by the value rule too."
+    - "harness/redact.ts findLeaks: does not find a secret as a list of decimal bytes."
+    - "harness/decode-pcap.ts as a command prints whole stream payloads, which hold the target's user name and, on a tag 01 link, plain M2."
+  over_redaction: >-
+    The reply in plain L2 hides key 3 although the secrets list is empty over
+    REST, so the record cannot show its shape.

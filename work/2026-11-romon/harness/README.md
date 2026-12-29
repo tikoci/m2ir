@@ -15,6 +15,7 @@ decodes it is a hypothesis too.
 | `relay.ts` | WinBox session to an agent, command 2001, routed requests, redacted transcript |
 | `terminal.ts` | the WinBox terminal, direct or through a link |
 | `redact.ts` | what may be written about an M2 message; the leak search |
+| `capture-manifest.ts` | what a leg captured, by name, size and frame count; run it before `lab.ts down` |
 | `check-redaction.ts` | run on everything a leg wrote, before staging |
 | `extract-rosetta.ts` | regenerates `../rosetta-inventory.yaml` |
 

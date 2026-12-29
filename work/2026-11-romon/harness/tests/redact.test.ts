@@ -62,6 +62,17 @@ describe("redactM2", () => {
 		expect(m.ok && m.redacted).toEqual(["0x000008"]);
 	});
 
+	test("a reply from the relay handler that echoes the login", () => {
+		const reply = encodeM2([
+			encU32Array(0xff0002, [2]),
+			encStr(7, "alice"),
+			encStr(8, "never-seen-before"),
+		]);
+		const out = text(redactM2(reply, [PASS]));
+		expect(out).not.toContain("alice");
+		expect(out).not.toContain("never-seen-before");
+	});
+
 	test("terminal login password, and RoMON secrets inside a row", () => {
 		const login = redactM2(
 			encodeM2([
@@ -147,6 +158,13 @@ describe("findLeaks", () => {
 		expect(forms(hex(`..${PASS}..`).toUpperCase())).toEqual(["hex"]);
 		expect(forms(hex(PASS).replace(/../g, "$& "))).toEqual(["hex"]);
 		expect(forms(Buffer.from(PASS, "utf16le"))).toEqual(["utf-16le"]);
+	});
+
+	test("a list of decimal bytes", () => {
+		const list = JSON.stringify([...Buffer.from(`x${PASS}y`)], null, 2);
+		expect(findLeaks(Buffer.from(list), { p: PASS })).toEqual([
+			{ secret: "p", form: "decimal" },
+		]);
 	});
 
 	test("base64 at every alignment, wrapped and URL-safe", () => {

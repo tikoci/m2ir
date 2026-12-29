@@ -10,12 +10,14 @@ tooling:
   shape: "two routers, one socket link on ether2, host-side capture at each end"
   validation: "10 of 10 commands pass centrs explain (explain.json)"
 proven:
+  - "P-l0-both-ends: one discovery exchange is on record at both NICs, in both directions (../r1-r2-header-discovery/step-r1-both-ends.jsonl)"
   - "P-l0-discovery: /tool/romon/discover on each router lists the other with hops 1 and cost 200 while both port costs are 100 (control-discover.json, control-baseline.json)"
-  - "P-l0-sniffer-blind: the agent's sniffer on ether2 shows RoMON frames it sent and none it received, while discovery is answered (control-sniffer.json)"
-  - "P-l0-current-id: with id 00:00:00:00:00:00, current-id is ether2's MAC on both routers, not ether1's (control-setup.json)"
+  - "P-l0-sniffer-blind: the agent's sniffer on ether2 shows RoMON frames it sent and none it received, while a discovery at the same time is answered (control-sniffer.json, a second run after the blind review)"
+  - "P-l0-current-id: with id 00:00:00:00:00:00, current-id is ether2's MAC on both routers, not ether1's (control-setup.json, MACs in control-captures.json)"
 unresolved:
   - "U-l0-current-id-rule: which interface MAC is picked. RoMON was enabled with both NICs present. Next: read it again in R4 with three NICs"
 evidence_paths:
+  - work/2026-11-romon/proof/l0-lab/control-captures.json
   - work/2026-11-romon/proof/l0-lab/explain.json
   - work/2026-11-romon/proof/l0-lab/control-baseline.json
   - work/2026-11-romon/proof/l0-lab/control-setup.json
@@ -23,6 +25,6 @@ evidence_paths:
   - work/2026-11-romon/proof/l0-lab/control-sniffer.json
 writes: "control-setup.json writes[]"
 rejections: []
-vm_state: "both running, kept for W1, R1 and R2"
-restore: "pending: harness/lab.ts down at the end of the pilot"
+vm_state: "both removed on 2026-12-29 with harness/lab.ts down, after the blind review and its supplement"
+restore: "done: machines and link removed"
 tiers: "raw pcaps stay outside the repo; decoded frames are committed in R1 and R2"

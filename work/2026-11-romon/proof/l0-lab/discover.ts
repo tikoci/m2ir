@@ -27,7 +27,7 @@ const [fromAgent, fromTarget] = await Promise.all([
 save("control-discover.json", { [AGENT]: fromAgent, [TARGET]: fromTarget });
 
 type Row = Record<string, string>;
-const [sniffed] = await Promise.all([
+const [sniffed, meanwhile] = await Promise.all([
 	agent.rest("POST", "/tool/sniffer/quick", {
 		interface: "ether2",
 		"mac-protocol": "0x88bf",
@@ -44,4 +44,5 @@ save("control-sniffer.json", {
 	note: "rows per direction, source and destination over every print section",
 	directions,
 	last: (sniffed as Row[]).at(-1),
+	"discovery at the same time": (meanwhile as Row[]).at(-1),
 });

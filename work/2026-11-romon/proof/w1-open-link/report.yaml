@@ -3,34 +3,41 @@ complete: true
 date: 2026-12-29
 worker: coordinator
 leg: W1-open-link
-verdict: "COMPLETE 0w+0r, 42 connects: keys 4, 7 and 8 open a usable WinBox link; key 6 only matters when there is no user"
-spend: { approved: "0w+0r, 50 sessions", spent: "0w+0r, 42 sessions", machines: [romon-agent, romon-target] }
+verdict: "COMPLETE 0w+0r, 47 connects: keys 4, 7 and 8 open a usable WinBox link; key 6 only matters when there is no user"
+spend: { approved: "0w+0r, 50 sessions", spent: "0w+0r, 47 sessions", machines: [romon-agent, romon-target] }
 tooling:
-  script: w1.ts
+  script: "w1.ts, supplement.ts"
   shape: "one agent session per login form, 21 connects each, a read through every link that opened"
   validation: "check-redaction.ts: 0 leaks in the transcripts, and 0 in both raw pcaps"
-coverage: "keys 4, 6, 7, 8: full, each dropped, each retyped or changed, all six pairs dropped; with agent login lab-agent and lab-agent+r. Key order was not varied"
+coverage: "keys 4, 6, 7, 8: full, each dropped, each retyped or changed, all six pairs dropped; with agent login lab-agent and lab-agent+r. The supplement replays {4, 7, 8} twice per login form and tries key 6 false without a user. Key order was not varied"
 proven:
   - "P-w1-open: 2001 to [2] with keys 4, 6, 7, 8 returns a link id at 0xfe0001, and [2, link, 24, 1] answers with the target's identity (step-w1-*.jsonl, note full)"
-  - "P-w1-reduced: keys 4, 7 and 8 alone open a link that answers, twice (case drop-6, one per login form)"
-  - "P-w1-required: without key 4 the agent answers 0xfe0006 'bad destination or port', also for a 5-byte or text id; without key 8, or with a wrong password or user, 0xfe0009"
+  - "P-w1-reduced: keys 4, 7 and 8 alone open a link that answers, 6 of 6 times (case drop-6 once per login form, step-w1-supplement.jsonl twice per form)"
+  - "P-w1-required: without key 4 the agent answers 0xfe0006 'bad destination or port', also for a 5-byte or text id; with a user but without key 8, or with a wrong password or user, 0xfe0009 without text"
   - "P-w1-types: a raw (0x31) password is refused like a missing one, and a raw user acts like no user"
-  - "P-w1-no-user: without a user the agent returns a link id within 6 ms, but nothing sent through it is answered; it logs the link out after 30 s (cases drop-7, drop-7-8, retype-7-raw)"
-  - "P-w1-framing: the link id's low byte is the WinBox framing the agent uses towards the target: 06 EC-SRP5 with a user, 05 with no user and key 6 true, 01 (plaintext M2) with neither. Seen in the capture as the first stream bytes"
-  - "P-w1-same-protocol: the port 4 stream starts with the TCP 8291 login frame (length, 06, user, 00, public key, parity)"
+  - "P-w1-no-user: without a user the agent returns a link id within 6 ms, but nothing sent through it is answered. With key 6 true it logs the link out after 30 s; without key 6 no logout came in 46 s (cases drop-7, drop-7-8, retype-7-raw, drop-6-7)"
+  - "P-w1-framing: the link id's low byte is the WinBox framing the agent uses towards the target: 06 EC-SRP5 with a user, 05 with no user and key 6 true, 01 (plaintext M2) with no user and key 6 false or absent (../r1-r2-header-discovery/step-r1-first-message.jsonl)"
+  - "P-w1-usable: the reply has key 6 true on every link that logged in, and lacks it on every link that did not"
+  - "P-w1-logout: a refused login is logged out by its full link id, which the client never received; a timed-out 05 link by its id with the low byte 0 (0x405, then 0x400)"
+  - "P-w1-forwarded: what the agent sends to the target carries the agent login name (0xff000a), the client address (0xff0013) and the agent's trace (0xff001c); [2, link] is gone from SYS_TO and the reply path is in SYS_FROM"
+  - "P-w1-links-outlive: closing the agent session leaves the logged-in links open; 10 of 10 still exchanged ACKs 3 to 5 minutes later, until the target's RoMON id changed in R1/R2 (raw capture)"
+  - "P-w1-same-protocol: the port 4 stream starts with the TCP 8291 login frame: length, 06, user, 00, then 33 bytes (step-r1-first-message.jsonl). What follows is not decrypted"
   - "P-w1-login-option: lab-agent and lab-agent+r give the same connect results; GET [127,2] works for lab-agent and gets 0xfe0009 for lab-agent+r"
-  - "P-w1-target-view: the target lists each link as a session via winbox with by-romon (control-active.json); in [13,4] key 0x0a is true and 0x0b is the agent's RoMON id"
+  - "P-w1-target-view: the target lists each link that logged in, and no other, as a session via winbox with by-romon (control-active.json); in [13,4] key 0x0a is true and 0x0b is the agent's address. Its RoMON id and ether2 MAC were equal, so which one is open"
 disproven:
   - "W-connect-key-6 as an unused flag: it picks the framing when there is no user"
 unresolved:
   - "U-w1-key-6-older-target: whether key 6 matters with a user on an older target. Next: version rerun with 6.49.23"
   - "U-w1-no-user-purpose: whether any target answers the 05 or 01 framing. Next: same rerun"
-  - "U-w1-script-replay: w1.ts picked its last case, replay-of-drop-6-7, by status 'open' alone, so it replayed a link that never answers. P-w1-reduced rests on drop-6 instead"
+  - "U-w1-slow-login: a login after a refused one took 309 to 325 ms, any other 11 to 17 ms. Seen in every case, not tested. Next: W3"
+corrections:
+  - "w1.ts picked its last case, replay-of-drop-6-7, by status 'open' alone, so it replayed a link that never answers. supplement.ts does the replay"
 evidence_paths:
+  - work/2026-11-romon/proof/w1-open-link/step-w1-supplement.jsonl
   - work/2026-11-romon/proof/w1-open-link/step-w1-plus-r.jsonl
   - work/2026-11-romon/proof/w1-open-link/step-w1-plain.jsonl
   - work/2026-11-romon/proof/w1-open-link/control-results.json
   - work/2026-11-romon/proof/w1-open-link/control-active.json
   - work/2026-11-romon/proof/r1-r2-header-discovery/step-r1-streams.jsonl
-vm_state: "both running; links from this leg are left for the agent to end"
+vm_state: "both removed after the pilot (l0-lab/report.yaml)"
 tiers: "TIER 1: transcripts. The stream bytes come from the raw pcaps and are committed as the first two payload bytes per frame (R1)"

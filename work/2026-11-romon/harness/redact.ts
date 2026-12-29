@@ -62,6 +62,9 @@ function isCredentialField(
 	// Any type, not just string: a retyped replay still carries the password.
 	if (cmd === CMD_ROMON_CONNECT) return e.fullKey === 7 || e.fullKey === 8;
 	if (cmd === CMD_TERMINAL_LOGIN) return e.fullKey === 1;
+	// The relay handler itself, so a reply that echoes the login is covered.
+	if (path?.length === 1 && path[0] === 2)
+		return (e.fullKey === 7 || e.fullKey === 8) && isTextOrBytes(e.tcode);
 	// /tool/romon and /tool/romon/port `secrets` (.jg S3 and S4).
 	if (endsWith(path, [127, 2]))
 		return e.fullKey === 3 && isStringArray(e.tcode);
@@ -150,7 +153,7 @@ export function redactM2(
 export interface Leak {
 	/** Name of the credential, never its value. */
 	secret: string;
-	form: "text" | "json" | "url" | "hex" | "base64" | "utf-16le";
+	form: "text" | "json" | "url" | "hex" | "decimal" | "base64" | "utf-16le";
 }
 
 /** Base64 of `s` at each alignment, without the characters its neighbours change. */
@@ -176,6 +179,8 @@ export function findLeaks(
 	const text = raw.toString("latin1");
 	// Dumps break hex and base64 with spaces, colons and newlines.
 	const packedHex = text.toLowerCase().replace(/[\s:]/g, "");
+	// A byte array printed as JSON or a list.
+	const packedList = text.replace(/[^0-9,]/g, "");
 	const packedB64 = text
 		.replace(/\s|\\n/g, "")
 		.replaceAll("-", "+")
@@ -191,6 +196,7 @@ export function findLeaks(
 		const url = encodeURIComponent(s);
 		add("url", url !== s && raw.includes(url));
 		add("hex", packedHex.includes(Buffer.from(s).toString("hex")));
+		add("decimal", packedList.includes([...Buffer.from(s)].join(",")));
 		add(
 			"base64",
 			base64Cores(s).some((c) => packedB64.includes(c)),
