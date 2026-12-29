@@ -165,7 +165,7 @@ function asRecord(v: unknown): Record<string, unknown> {
  * `@tikoci/quickchr`. Never resolve `@latest`: an unpinned launcher can
  * silently change the list/inspect JSON contract under the prober.
  */
-export const QUICKCHR_PIN = "0.5.2";
+export const QUICKCHR_PIN = "0.10.0";
 
 let quickchrBin: string | null = null;
 

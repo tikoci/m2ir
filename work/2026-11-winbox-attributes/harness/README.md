@@ -63,6 +63,6 @@ Fixed in the existing prober (`work/2026-10-chr-extraction/ws3c/`):
 
 ## Local dependencies
 
-- PATH-installed `quickchr` 0.5.x (matches `QUICKCHR_PIN` and
+- PATH-installed `quickchr` 0.10.x (matches `QUICKCHR_PIN` and
   `package.json`); a disposable 7.25 VM for `smoke.ts` only.
 - No Ghidra, no running CHR for the offline tests or ordinary CI.
