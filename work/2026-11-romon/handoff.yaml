@@ -28,10 +28,10 @@ r0_record:
   evidence_root: work/2026-11-romon/
   proven:
     - P-r0-grawity-dissector-exists
-    - P-r0-no-upstream-dissector (R0.1: upstream has a name-only stub since 2025-12-08, source-inventory S12)
+    - "P-r0-no-upstream-dissector (R0.1: upstream has a name-only stub since 2025-12-08, source-inventory S12)"
     - P-r0-no-oss-speaker
     - P-r0-romon-hashes-verified-both-versions
-    - P-r0-binaries-static-similarity (renamed from P-r0-binaries-wire-identical-static: static evidence cannot show wire identity)
+    - "P-r0-binaries-static-similarity (renamed from P-r0-binaries-wire-identical-static: static evidence cannot show wire identity)"
     - P-r0-rosetta-romon-counts
   disproven:
     - "earlier working belief that no RoMON dissector exists anywhere (superseded: grawity out-of-tree Lua dissector found)"
@@ -42,7 +42,7 @@ r0_record:
     - U-r0-static-tables-ephemeral (strings/imports in /tmp scratch; first static worker re-derives)
     - U-r0-romon-ko-surface (kernel module unanalyzed)
     - U-r0-mum-us15-video (untranscribed)
-    - U-r0-github-code-search (closed in R0.1: authenticated search, source-inventory N6)
+    - "U-r0-github-code-search (closed in R0.1: authenticated search, source-inventory N6)"
   spend: { approved: "0w+0r", spent: "0w+0r" }
 budgets_approved_vs_spent:
   R0-harvest-static-plan: { approved: "0w+0r", spent: "0w+0r", result: "complete; plan + seed + handoff written" }
@@ -80,6 +80,7 @@ since_r01:
   - "Sources S11-S16 (tik4net, upstream Wireshark stub, Rustbox, WinBox 4.5 client, 7.25.3 and 6.49.23 packages, Rosetta) and static_recon_r01 (mproxy 2001 leads) in source-inventory.yaml."
   - "Lab version is 7.25.3: R0's 7.25 image is gone from the quickchr cache, and 7.25.3's romon differs from 7.25's by hash at the same size."
   - "work/2026-11-jg-descriptors/winbox4/proxy.ts logs plaintext assuming no credentials; a 2001 connect carries the target password. Fix before W6 (plan, Existing work)."
+  - "Write gate (user, 2026-12-29): CHRs this track creates are test routers and need no write approval; only a write to a router it did not create (real hardware, or another project's quickchr machine) needs a per-leg yes. This replaces the per-leg yes for every write leg in R0 and the first R0.1 commit; the since_r0 note above predates it."
   - "PR #17 review: wire-identical wording replaced by static similarity; resume check moved from a SHA to the checkpoint label."
-next_action: "After PR #17 merges, start A-B-startup from main on a fresh branch (plan, Landing): S0 checks the checkpoint, runs bun run ci and records the counts, re-checks one static_recon_r01 hash, then dispatches A (candidates.yaml from S4, S11 sections 4-6 and static_recon_r01, plus the since_r0 jg-descriptors leads), B-capture (pcap reader + overlay codec, offline) and B-relay (native relay client with redaction + proxy.ts fixes, offline). Then present the L0 leg sheet for a per-leg yes. Superseded R0 note follows."
+next_action: "After PR #17 merges, start A-B-startup from main on a fresh branch (plan, Landing): S0 checks the checkpoint, runs bun run ci and records the counts, re-checks one static_recon_r01 hash, then dispatches A (candidates.yaml from S4, S11 sections 4-6 and static_recon_r01, plus the since_r0 jg-descriptors leads), B-capture (pcap reader + overlay codec, offline) and B-relay (native relay client with redaction + proxy.ts fixes, offline). Then write the L0 leg sheet and run the pilot on romon-* CHRs this track creates (no approval needed; plan, Budgets and gates). Superseded R0 note follows."
 next_action_r0: "R0 checkpoint is committed and pushed. Before A-B-startup: fold the since_r0 winbox leads into the candidate ledger (read work/2026-11-jg-descriptors/README.md and work/2026-11-winbox-attributes/handoff.yaml for RoMON-relevant findings), re-check the repo test/lint baseline (no longer 407/0; winbox-attributes recorded 421/0, jg-descriptors 625/0), then run A-B-startup (inventory generation, candidate ledger, harness skeleton, static entry-point pass). Live legs (R1+) are unblocked by sequencing but each needs the user's per-leg yes in that session."

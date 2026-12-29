@@ -93,7 +93,9 @@ work stay parked.
 
 The winbox-ipc probe track that live legs were sequenced after has
 landed (winbox-attributes Phase K, jg-descriptors #14). Live legs here
-are unblocked, and each write leg still needs its own yes.
+are unblocked. Writes go only to CHRs this track creates, which need no
+approval; any other router needs a per-leg yes (see *Budgets and
+gates*).
 
 Read `README.md`, `DESIGN.md`, `llms.txt`, the WinBox profile guide, and
 applicable `.github/instructions/` first. Then read the source inventory
@@ -241,8 +243,11 @@ replay promotes it.
 
 ## Lab shape
 
-- Two quickchr CHRs on 7.25.3 with names stated in each leg sheet: an
-  agent and a target. Each keeps its quickchr management NIC for
+- Two quickchr CHRs on 7.25.3, created by this track with names that
+  start with `romon-` and are stated in each leg sheet: an agent and a
+  target. Only machines with that prefix belong to this track; other
+  quickchr machines on the host are someone else's and are never
+  touched. Each keeps its quickchr management NIC for
   control (centrs) and observation (`/user/active`). User-mode NICs
   share no L2, so RoMON reaches the target only over the link.
 - One `socket::<link>` between them, created with `capture=on` and a
@@ -404,7 +409,7 @@ evidence of wire compatibility.
 
 Pilot order:
 
-1. **L0, lab bring-up** (write leg): the pair and link from *Lab
+1. **L0, lab bring-up** (write leg, own CHRs): the pair and link from *Lab
    shape*, RoMON enabled, lab users created, baseline snapshot taken.
    Restore is destroying the VMs.
 2. **W1, open a link:** the native client logs in to the agent, reads
@@ -549,8 +554,8 @@ repeat broad negative sweeps. The bound is a review checkpoint, not
 permission to call a partial family complete.
 
 W4 fills the agent's 100 WinBox sessions on purpose. Run it only on
-named disposable VMs, never on a router anyone else uses, and state its
-session budget in the leg sheet.
+this track's own `romon-` CHRs, never on a router anyone else uses,
+and state its session budget in the leg sheet.
 
 Every worker brief must specify inputs/commit, source versions, exact
 owned paths and VMs, hypotheses and controls, deliverables, acceptance
@@ -616,10 +621,13 @@ slices hold leg sheets + report + fragment, no live artifacts.
   is data); all captures and native reads 0w; quickchr start/stop 0r.
   Relay opens are not writes, but a leg that opens more than a few
   states a session budget.
-- No RouterOS write leg without the user's explicit per-leg "yes" in
-  this session. Read-only census needs no yes. Each write leg needs a
-  stated budget, named VMs/ports, baseline snapshot, restore step, and
-  stop conditions BEFORE it runs. Validate any RouterOS command with
+- Writes to CHRs this track created (quickchr, `romon-` names) need no
+  approval: they are test routers. A write to any router this track did
+  not create — real hardware, or another project's quickchr machine —
+  needs the user's explicit per-leg "yes" in that session. Either way,
+  each write leg needs a stated budget, named VMs/ports, baseline
+  snapshot, restore step, and stop conditions BEFORE it runs, and its
+  spend is recorded. Read-only census needs none of this. Validate any RouterOS command with
   centrs before sending it; treat a rejection as data, not an obstacle
   to route around.
 - One worker = one slice, ≤10 candidate fields, ≤1 error/reject
@@ -723,9 +731,9 @@ the R0.1 static leads, the grawity map), the capture reader and overlay
 codec skeleton, the native relay client with redaction, and the proxy
 fixes. A static pass, if needed, is limited to `romon`'s port and
 stream handling (R6 leads) and the `[127,*]` handler map. The first
-integration checkpoint is the ledger plus offline tests. Then present
-the L0 leg sheet for a yes, run the pilot (C), promote through D, and
-order the E batches as above.
+integration checkpoint is the ledger plus offline tests. Then write
+the L0 leg sheet and run the pilot (C) on this track's own CHRs,
+promote through D, and order the E batches as above.
 
 ## Phase R status and orchestrator handoff (R0.1, 2026-12-29)
 
@@ -803,11 +811,13 @@ fragment file. You alone integrate canonical edits, sequentially, one
 slice at a time.
 
 Hard gates:
-- No RouterOS write leg without the user's explicit per-leg "yes" in
-  this session. Read-only census needs no yes. Each write leg needs a
-  stated budget (counted writes + reboots, and sessions where it opens
-  relays), named VMs/ports, baseline snapshot, restore step, and stop
-  conditions BEFORE it runs. Validate any RouterOS command with centrs
+- Writes to CHRs this track created (quickchr machines named romon-*)
+  need no approval. A write to any other router - real hardware, or
+  another project's quickchr machine - needs the user's explicit
+  per-leg "yes" in this session. Every write leg, approved or not,
+  needs a stated budget (counted writes + reboots, and sessions where
+  it opens relays), named VMs/ports, baseline snapshot, restore step,
+  and stop conditions BEFORE it runs. Validate any RouterOS command with centrs
   before sending it; treat a rejection as data, not an obstacle to
   route around.
 - One worker = one slice, <=10 candidate fields, <=1 error/reject
@@ -834,10 +844,11 @@ Sequence:
 3. Reviewer worker (fresh context): independently reconstruct one new
    mapping per slice from raw evidence, without reading the proposer's
    labels. Report agreement or the exact discrepancy.
-4. You: reconcile, then STOP and present the L0 leg sheet, and later
-   each write-leg sheet, for the user's per-leg yes. Do not execute
-   writes on a general go-ahead.
-5. After any approved legs: integrate fragments into the target
+4. You: reconcile, write the L0 leg sheet, and run the pilot on
+   romon-* CHRs. STOP for the user's per-leg yes only before a write to
+   a router this track did not create; never take one from a general
+   go-ahead.
+5. After the pilot legs: integrate fragments into the target
    profiles, add replay fixtures + tests, update counts and
    GLOSSARY.txt, run bun run ci and bun run lint:ci (flag any lint
    error as yours).
@@ -867,8 +878,9 @@ protocol, handoff rule), verify that
 the handoff's `checkpoint:` value, then continue exactly at next_action.
 
 Standing rules (full text in the plan): you coordinate and integrate,
-up to 3 bounded workers; workers never edit canonical YAML; no write
-leg without a fresh per-leg "yes" obtained in YOUR session (prior
+up to 3 bounded workers; workers never edit canonical YAML; writes go
+to romon-* CHRs this track created without approval, and to any other
+router only with a fresh per-leg "yes" obtained in YOUR session (prior
 approvals do not carry over); secrets and relay credentials never in
 commands, chat, or committed bytes; no RoMON work goes to centrs before
 the consumer gate passes. End every session with a written
@@ -884,7 +896,7 @@ with this same prompt.
 - `A/B-startup` — candidate ledger, capture reader, overlay codec
   skeleton, relay and terminal clients, proxy fixes. Static and offline;
   no gate beyond the standing rules.
-- Pilot (C): `L0` lab bring-up (write leg); `W1` open a link, with the
+- Pilot (C): `L0` lab bring-up (write leg, own CHRs); `W1` open a link, with the
   drop-one replay (#24 question 1); `R1` header census; `R2` discovery
   TLVs.
 - Relay (E): `W2` routing and several links (#24 question 2); `W3`
