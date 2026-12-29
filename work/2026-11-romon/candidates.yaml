@@ -4,6 +4,8 @@
 # A status here is workflow, not schema `confidence:`. Values: candidate,
 # observed, discriminated, corroborated, promoted, contradicted, blocked.
 # Discriminated: one controlled change told it from the alternatives.
+# Promoted: in the canonical YAML, at promoted_to. promoted_part names the part
+# of a row that is there; the row's status then covers what is left.
 # Corroborated: our capture and an independent source (S4, S11, the binary, the
 # CLI) agree.
 #
@@ -28,6 +30,7 @@ overlay:
     claim: "byte 14 is the message type: 1 Discover, 2 DiscoverResp, 3 Data, 4 SeqErr, 5 Hello"
     sources: [S4, "static: jump table 0x805b988, handlers named by their log strings"]
     status: observed
+    promoted_part: "profiles/romon/profile.yaml message-types 1 to 3"
     tested_by: R1
     result: "types 1, 2 and 3 seen with these roles; 4 and 5 not seen without secrets (R1)"
   - id: O-flag-authenticated
@@ -39,7 +42,8 @@ overlay:
   - id: O-length
     claim: "bytes 16-17 are the u16 big-endian frame length, counted from the Ethernet header"
     sources: [S4, S11, "static: 0x8050738"]
-    status: corroborated
+    status: promoted
+    promoted_to: "physical/romon.yaml"
     tested_by: R1
     result: "equals the captured length in all 3078 frames (R1)"
   - id: O-sequence
@@ -78,18 +82,21 @@ overlay:
     claim: "types 1, 2 and 3 have the source RoMON id at 42 and the destination id at 48; ff:ff:ff:ff:ff:ff for a flood"
     sources: [S4, "static: 0x8050cad, 0x80520da"]
     status: contradicted
+    promoted_part: "profiles/romon/profile.yaml message-types 1 and 2"
     tested_by: R1
-    result: "type 1: requester at 42, ff at 48. Type 2 keeps that order: requester at 42, responder at 48, so 42 is not the sender. Type 3: not separated from the hop MACs yet, the pilot ids equal ether2 MACs in W1"
+    result: "type 1: requester at 42, ff at 48. Type 2 keeps that order: requester at 42, responder at 48, so 42 is not the sender. Type 3, found in D-pilot after the review: sender at 42, receiver at 48, and both are RoMON ids. In capture 2 the ids are 02:f9:56:a3:3a:0c and 02:3c:e6:da:55:ac, neither an ether2 MAC, in 229 of 229 frames (fixtures/romon/7.25.3-streams.jsonl). One hop; needs a second reader before promotion"
   - id: O-route-header
     claim: "at 54 a u8 hop count and a u8 pointer to the current hop, below the count"
     sources: [S4, "static: 0x8052012"]
     status: observed
+    promoted_part: "physical/romon.yaml hop-count only"
     tested_by: R1
     result: "count 0 or 1, pointer always 0 on one hop; byte 56 is 0 without a hop and 1 with one, not told from the count"
   - id: O-route-hop
     claim: "each hop is a u32 interface id and a 6-byte interface MAC, not a RoMON id. Each router on the way overwrites its hop with its own incoming interface and the MAC the frame came from, so the reply's route is the request's, reversed."
     sources: ["static: 0x8052024-0x8052091", "S4 calls them 'link id?' and 'link MAC?'"]
     status: observed
+    promoted_part: "profiles/romon/profile.yaml hops, the MAC only"
     tested_by: R1, R4
     result: "the MAC stayed the interface MAC when the target RoMON id changed; the reversal needs two hops (R4). The id is 5 for ether2 on both routers, whose .id is *3, so it is not that"
   - id: O-fragment
@@ -106,95 +113,111 @@ overlay:
   - id: O-tlv-framing
     claim: "types 1 and 2 continue with u8 tag, u8 length, value"
     sources: [S4, "static: 0x804cfc8"]
-    status: corroborated
+    status: promoted
+    promoted_to: "physical/romon.yaml"
     tested_by: R2
     result: "984 discovery messages decode with no byte left over"
   - id: O-tlv-route
     claim: "tag 1, 34 bytes: node RoMON id, then two sides of u32 interface id, u16 L2MTU, u16 cost, interface MAC. One per router passed."
     sources: [S4, "static: 0x8051eff, 0x8051f4f"]
     status: discriminated
+    promoted_part: "profiles/romon/profile.yaml records 1: node, costs and MACs"
     tested_by: R2
     result: "discriminated: node follows the RoMON id, and each side holds the cost of that router port (1234 and 777 landed apart; the CLI cost is the sum). Observed only: the interface id, the in and out reading of sides a and b, and the u16 before the cost (1500, then 0 after an MTU change and still 0 after the restore; do not call it L2MTU)"
   - id: O-tlv-2
     claim: "tag 2 is not used: the 7.25.3 parser handles 1, 3, 4, 5 and 6 and skips the rest"
     sources: ["static: 0x804df4a-0x804dfca", "S4 never saw it"]
-    status: observed
+    status: promoted
+    promoted_to: "profiles/romon/profile.yaml records-not-seen"
     tested_by: R2
     result: "absent from 984 discovery messages on 7.25.3"
   - id: O-tlv-text
     claim: "tag 3 is the identity and tag 5 the board, both text"
     sources: [S4, "static: 0x804df54, 0x804df89"]
-    status: discriminated
+    status: promoted
+    promoted_to: "profiles/romon/profile.yaml records 3 and 5"
     tested_by: R2
     result: "tag 3 discriminated: it followed an identity change and its reversal. Tag 5 observed: CHR, as in the CLI"
   - id: O-tlv-version
     claim: "tag 4 is 4 bytes: major, minor, a letter ('f' in the 7.13 sample), a number"
     sources: [S4, "static: a big-endian u32, 0x804df79"]
     status: observed
+    promoted_part: "profiles/romon/profile.yaml records 4, without the letter"
     tested_by: R2
     result: "07 19 66 03 for 7.25.3, so the fourth byte is the patch number here; the letter needs a beta or rc (version rerun)"
   - id: O-tlv-uptime
     claim: "tag 6 is a u32 uptime in seconds, sent since 7.17"
     sources: ["static: 0x804dfbb", "7.17 changelog note, S9", "S11: no uptime from a RouterOS 6 neighbour"]
-    status: corroborated
+    status: promoted
+    promoted_to: "profiles/romon/profile.yaml records 6"
     tested_by: R2
     result: "the CLI uptime within 1 s in 12 of 12 steps"
   - id: O-ports
     claim: "a type 3 payload starts with u16 source and destination ports: 1 ping, 3 SSH, 4 WinBox"
     sources: [S4, S11]
     status: observed
+    promoted_part: "profiles/romon/profile.yaml ports 4"
     tested_by: R1, R5, R7
     result: "WinBox on 4 only"
   - id: O-stream-header
     claim: "ports 3 and 4 then carry u8 type, u8 unknown, u32 sequence, u32 acknowledgement"
     sources: [S4, "static: Stream::portRecv 0x805859a wants 10 bytes or more"]
-    status: corroborated
+    status: promoted
+    promoted_to: "profiles/romon/profile.yaml stream"
     tested_by: R6
     result: "sequence and acknowledgement count payload bytes. A bare ACK has sequence 0, except the one that ends the opening, which has the first number of its sender, as does CLOSE. The unknown byte is always 0"
   - id: O-stream-types
     claim: "stream types: 0 CONNECT, 1 ACCEPT, 3 ACK, 5 RESET, and by elimination 2 DATA, 4 CLOSE"
     sources: ["static: 0x80585ec, 0x80586e1", S4]
     status: corroborated
+    promoted_part: "profiles/romon/profile.yaml segment-types 0 to 4"
     tested_by: R6
     result: "0 to 4 seen in their roles, including DATA and CLOSE; 5 RESET not seen"
   - id: O-winbox-stream
     claim: "the port 4 stream starts with the TCP 8291 login frame"
     sources: ["proof/w1-open-link", "proof/r1-r2-header-discovery"]
-    status: observed
+    status: promoted
+    promoted_to: "profiles/romon/profile.yaml ports 4"
     tested_by: R6
   - id: O-path-refresh
     claim: "while a stream is open each end sends discoveries in bursts of 3 rounds, 0.5 s apart, about every 21.5 s; with none open the link is silent. Ten streams do not raise the rate"
     sources: ["proof/r1-r2-header-discovery/control-refresh.json"]
-    status: discriminated
+    status: promoted
+    promoted_to: "profiles/romon/profile.yaml discovery"
     tested_by: R6
   - id: O-keepalive
     claim: "each side of a stream sends a bare ACK every 10 s from the open, with or without traffic"
     sources: ["proof/r1-r2-header-discovery/step-r1-streams.jsonl"]
-    status: observed
+    status: promoted
+    promoted_to: "profiles/romon/profile.yaml stream"
     tested_by: R6
   - id: O-current-id
     claim: "with id 0 the router picks an interface MAC itself, and can pick another one after id is set and cleared (ether2 on enable, then ether1, also after a restart)"
     sources: ["proof/l0-lab", "proof/r1-r2-header-discovery"]
-    status: observed
+    status: promoted
+    promoted_to: "profiles/romon/profile.yaml router-id"
     tested_by: R4
 
 relay:
   - id: W-connect
     claim: "command 2001 to [2] with the target's RoMON id (raw, key 4), user (key 7), password (key 8) and true at key 6; the reply has the link id at 0xfe0001"
     sources: [S11, "static_recon_r01: mproxy CMD_ROMON_CONNECT"]
-    status: discriminated
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/mproxy.yaml romon-relay"
     tested_by: W1
     result: "keys 4, 7 and 8 are enough, 6 of 6 (W1)"
   - id: W-connect-key-6
     claim: "key 6 is a bool of unknown meaning, true from WinBox and also in the reply"
     sources: [S11, static_recon_r01]
-    status: discriminated
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/mproxy.yaml romon-relay"
     tested_by: W1
     result: "no effect with a user (absent, false, true and u32 1 act alike). Without one it picks the framing towards the target: true gives 05, false or absent gives 01. In the reply it is true only when the login worked"
   - id: W-agent-login-option
     claim: "WinBox logs in to the agent as `name+r`; a plain login opens links too, and a `+r` session may not read [127,2]"
     sources: [S11]
-    status: corroborated
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/mproxy.yaml romon-relay scope"
     tested_by: W1
     result: "same connect results with both; +r gets 0xfe0009 for [127,2]"
   - id: W-agent-policy
@@ -206,6 +229,7 @@ relay:
     claim: "SYS_TO [2, link, path...] reaches the target's handler; replies come from the same path"
     sources: [S11]
     status: observed
+    promoted_part: "profiles/winbox-ipc/mproxy.yaml romon-relay routing, two reads"
     tested_by: W2
     result: "[2, link, 24, 1] and [2, link, 13, 4] answer from the same path"
   - id: W-trace
@@ -218,18 +242,21 @@ relay:
     claim: "an unreachable id answers 0xfe0006 `timeout` after about 5 s; a refused target login 0xfe0009; a missing id 0xfe0006 `bad destination or port`"
     sources: [S11]
     status: observed
+    promoted_part: "profiles/winbox-ipc/mproxy.yaml romon-relay errors, without the timeout"
     tested_by: W3
     result: "0xfe0009 for a bad login and `bad destination or port` for a missing id; the timeout case waits for W3"
   - id: W-lost-link
     claim: "a lost link answers nothing; about 5.5 s later the agent pushes logout 0xfe0014 from [0xff0003, link]"
     sources: [S11]
     status: observed
+    promoted_part: "profiles/winbox-ipc/mproxy.yaml romon-relay link-end, refused and timed-out links"
     tested_by: W3
     result: "logout for a refused login at once, and for a no-user 05 link after 30 s; a lost link waits for W3"
   - id: W-close
     claim: "nothing the client sends ends a link; the agent reaps dead ones after 30 s to minutes, or when its slots fill"
     sources: [S11]
     status: observed
+    promoted_part: "profiles/winbox-ipc/mproxy.yaml romon-relay link-end.not-ended-by"
     tested_by: W4
     result: "closing the agent session leaves links open: 10 of 10 still exchanged ACKs 3 to 5 minutes later. The reaping rule waits for W4"
   - id: W-session-limit
@@ -246,7 +273,8 @@ relay:
   - id: W-link-id
     claim: "the link id is the agent's session counter in the high bits and the framing tag (06, 05 or 01) in the low byte. The logout of a timed-out 05 link has 0 there; that of a refused login keeps 06"
     sources: ["proof/w1-open-link"]
-    status: observed
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/mproxy.yaml romon-relay link-id"
     tested_by: W4
   - id: W-forwarded-identity
     claim: "the agent sends its own login name (0xff000a), the client address (0xff0013) and its trace (0xff001c) along with each message to the target"
@@ -256,12 +284,14 @@ relay:
   - id: W-login-delay
     claim: "a target login takes about 310 ms longer right after a refused one, and as the first since boot"
     sources: ["proof/w1-open-link, 19 of 19 logins with a known predecessor; 2 of 2 first logins"]
-    status: observed
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/mproxy.yaml romon-relay connect.timing"
     tested_by: W3
   - id: W-target-session
     claim: "in the target's [13,4] rows key 0x0a is true for a relayed session and 0x0b is the agent's RoMON id"
     sources: ["proof/w1-open-link", "7.25.3 .jg, By RoMON = rb"]
-    status: observed
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/mproxy.yaml romon-relay target-view"
     tested_by: W1
     result: "by-romon and 0x0a appear only for links that logged in. RoMON id and ether2 MAC were equal, so 0x0b is not told apart"
 

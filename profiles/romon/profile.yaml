@@ -1,0 +1,321 @@
+# romon profile — MikroTik's Router Management Overlay Network
+#
+# Names the frame grammar in physical/romon.yaml: message types, RoMON ids,
+# discovery records, ports and stream segments, plus when routers send them.
+#
+# Promoted from work/2026-11-romon (pilot legs L0, W1, R1 and R2, checked by
+# a blind review; proof/pilot-reviewer/report.yaml). The scope is narrow: one
+# version, one hop, no secrets. Opening a link through an agent router is a
+# WinBox message, not a RoMON frame: see romon-relay in
+# profiles/winbox-ipc/mproxy.yaml.
+---
+m2ir-version: 0.1
+schema-version: 0.1
+
+id: romon
+title: RoMON (EtherType 0x88bf)
+maturity: exploratory
+description: |
+  RoMON lets a management client reach a router at layer 2 through other
+  routers. Each router has a RoMON id. Routers find each other with discovery
+  frames and carry ping, SSH and WinBox between ids in data frames. RoMON is
+  not an nv::message profile; the WinBox stream it carries is.
+
+physical-ref: ../../physical/romon.yaml
+
+# ── scope ────────────────────────────────────────────────────────────────
+# `versions-seen` lists the versions an entry was captured on. Absence means
+# "not seen", not "not sent".
+scope:
+  versions-observed: ["7.25.3"]
+  architectures-observed: [x86_64]
+  topology: "two CHRs, one socket link on ether2, one hop"
+  secrets: "not set on any port"
+  not-covered: "more than one hop, secrets, ping and SSH, any other version"
+
+evidence:
+  - source: sample
+    ref: "m2ir RoMON pilot; see work/2026-11-romon/proof/r1-r2-header-discovery/report.yaml and proof/pilot-reviewer/report.yaml"
+  - source: doc
+    ref: "MikroTik manual, RoMON"
+    url: "https://manual.mikrotik.com/docs/management-tools/romon/"
+  - source: code
+    ref: "grawity/wireshark-romon (field map from RouterOS 7.13 frames; a lead, checked here field by field)"
+    url: "https://github.com/grawity/wireshark-romon"
+
+# ── transport ────────────────────────────────────────────────────────────
+transport:
+  ethertype: 0x88bf
+  multicast: "01:80:c2:00:88:bf"
+  confidence: documented
+  versions-seen: ["7.25.3"]
+  notes: |
+    The manual gives both values. Only discovery requests without hops go to
+    the multicast address; every other frame is unicast to the next router's
+    interface MAC. A router's own sniffer shows the RoMON frames it sends and
+    none it receives, so capture on the link or at both ends.
+  evidence:
+    - source: doc
+      ref: "MikroTik manual, RoMON: EtherType and multicast MAC"
+      url: "https://manual.mikrotik.com/docs/management-tools/romon/"
+    - source: sample
+      ref: "work/2026-11-romon/proof/r1-r2-header-discovery/control-census.json (destinations); proof/l0-lab/control-sniffer.json (sniffer)"
+
+router-id:
+  encoding: mac48
+  confidence: observed-only
+  versions-seen: ["7.25.3"]
+  notes: |
+    /tool/romon `id`, or `current-id` when id is 00:00:00:00:00:00. With id
+    zero the router picks an address itself, and can pick a different one
+    after id is set and cleared again. Read `current-id`; do not derive it
+    from an interface.
+  evidence:
+    - source: sample
+      ref: "work/2026-11-romon/proof/r1-r2-header-discovery/control-run.json (after: current-id changed, id back to zero)"
+
+# ── message types ────────────────────────────────────────────────────────
+# Keyed by the frame's `type`. first-id and second-id name the two ids of
+# that type's body.
+message-types:
+  1:
+    name: discover-request
+    body: discovery
+    first-id: requester
+    second-id: "ff:ff:ff:ff:ff:ff"
+    confidence: observed-only
+    versions-seen: ["7.25.3"]
+    evidence:
+      - source: sample
+        ref: "fixtures/romon/7.25.3-discovery.jsonl"
+  2:
+    name: discover-reply
+    body: discovery
+    first-id: requester
+    second-id: responder
+    confidence: observed-only
+    versions-seen: ["7.25.3"]
+    notes: |
+      The reply keeps the request's order: the requester stays first, so the
+      first id is not the sender. The second id followed the target's RoMON id
+      when that was changed, while every interface MAC stayed.
+    revision-history:
+      - date: 2026-12-29
+        belief: "first id = source, second id = destination in every type (grawity's map, and m2ir's first ledger)"
+        outcome: superseded
+        evidence:
+          - source: sample
+            ref: "fixtures/romon/7.25.3-discovery.jsonl, steps unchanged-1 and target-romon-id=B"
+    evidence:
+      - source: sample
+        ref: "fixtures/romon/7.25.3-discovery.jsonl, step target-romon-id=B"
+  3:
+    name: data
+    body: data
+    first-id: null
+    second-id: null
+    confidence: observed-only
+    versions-seen: ["7.25.3"]
+    open: "Which id comes first is not promoted yet; see open-questions."
+    evidence:
+      - source: sample
+        ref: "fixtures/romon/7.25.3-streams.jsonl"
+
+hops:
+  confidence: observed-only
+  versions-seen: ["7.25.3"]
+  notes: |
+    A hop's `mac` is an interface MAC, not a RoMON id: it stayed the same when
+    the target's id changed. On one hop it always equals the frame's Ethernet
+    destination. What a router in the middle does to the list was not seen.
+  revision-history:
+    - date: 2026-12-29
+      belief: "a hop is a link id and a 6-byte router id (grawity, rom.txt)"
+      outcome: superseded
+      evidence:
+        - source: sample
+          ref: "fixtures/romon/7.25.3-discovery.jsonl, step target-romon-id=B"
+  evidence:
+    - source: sample
+      ref: "fixtures/romon/7.25.3-discovery.jsonl, frames with a hop"
+
+# ── discovery records ────────────────────────────────────────────────────
+# Keyed by record tag. `length` is the value length in bytes, or `any`.
+# `discover-field` is the /tool/romon/discover column that shows the value.
+records:
+  1:
+    name: route
+    struct: route-entry
+    length: 34
+    repeat: true
+    confidence: observed-only
+    versions-seen: ["7.25.3"]
+    fields:
+      node: "RoMON id of the router this entry describes; it followed the id when that was changed"
+      a-cost: "cost of the port on side a (/tool/romon/port cost)"
+      a-mac: "MAC of the interface on side a"
+      b-cost: "cost of the port on side b"
+      b-mac: "MAC of the interface on side b"
+    notes: |
+      One entry per router, in path order. The requester's entry has side b
+      filled, the responder's side a; an empty side is all zero. That fits "a
+      is where the frame came in, b where it leaves", but no router in the
+      middle was seen, so treat that reading as open. The discover column
+      `cost` is the sum of the requester's b-cost and the responder's a-cost,
+      in 12 of 12 steps.
+    evidence:
+      - source: sample
+        ref: "fixtures/romon/7.25.3-discovery.jsonl: target port cost 1234 shows only in the responder's a-cost, agent port cost 777 only in the requester's b-cost"
+  3:
+    name: identity
+    encoding: text
+    length: any
+    repeat: false
+    discover-field: identity
+    confidence: observed-only
+    versions-seen: ["7.25.3"]
+    notes: "Followed an identity change and its reversal."
+    evidence:
+      - source: sample
+        ref: "fixtures/romon/7.25.3-discovery.jsonl, steps target-identity=B and =A"
+  4:
+    name: version
+    encoding: bytes
+    length: 4
+    repeat: false
+    discover-field: version
+    confidence: observed-only
+    versions-seen: ["7.25.3"]
+    example: "07 19 66 03 = 7.25.3"
+    notes: |
+      Bytes 0, 1 and 3 are the major, minor and patch numbers of 7.25.3. Byte
+      2 is 0x66 ("f"); its meaning needs a beta or release candidate.
+    evidence:
+      - source: sample
+        ref: "fixtures/romon/7.25.3-discovery.jsonl, every reply"
+  5:
+    name: board
+    encoding: text
+    length: any
+    repeat: false
+    discover-field: board
+    confidence: observed-only
+    versions-seen: ["7.25.3"]
+    notes: "\"CHR\" in every reply, as in the CLI; no other board was seen."
+    evidence:
+      - source: sample
+        ref: "fixtures/romon/7.25.3-discovery.jsonl, every reply"
+  6:
+    name: uptime
+    encoding: u32be
+    unit: seconds
+    length: 4
+    repeat: false
+    discover-field: uptime
+    introduced: "7.17"
+    confidence: observed-only
+    versions-seen: ["7.25.3"]
+    notes: "Equal to the CLI uptime within 1 s in 12 of 12 steps."
+    evidence:
+      - source: sample
+        ref: "fixtures/romon/7.25.3-discovery.jsonl, every reply"
+      - source: doc
+        ref: "RouterOS 7.17 changelog: romon - send uptime in discovery"
+        url: "https://mikrotik.com/download/changelogs"
+
+records-not-seen:
+  tags: [2]
+  confidence: observed-only
+  versions-seen: ["7.25.3"]
+  notes: "Tag 2 is in none of the 984 discovery messages of the pilot. Skip an unknown tag by its length."
+  evidence:
+    - source: sample
+      ref: "work/2026-11-romon/proof/r1-r2-header-discovery/control-census.json, 'tlv tags'"
+
+# Record tags in order, by message type and hop count. A route entry's role
+# is requester or responder.
+layouts:
+  - { type: 1, hop-count: 0, destination: multicast, tags: [1], route: [requester] }
+  - { type: 1, hop-count: 1, destination: unicast, tags: [], route: [] }
+  - { type: 2, hop-count: 0, destination: unicast, tags: [1, 1, 3, 4, 5, 6], route: [requester, responder] }
+  - { type: 2, hop-count: 1, destination: unicast, tags: [1, 3, 4, 5, 6], route: [responder] }
+
+# ── discovery timing ─────────────────────────────────────────────────────
+discovery:
+  confidence: observed-only
+  versions-seen: ["7.25.3"]
+  on-command: |
+    /tool/romon/discover sends a multicast request without hops, and a unicast
+    request with a hop list to a router it already knows. Their order varies,
+    and the unicast one does not wait for an answer to the other.
+  while-a-stream-is-open: |
+    Both ends send requests in bursts that start about 21.5 s apart: three
+    rounds 0.5 s apart, one request per round, two in the first burst after a
+    link opens. Ten open streams do not raise the rate. With no stream open
+    the link was silent for 50 s.
+  evidence:
+    - source: sample
+      ref: "work/2026-11-romon/proof/r1-r2-header-discovery/control-refresh.json; fixtures/romon/7.25.3-discovery.jsonl"
+
+# ── ports and streams ────────────────────────────────────────────────────
+# A data frame goes between two ports; the service has the fixed one.
+ports:
+  4:
+    name: winbox
+    payload: segment
+    carries: ../winbox-ipc/transport.yaml
+    confidence: observed-only
+    versions-seen: ["7.25.3"]
+    notes: |
+      The stream is what a WinBox client sends to TCP 8291. A login stream
+      starts with the length, 06, the user name, 00 and 33 more bytes, so
+      without secrets the target's user name crosses the overlay in clear.
+      What follows the login was not decrypted.
+    evidence:
+      - source: sample
+        ref: "work/2026-11-romon/proof/r1-r2-header-discovery/step-r1-first-message.jsonl"
+
+segment-types:
+  0: { name: connect, confidence: observed-only, versions-seen: ["7.25.3"] }
+  1: { name: accept, confidence: observed-only, versions-seen: ["7.25.3"] }
+  2: { name: data, confidence: observed-only, versions-seen: ["7.25.3"] }
+  3: { name: ack, confidence: observed-only, versions-seen: ["7.25.3"] }
+  4: { name: close, confidence: observed-only, versions-seen: ["7.25.3"] }
+
+stream:
+  confidence: observed-only
+  versions-seen: ["7.25.3"]
+  opening: "connect, accept, ack. The two routers pick their own first sequence numbers."
+  sequence: |
+    Counts payload bytes only: connect, accept and close use up no number, so
+    the first data segment has the sender's first number. `acknowledgement` is
+    the next byte expected from the other side, and 0 in a connect.
+  bare-ack: |
+    An ack segment has no payload and sequence 0, except the one that ends the
+    opening, which has the sender's first number.
+  close: |
+    Both sides send a close. It carries both first sequence numbers, not the
+    current ones.
+  keepalive: |
+    Each side sends a bare ack every 10 s from the open, with or without
+    traffic.
+  notes: |
+    An acknowledged segment only means the other router's stream layer has it.
+    On a link that never logged in the target acknowledged every byte and
+    answered nothing.
+  evidence:
+    - source: sample
+      ref: "fixtures/romon/7.25.3-streams.jsonl"
+    - source: sample
+      ref: "work/2026-11-romon/proof/r1-r2-header-discovery/step-r1-streams.jsonl"
+
+# Ids like O-hmac are rows of work/2026-11-romon/candidates.yaml.
+open-questions:
+  - "Header bytes 15 and 18 to 41 with secrets set: authentication flag, sequence and digest (O-flag-authenticated, O-sequence, O-hmac). Next: leg R3."
+  - "Message types 4 and 5, which grawity's map calls SeqErr and Hello; not seen without secrets. Next: R3."
+  - "The id order in data frames (O-ids). A later capture with ids that are no interface MAC of the link answers it, but came after the review. Next: a second look at fixtures/romon/7.25.3-streams.jsonl, capture 2."
+  - "Hops: the four bytes before the MAC, the byte after the hop count, how a router in the middle rewrites the list, and which way sides a and b of its route entry point (O-route-header, O-route-hop, O-tlv-route). Next: R4, three routers."
+  - "Bytes 56 to 59 of a data frame and large payloads (O-fragment); padding after an even number of hops (O-data-alignment). Next: R4 and R6."
+  - "The u16 before each cost in a route entry. Next: hardware, or an interface with a settable L2MTU."
+  - "Byte 2 of the version record. Next: the 7.26rc4 rerun."
+  - "Ports 1 (ping) and 3 (SSH) and a reset segment, named by other sources and not captured here (O-ports, O-stream-types). Next: R5 to R7."

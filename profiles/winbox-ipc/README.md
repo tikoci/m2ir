@@ -348,7 +348,8 @@ complete format coverage is implied by these tools.
   short-form SYS_CMD values.
 - [`mproxy.yaml`](mproxy.yaml) — MarginResearch/Tenable seed for the
   WinBox front-end proxy, including the documented handler-2 file-transfer
-  surface.
+  surface, and command 2001, which opens a RoMON link through the router
+  (7.25.3 captures).
 - [`undo.yaml`](undo.yaml) — current undo seed: Cisco-Talos process-id
   hint, STD_UNDOID cross-link, and explicit remaining gaps.
 

@@ -1,0 +1,402 @@
+// RoMON canonical YAML: replay of the pilot's frames.
+//
+// Schema under test: physical/romon.yaml and profiles/romon/profile.yaml.
+// Bytes: fixtures/romon/, built by work/2026-11-romon/make-fixtures.ts.
+//
+// The decoder (./romon-frames.ts) takes offsets and names from the YAML. What
+// the names are checked against is independent of it: the /tool/romon/discover
+// row the router printed in the same step, and the arithmetic of the stream.
+
+import { describe, expect, test } from "bun:test";
+import { existsSync, readFileSync } from "node:fs";
+import {
+	decodeFrame,
+	decodeStruct,
+	type Frame,
+	type NamedRecord,
+	namedRecords,
+	physical,
+	profile,
+	readFixture,
+	repoPath,
+	type Scoped,
+	type Struct,
+} from "./romon-frames";
+
+interface DiscoveryRecord {
+	step: string;
+	seq: number;
+	direction: "tx" | "rx";
+	frameHex: string;
+	cli: Record<string, string>;
+	source: string;
+}
+interface StreamRecord {
+	capture: number;
+	stream: string;
+	seq: number;
+	direction: "tx" | "rx";
+	tMs: number;
+	frameHex: string;
+}
+
+const discovery = readFixture<DiscoveryRecord>(
+	"fixtures/romon/7.25.3-discovery.jsonl",
+);
+const streams = readFixture<StreamRecord>(
+	"fixtures/romon/7.25.3-streams.jsonl",
+);
+
+const messageType = (f: Frame) => {
+	const t = profile["message-types"][String(f.type)];
+	if (!t) throw new Error(`message type ${f.type} is not in the profile`);
+	return t;
+};
+const typeNamed = (name: string) => {
+	const hit = Object.entries(profile["message-types"]).find(
+		([, t]) => t.name === name,
+	);
+	if (!hit) throw new Error(`no message type ${name}`);
+	return Number(hit[0]);
+};
+const recordValue = (records: NamedRecord[], name: string) =>
+	records.find((r) => r.name === name)?.value;
+const routesOf = (records: NamedRecord[]) =>
+	records.filter((r) => r.name === "route").map((r) => r.value as Struct);
+
+/** RouterOS prints 9m2s; hours and above did not occur. */
+function seconds(uptime: string): number {
+	const m = /^(?:(\d+)m)?(?:(\d+)s)?$/.exec(uptime);
+	if (!m) throw new Error(`uptime ${uptime}`);
+	return Number(m[1] ?? 0) * 60 + Number(m[2] ?? 0);
+}
+
+const frames = discovery.records.map((r) => {
+	const frame = decodeFrame(r.frameHex);
+	return { ...r, frame, records: namedRecords(frame.body) };
+});
+/** Replies to the agent, which printed the CLI row. */
+const agentReplies = frames.filter(
+	(f) => f.frame.type === typeNamed("discover-reply") && f.direction === "rx",
+);
+
+describe("romon schema shape", () => {
+	test("physical and profile agree on scope, EtherType and structures", () => {
+		expect(profile.transport.ethertype).toBe(physical.transport.ethertype);
+		expect(profile.scope["versions-observed"]).toEqual(
+			physical.scope["versions-observed"],
+		);
+		for (const f of [discovery, streams])
+			expect(profile.scope["versions-observed"]).toContain(
+				f.provenance.routeros_version,
+			);
+		const body = physical.structure["frame"]?.seq.find(
+			(i) => i.name === "body",
+		);
+		expect(
+			Object.fromEntries(
+				Object.entries(profile["message-types"]).map(([k, t]) => [k, t.body]),
+			),
+		).toEqual(body?.cases ?? {});
+		for (const r of Object.values(profile.records))
+			if (r.struct) {
+				expect(physical.structure[r.struct]?.size).toBe(r.length as number);
+				const names = physical.structure[r.struct]?.seq
+					.filter((i) => !i.unexplained)
+					.map((i) => i.name);
+				expect(Object.keys(r.fields ?? {})).toEqual(names ?? []);
+			}
+	});
+
+	test("every entry names its versions, and evidence files exist", () => {
+		const scoped: Scoped[] = [
+			...Object.values(profile["message-types"]),
+			...Object.values(profile.records),
+			...Object.values(profile.ports),
+			...Object.values(profile["segment-types"]),
+		];
+		expect(scoped.length).toBeGreaterThanOrEqual(14);
+		for (const s of scoped)
+			for (const v of s["versions-seen"])
+				expect(profile.scope["versions-observed"]).toContain(v);
+		for (const rel of ["physical/romon.yaml", "profiles/romon/profile.yaml"]) {
+			const text = readFileSync(repoPath(rel), "utf8");
+			const paths = text.match(/(?:work|fixtures)\/[\w./-]+\.(?:jsonl?|yaml)/g);
+			expect(paths?.length).toBeGreaterThan(5);
+			for (const p of paths ?? []) expect(existsSync(repoPath(p))).toBe(true);
+		}
+	});
+
+	test("bytes nobody has explained are named after their offset only", () => {
+		for (const { seq } of Object.values(physical.structure))
+			for (const item of seq)
+				expect(/unexplained-\d+$/.test(item.name)).toBe(
+					item.unexplained === true,
+				);
+	});
+});
+
+describe("romon discovery frames", () => {
+	test("all decode, and each follows one layout", () => {
+		expect(frames.length).toBe(50);
+		const used = new Set<number>();
+		for (const { frame, records } of frames) {
+			const i = profile.layouts.findIndex(
+				(l) =>
+					l.type === frame.type && l["hop-count"] === frame.body["hop-count"],
+			);
+			const layout = profile.layouts[i];
+			if (!layout) throw new Error("no layout for this frame");
+			used.add(i);
+			expect(records.map((r) => r.tag)).toEqual(layout.tags);
+			expect(frame.destination === profile.transport.multicast).toBe(
+				layout.destination === "multicast",
+			);
+			// Which id is whose comes from the message type's entry.
+			const t = messageType(frame);
+			const id = new Map([
+				[t["first-id"], frame.body["first-id"]],
+				[t["second-id"], frame.body["second-id"]],
+			]);
+			expect(routesOf(records).map((r) => r["node"] as string)).toEqual(
+				layout.route.map((role) => id.get(role) as string),
+			);
+		}
+		expect(used.size).toBe(profile.layouts.length);
+	});
+
+	test("no record tag is unknown, and the unseen ones are absent", () => {
+		const tags = new Set(frames.flatMap((f) => f.records.map((r) => r.tag)));
+		expect([...tags].map(String).sort()).toEqual(Object.keys(profile.records));
+		for (const t of profile["records-not-seen"].tags)
+			expect(tags.has(t)).toBe(false);
+	});
+
+	test("a request asks everyone, a reply keeps the requester first", () => {
+		for (const { frame, direction } of frames) {
+			const t = messageType(frame);
+			if (t.name === "discover-request") {
+				expect(frame.body["second-id"]).toBe(t["second-id"] as string);
+				continue;
+			}
+			// The reply comes from the router that did not ask.
+			const request = frames.find(
+				(f) =>
+					f.frame.type === typeNamed("discover-request") &&
+					f.direction !== direction,
+			);
+			expect(t["first-id"]).toBe("requester");
+			expect(frame.body["first-id"]).toBe(
+				request?.frame.body["first-id"] as string,
+			);
+		}
+	});
+
+	test("replies carry what /tool/romon/discover printed", () => {
+		expect(agentReplies.length).toBe(24);
+		for (const { frame, records, cli } of agentReplies) {
+			expect(frame.body["second-id"]).toBe(cli["address"]?.toLowerCase() ?? "");
+			for (const def of Object.values(profile.records)) {
+				const column = def["discover-field"];
+				if (!column) continue;
+				const [shown, sent] = [
+					cli[column] ?? "",
+					recordValue(records, def.name),
+				];
+				if (def.name === "uptime")
+					expect(
+						Math.abs((sent as number) - seconds(shown)),
+					).toBeLessThanOrEqual(1);
+				else if (def.name === "version") {
+					const b = Buffer.from(sent as string, "hex");
+					expect(`${b[0]}.${b[1]}.${b[3]}`).toBe(shown);
+				} else expect(sent).toBe(shown);
+			}
+		}
+	});
+
+	test("the CLI cost is the requester's b-cost plus the responder's a-cost", () => {
+		const both = agentReplies.filter((f) => routesOf(f.records).length === 2);
+		expect(both.length).toBe(12);
+		const seen = new Set<string>();
+		for (const { records, cli } of both) {
+			const [requester, responder] = routesOf(records) as [Struct, Struct];
+			const [b, a] = [requester["b-cost"], responder["a-cost"]] as number[];
+			expect((b ?? 0) + (a ?? 0)).toBe(Number(cli["cost"]));
+			expect([requester["a-cost"], responder["b-cost"]]).toEqual([0, 0]);
+			seen.add(`${b}+${a}`);
+		}
+		expect([...seen].sort()).toEqual(["100+100", "100+1234", "777+100"]);
+	});
+
+	test("a changed RoMON id moves the ids and no interface MAC", () => {
+		const reply = (step: string) => {
+			const f = agentReplies.find(
+				(x) => x.step === step && routesOf(x.records).length === 2,
+			);
+			if (!f) throw new Error(`no reply in ${step}`);
+			const responder = routesOf(f.records)[1] as Struct;
+			return {
+				id: f.frame.body["second-id"],
+				node: responder["node"],
+				mac: responder["a-mac"],
+				source: f.frame.source,
+			};
+		};
+		const [before, after] = [reply("unchanged-1"), reply("target-romon-id=B")];
+		expect(after.id).not.toBe(before.id as string);
+		expect(after.node).toBe(after.id as string);
+		expect(after.mac).toBe(before.mac as string);
+		expect(after.source).toBe(before.source);
+	});
+});
+
+const streamFrames = streams.records.map((r) => {
+	const frame = decodeFrame(r.frameHex);
+	const port = [frame.body["source-port"], frame.body["destination-port"]]
+		.map((p) => profile.ports[String(p)])
+		.find(Boolean);
+	if (!port) throw new Error("no known port");
+	const payload = Buffer.from(frame.body["payload"] as string, "hex");
+	const segment = decodeStruct(port.payload, new Uint8Array(payload)).value;
+	return {
+		...r,
+		frame,
+		type: profile["segment-types"][String(segment["type"])]?.name,
+		sequence: segment["sequence"] as number,
+		acknowledgement: segment["acknowledgement"] as number,
+		bytes: (segment["data"] as string).length / 2,
+	};
+});
+
+describe("romon frames of both kinds", () => {
+	test("a hop's MAC is the frame's Ethernet destination on one hop", () => {
+		const hops = [...frames, ...streamFrames].flatMap(({ frame }) =>
+			(frame.body["hops"] as Struct[]).map((h) => [
+				h["mac"] as string,
+				frame.destination,
+			]),
+		);
+		expect(hops.length).toBe(24 + 90);
+		for (const [mac, destination] of hops) expect(mac).toBe(destination ?? "");
+	});
+});
+
+describe("romon streams", () => {
+	const keys = [
+		...new Set(streamFrames.map((f) => `${f.capture} ${f.stream}`)),
+	];
+	const rowsOf = (key: string) =>
+		streamFrames.filter((f) => `${f.capture} ${f.stream}` === key);
+
+	test("each opens with connect, accept, ack", () => {
+		expect(keys.length).toBe(6);
+		for (const k of keys)
+			expect(
+				rowsOf(k)
+					.slice(0, 3)
+					.map((f) => `${f.direction} ${f.type}`),
+			).toEqual(["tx connect", "rx accept", "tx ack"]);
+	});
+
+	test("sequence and acknowledgement count payload bytes", () => {
+		for (const k of keys) {
+			const rows = rowsOf(k);
+			const first = { tx: rows[0]?.sequence ?? 0, rx: rows[1]?.sequence ?? 0 };
+			const next = { ...first };
+			rows.forEach((f, i) => {
+				const other = f.direction === "tx" ? "rx" : "tx";
+				if (f.type === "connect") expect(f.acknowledgement).toBe(0);
+				else if (f.type === "close") {
+					expect(f.sequence).toBe(first[f.direction]);
+					expect(f.acknowledgement).toBe(first[other]);
+				} else {
+					expect(f.acknowledgement).toBe(next[other]);
+					if (f.type === "data") {
+						expect(f.sequence).toBe(next[f.direction]);
+						next[f.direction] += f.bytes;
+					} else if (f.type === "ack")
+						expect(f.sequence).toBe(i === 2 ? first.tx : 0);
+				}
+				expect(f.bytes > 0).toBe(f.type === "data");
+			});
+		}
+	});
+
+	test("each side keeps a stream alive with an ack every 10 s", () => {
+		const long = keys.filter((k) => rowsOf(k).some((f) => f.tMs > 9_900));
+		expect(long.length).toBe(5);
+		for (const k of long)
+			for (const direction of ["tx", "rx"])
+				expect(
+					rowsOf(k).some(
+						(f) =>
+							f.direction === direction &&
+							f.type === "ack" &&
+							Math.abs(f.tMs - 10_000) < 100,
+					),
+				).toBe(true);
+	});
+});
+
+describe("romon consumer check", () => {
+	/** What a consumer may say about one record of a frame from `version`. */
+	function explain(r: NamedRecord, version: string) {
+		const def = r.name ? profile.records[String(r.tag)] : undefined;
+		return {
+			label: r.name ?? `tag ${r.tag}`,
+			value: r.value,
+			versionOk: def?.["versions-seen"].includes(version) ?? false,
+			evidence: def?.evidence?.map((e) => e.ref) ?? [],
+		};
+	}
+	const reply = agentReplies[0]?.frameHex ?? "";
+
+	test("a captured reply comes out as named fields with evidence", () => {
+		const said = namedRecords(decodeFrame(reply).body).map((r) =>
+			explain(r, "7.25.3"),
+		);
+		expect(said.map((s) => s.label)).toEqual([
+			"route",
+			"route",
+			"identity",
+			"version",
+			"board",
+			"uptime",
+		]);
+		for (const s of said) {
+			expect(s.versionOk).toBe(true);
+			expect(s.evidence.length).toBeGreaterThan(0);
+		}
+	});
+
+	test("an unknown tag keeps its number and bytes", () => {
+		// The board record 05 03 "CHR" with its tag changed to 2.
+		const changed = reply.replace("0503434852", "0203434852");
+		expect(changed).not.toBe(reply);
+		const records = namedRecords(decodeFrame(changed).body);
+		expect(explain(records[4] as NamedRecord, "7.25.3")).toEqual({
+			label: "tag 2",
+			value: "434852",
+			versionOk: false,
+			evidence: [],
+		});
+		expect(records[5]?.name).toBe("uptime");
+	});
+
+	test("another version is reported as not covered", () => {
+		const [first] = namedRecords(decodeFrame(reply).body);
+		expect(explain(first as NamedRecord, "7.16.2").versionOk).toBe(false);
+	});
+
+	test("malformed frames and unknown message types are refused", () => {
+		expect(() => decodeFrame(reply.slice(0, -2))).toThrow("runs past the end");
+		expect(() => decodeFrame(`${reply}00`)).toThrow("runs past the end");
+		expect(() =>
+			decodeFrame(`${reply.slice(0, 28)}04${reply.slice(30)}`),
+		).toThrow("no body for type 4");
+		expect(() =>
+			decodeFrame(`${reply.slice(0, 32)}0001${reply.slice(36)}`),
+		).toThrow("length 1");
+	});
+});

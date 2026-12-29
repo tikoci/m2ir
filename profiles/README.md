@@ -12,6 +12,7 @@ grammar but conveys the same concepts (see `/concepts/`).
 | [`dude-on-disk/`](dude-on-disk/) | initial TAG/RANGE catalog drained into canonical YAML | [`tikoci/donny`](https://github.com/tikoci/donny) + [`german77/TheDudeToHuman`](https://github.com/german77/TheDudeToHuman) |
 | [`winbox-cdb/`](winbox-cdb/) | container, encryption and record keys in [canonical YAML](winbox-cdb/profile.yaml), grounded on files saved by WinBox 4 ([evidence](../work/2026-12-winbox-cdb-grounding/README.md)) | [centrs CDB codec](https://github.com/tikoci/centrs/blob/368d959b6f31e9a418f32129aef2ade1207439a2/src/data/winbox-cdb.ts) |
 | [`mndp/`](mndp/) | separate TLV grammar; header, TLVs 1–19, requests, layout by version and timing in [canonical YAML](mndp/profile.yaml), grounded on 6.49 to 7.26beta5 ([evidence](../work/2026-11-mndp-grounding/FINDINGS.md)) | [centrs codec](https://github.com/tikoci/centrs/blob/0221b899da70b8c54410f357fd77c2133b286c08/src/data/mndp.ts) and [tests](https://github.com/tikoci/centrs/blob/0221b899da70b8c54410f357fd77c2133b286c08/test/unit/mndp.test.ts); [quickchr wire evidence](https://github.com/tikoci/quickchr/blob/dd7e0ad99aa51acc79f086fe5d71e65efbb511eb/examples/cmr/FINDINGS.md#mndp); external implementation evidence |
+| [`romon/`](romon/) | separate frame grammar; discovery, streams and timing in [canonical YAML](romon/profile.yaml), grounded on 7.25.3 only, one hop, no secrets ([evidence](../work/2026-11-romon/proof/pilot-reviewer/report.yaml)) | [grawity/wireshark-romon](https://github.com/grawity/wireshark-romon) (field map from 7.13) |
 
 A profile is one directory of YAML; prose lives inside the schema (in
 `notes:`, `evidence:`, `revision-history:`, …), not in adjacent `.md`
@@ -49,11 +50,13 @@ link does not establish that its format is fully documented here.
   [mproxy seed](winbox-ipc/mproxy.yaml), and
   [private/legacy commands](winbox-ipc/commands.yaml). Follow version-scoped
   evidence for loader routing and the separately seeded terminal surface.
-- **MAC-WinBox and RoMON:** follow the
+- **RoMON:** start at the [RoMON guide](romon/README.md) for frames. To open
+  a WinBox link through an agent router, use `romon-relay` in
+  [mproxy](winbox-ipc/mproxy.yaml); for saved entries, the
+  [CDB guide](winbox-cdb/README.md).
+- **MAC-WinBox:** follow the
   [source inventory](../work/2026-05-winbox-nova-sources/winbox-nova-source-inventory.md)
-  for MAC-WinBox leads and the [CDB guide](winbox-cdb/README.md) for saved
-  RoMON entries. Saved-record structure does not prove a
-  RoMON tunnel protocol; neither has a populated canonical profile here.
+  for leads. It has no populated canonical profile here.
 
 For a topic absent from this index, inspect the tracked
 [`physical/`](../physical/), [`profiles/`](./), and [`work/`](../work/) trees,

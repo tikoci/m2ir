@@ -1,6 +1,7 @@
 // cspell:ignore grawity's ETHERTYPE seqerr
 /**
- * RoMON overlay codec, decode only. HYPOTHESIS, not schema: the layout comes
+ * RoMON overlay codec, decode only. HYPOTHESIS, not schema (the checked part
+ * is in physical/romon.yaml and profiles/romon/): the layout comes
  * from grawity's sample frames (source-inventory S4) and from reading the
  * 7.25.3 romon binary (candidates.yaml), and is what R1 and R2 test. Names
  * marked `?` are guesses.

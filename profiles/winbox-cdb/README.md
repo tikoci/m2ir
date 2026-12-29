@@ -21,7 +21,7 @@ The [grounding notes](../../work/2026-12-winbox-cdb-grounding/README.md)
 hold the method and limits. The
 [source inventory](../../work/2026-05-winbox-nova-sources/winbox-nova-source-inventory.md)
 has WBX parsing and WBX/CDB conversion leads. Saved RoMON entries do not
-document the RoMON tunnel protocol.
+document the RoMON protocol: see [`profiles/romon/`](../romon/) for that.
 
 Saved connections may contain credentials. Submit only sanitized minimal
 samples, through the

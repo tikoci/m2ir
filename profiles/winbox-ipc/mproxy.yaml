@@ -2,7 +2,9 @@
 #
 # /nova/bin/mproxy is the external WinBox front-end on TCP/8291. Public
 # sources document its role in authentication and its handler-2 file-transfer
-# surface; the rest of its command space is still largely unmapped.
+# surface; m2ir's own captures add command 2001, which opens a RoMON link
+# (romon-relay below). The rest of its command space is still largely
+# unmapped.
 ---
 m2ir-version: 0.1
 schema-version: 0.1
@@ -35,6 +37,14 @@ process-id-observations:
       Tenable's parse_x3 README only shows sample mappings for log, radius,
       moduler, and user. It does not publish the `mproxy` row for this
       version, so do not assume process id 0x02 remained stable.
+  - version: "7.25.3"
+    process-id: 0x02
+    confidence: inferred
+    evidence:
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-romon-connect.jsonl: [2] answers command 2001"
+      - source: code
+        ref: "RouterOS 7.25.3 x86 nova/bin/mproxy names command 2001 CMD_ROMON_CONNECT; see work/2026-11-romon/source-inventory.yaml static_recon_r01"
 
 registered-handlers:
   version: "6.41.4"
@@ -74,6 +84,151 @@ handler-surfaces:
     known-target:
       path: /flash/rw/store/user.dat
       role: "Credential database used by the public CVE-2018-14847 PoC."
+
+# ── RoMON relay ──────────────────────────────────────────────────────────
+# A WinBox session to one router (the agent) can open a link to another router
+# (the target) by its RoMON id. The agent logs in to the target over RoMON
+# (profiles/romon/profile.yaml, port 4) and routes messages both ways.
+romon-relay:
+  canonical-name: romon-relay
+  confidence: observed-only
+  versions-seen: ["7.25.3"]
+  scope: |
+    Agent and target both 7.25.3 x86_64 CHRs, one hop, no RoMON secrets, 47
+    connects. Agent logins `name` and `name+r` (WinBox's RoMON form) gave the
+    same connect results.
+  security: |
+    The request carries the target's password to the agent, inside the
+    agent's own WinBox session. The agent ends the target's encrypted session,
+    so it holds every relayed message in clear.
+
+  connect:
+    sys-to: [2]
+    command: 2001
+    canonical-name: CMD_ROMON_CONNECT
+    aka: { hex: "0x7d1" }
+    # `required` means: without it no usable link opens.
+    args:
+      - key: 0x000004
+        name: romon-id
+        tcodes: [0x31]
+        size: 6
+        required: true
+        role: "the target's RoMON id"
+      - key: 0x000007
+        name: user
+        tcodes: [0x21]
+        required: true
+        role: "user on the target; raw bytes count as no user"
+      - key: 0x000008
+        name: password
+        tcodes: [0x21]
+        required: true
+        credential: true
+        role: "that user's password, in clear; raw bytes are refused"
+      - key: 0x000006
+        name: null
+        tcodes: [0x00, 0x01]
+        required: false
+        role: |
+          WinBox sends true. With a user it changes nothing: absent, false,
+          true and u32 1 act alike. Without one it picks the framing, see
+          link-id.framing.
+    response:
+      - key: 0xfe0001
+        name: STD_ID
+        role: "link id, see link-id"
+      - key: 0x000006
+        name: logged-in
+        tcodes: [0x01]
+        role: |
+          True when the login to the target worked, absent when it did not. A
+          reply with a link id but without this key is a dead link.
+    timing: |
+      A login took 11 to 17 ms, or 309 to 325 ms right after a refused login
+      and for the first login after boot. Do not read a slow open as a
+      failure.
+    evidence:
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-romon-connect.jsonl"
+      - source: sample
+        ref: "work/2026-11-romon/proof/w1-open-link/report.yaml"
+      - source: code
+        ref: "RouterOS 7.25.3 x86 nova/bin/mproxy, CMD_ROMON_CONNECT; see work/2026-11-romon/source-inventory.yaml static_recon_r01"
+      - source: code
+        ref: "danikf/tik4net Docs/findings-romon.md: the same command and keys, measured by its author against 7.24.x agents"
+        url: "https://github.com/danikf/tik4net/blob/200155f/Docs/findings-romon.md"
+    revision-history:
+      - date: 2026-12-29
+        belief: "key 6 is a flag with no visible effect"
+        outcome: superseded
+        evidence:
+          - source: sample
+            ref: "fixtures/winbox-ipc/7.25.3-romon-connect.jsonl, cases drop-7-8 and drop-6-7: link ids end in 05 and 01"
+
+  # SYS_ERRNO (0xff0008) of a refused connect; names in std-errors.yaml.
+  errors:
+    - errno: 0xfe0006
+      name: ERROR_FAILED
+      errstr: "bad destination or port"
+      when: "the RoMON id is missing, not 6 bytes, or not raw"
+    - errno: 0xfe0009
+      name: ERROR_NOTALLOWED
+      errstr: null
+      when: |
+        The target refused the login: wrong password, unknown user, or a user
+        with no password or a raw one.
+
+  no-user: |
+    Without a string user the agent returns a link id within 6 ms, but nothing
+    sent through it is answered. With key 6 true the agent ends the link after
+    30 s; without key 6 it had not ended it after 46 s.
+
+  link-id:
+    formula: "counter << 8 | framing"
+    notes: |
+      The agent has one counter for all its WinBox sessions. A client's own
+      session takes a value, and so does each connect with a valid RoMON id,
+      refused logins included; one refused for its destination does not. It
+      starts over when the agent boots.
+    # The low byte is the first-message tag of the WinBox session the agent
+    # opens to the target (transport.yaml).
+    framing:
+      0x06: "EC-SRP5 login; with a user"
+      0x05: "no user, key 6 true"
+      0x01: "plaintext M2; no user, key 6 false or absent"
+
+  routing:
+    request: "SYS_TO = [2, link, ...path], for example [2, link, 24, 1] for the target's identity"
+    reply: "SYS_FROM is the request's SYS_TO"
+    notes: "Checked with GET [24,1] and GETALL [13,4]. Other handlers and verbs through a link wait for leg W2."
+
+  link-end:
+    command: 0xfe0014
+    messages: |
+      Three messages without a request id: from [2, link], from
+      [0xff0003, link], and from [2, link] with SYS_POLICY 0xffffffff.
+    link-in-message: |
+      A refused login is ended by its full link id, which no reply ever gave;
+      it can arrive between a later request and its reply. A no-user link that
+      times out has 0 in the low byte (opened as 0x405, ended as 0x400), so
+      match on link >> 8.
+    not-ended-by: |
+      Closing the session to the agent. All ten logged-in links still
+      exchanged acks minutes later, so each leaves a session on the target.
+
+  target-view: |
+    The target lists each link that logged in, and no other, as a WinBox
+    session with by-romon. In its [13,4] row key 0x0a is true and key 0x0b
+    (raw, 6 bytes) holds the agent's address; the agent's RoMON id and its
+    interface MAC were equal, so which of the two it is stays open.
+
+  # W ids are rows and legs of work/2026-11-romon.
+  open-questions:
+    - "What an unreachable id and a lost link look like, and how long each takes (W-errors, W-lost-link). Next: W3."
+    - "How a client can end a link, when the agent drops dead ones, and how many it holds (W-close, W-session-limit). Next: W4."
+    - "Whether the agent's user needs the romon policy (W-agent-policy). Next: W3."
+    - "Whether key 6 matters with a user on an older target. Next: the 6.49.23 rerun."
 
 session-observations:
   - version-range: "6.29-6.42"
@@ -135,3 +290,8 @@ investigation-trail:
       surface: n0p/BASUCERT's changing session-byte requirement in the
       pre-auth list/file flow for 6.29-6.42, and VulnCheck's username-
       existence oracle in WinBox authentication through 6.49.8.
+  - date: 2026-12-29
+    finding: |
+      Command 2001 to [2] captured on 7.25.3 and drained into romon-relay, in
+      the wording the blind review of the RoMON pilot cleared
+      (work/2026-11-romon/proof/pilot-reviewer/report.yaml).

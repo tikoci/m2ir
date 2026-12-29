@@ -1,0 +1,30 @@
+complete: true
+date: 2026-12-29
+worker: coordinator
+leg: D-pilot
+verdict: "COMPLETE 0w+0r: the reviewed pilot findings are canonical YAML with fixtures and schema-driven tests"
+spend: { approved: "0w+0r", spent: "0w+0r", machines: [] }
+tooling:
+  script: "stream-frames.ts, ../../make-fixtures.ts"
+  shape: "offline; stream-frames.ts reads the agent's two raw captures, everything else reads committed evidence"
+  validation: "check-redaction.ts: 0 leaks in this directory and in the three fixtures. 15 deliberate schema errors, 15 caught by the tests"
+promoted:
+  - "physical/romon.yaml: frame, discovery, data, hop, record, route entry, segment"
+  - "profiles/romon/profile.yaml: message types 1 to 3, records 1 and 3 to 6, layouts, port 4, segment types 0 to 4, timing"
+  - "profiles/winbox-ipc/mproxy.yaml romon-relay: command 2001, its arguments, reply, errors, link id, routing and the end of a link"
+wait_items_released:
+  - "The WinBox login frame on port 4 and tag 01 as plain M2: the review asked for the first payload of a stream; step-r1-first-message.jsonl has it since the corrections"
+  - "Key 6 false without a user: the review called it untested; step-w1-supplement.jsonl has one case"
+new_since_review:
+  - "P-d-counter: the link counter also counts the client's own sessions to the agent, and skips connects refused for their destination (all 47 connects fit; romon-connect.test.ts). Promoted, because it only narrows the reviewed 'counter << 8 | tag'"
+  - "P-d-data-ids: in type 3 the sender's RoMON id is at 42 and the receiver's at 48 (capture 2, 229 of 229 frames). NOT promoted: the review never saw it"
+not_promoted:
+  - "the review's wait list: header bytes 15 and 18 to 41, fragments, the u16 before a cost, the hop's four bytes, byte 56, the version letter"
+  - "W-trace and W-forwarded-identity: committed evidence, but the review did not clear a wording"
+  - "[127,1], [127,2] and [127,4], the terminal and the CDB lookup: still candidates"
+evidence_paths:
+  - work/2026-11-romon/proof/d-pilot/step-d-stream-frames.jsonl
+  - fixtures/romon/7.25.3-discovery.jsonl
+  - fixtures/romon/7.25.3-streams.jsonl
+  - fixtures/winbox-ipc/7.25.3-romon-connect.jsonl
+vm_state: "no machine was created or used"
