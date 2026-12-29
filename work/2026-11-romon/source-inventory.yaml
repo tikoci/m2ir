@@ -1,11 +1,12 @@
 # cspell:ignore unsquashfs grawity genl hmac cliref syscap romondisco wayback oembed dfref tik-topology ubox ucrypto romondata unk num dport ROSSSH okazdal Uldis Cernevskis untranscribed Pawel Cieplinski DDG Mojeek LSB dynlinked libubox libuc ECF romonport PORTOPEN PORTCLOSE danikf afrizal mepty libumsg RMACADDR BUNDLEID BUNDLETAG CONN DREASON tikoci Rustbox Wbox
 # HAND seed from R0 harvest (2026-11-02) — do not overwrite with the generator.
-# Package A appends a GENERATED provenance/counts section from rosetta-extract;
-# the S-entries below stay as the R0 source record.
+# No tool writes this file. Package A writes generated provenance/counts to
+# rosetta-inventory.yaml (see the plan, package A).
+# The S-entries below stay as the R0 source record.
 # R0.1 (2026-12-29) corrected S10, N1, N2, N6 and the static verdict wording,
 # and added S11-S16 and static_recon_r01. Corrections are noted in place.
 seed_provenance:
-  harvested_at: 2026-11-02
+  harvested_at: "2026-11-02"
   git_head: 53649dc
   method: "subagent harvest: direct endpoints only (manual, GitHub API, Discourse search.json, MUM pages, Wayback, YouTube oEmbed); generic web search unusable from lab"
 sources:
@@ -15,6 +16,7 @@ sources:
     scope: "RouterOS 7.26, conceptual + operational"
     facts:
       - "EtherType 0x88bf, dst multicast 01:80:c2:00:88:bf; overlay independent of L2/L3 config"
+      - "R0.1 note: the manual's sniffer example in Technical details shows unicast destination MACs, so the multicast address is not every frame's destination"
       - "No encryption; security from SSH/secure-WinBox on top"
       - "/tool/romon/set enabled=yes; auto-ID surfaces as current-id"
       - "/tool/romon/port: physical ports only, wildcard all (cost 100), forbid WAN"
@@ -55,6 +57,12 @@ sources:
       - "Discovery TLV tags {1=Route, 3=Identity, 5=Board}; tag 4 binary version bytes (04 07 0d = 7.13); route rows = u32 + u16 + u16 cost + MAC"
       - "Data sub-header TCP-like; dport 3 -> SSH dissector, dport 4 -> winbox (commented out); full SSH handshake sample with SSH-2.0-ROSSSH banner"
       - "relay/main.c is a pcap bridge (filter ether proto 0x88bf), not a speaker"
+    variants_r01:
+      - "romon.lua route section by type: types 1 and 2 have u8 num_links, u8 link_ptr, 2 + 4 unknown bytes, then links; type 3 has 4 unknown bytes; types 4 and 5 have no route section"
+      - "rom.txt basic header: u16 pkt_type, u16 frame_len (including the Ethernet header), 6-byte src_id, 6-byte dst_id; no 24-byte field"
+      - "rom.txt route: 6 zero bytes before the hops for types 1 and 2, 4 for type 3; hop = u32 link id? + 6-byte id"
+      - "rom.txt names type 2 a unicast DiscoverResp and data ports 1 = ping, 3 = SSH, 4 = WinBox"
+      - "R1 keeps each variant as its own candidate"
   - id: S5
     name: "okazdal/tik_topology"
     url: https://github.com/okazdal/tik_topology
@@ -101,9 +109,9 @@ sources:
       - ../centrs/src/data/winbox-cdb.ts
       - ../centrs/src/protocols/index.ts
     facts:
-      - "CDB layer models romonAgent (field tag 11), romonNeighbor=7, romonTarget=8"
+      - "CDB layer models romonAgent (field tag 11)"
       - "romon planned as execute transport, implemented: false; no wire codec exists"
-    correction_r01: "7 and 8 are row ids (STD_ID 0xfe0001), not record types: m2ir #22 and #23, profiles/winbox-cdb/profile.yaml revision-history. A RoMON entry is one with a non-empty ROMON_AGENT (key 0x0b)."
+    history_r01: "R0 recorded romonNeighbor=7 and romonTarget=8 as record types. They are row ids (STD_ID 0xfe0001): m2ir #22 and #23, profiles/winbox-cdb/profile.yaml revision-history; centrs #736 (merged 2026-12-27) dropped them. A RoMON entry is one with a non-empty ROMON_AGENT (key 0x0b)."
   - id: S11
     name: "tik4net RoMON findings and relay client"
     url: https://github.com/danikf/tik4net
@@ -115,7 +123,9 @@ sources:
       - "WinBox relay: command 2001 to SYS_TO [2] with the target's RoMON id (raw key 4), target user and password (strings 7, 8) and bool 6; the reply's STD_ID is a link id; messages for the target use SYS_TO [2, link, ...]"
       - "the agent opens an overlay stream to the target's RoMON port 4 and runs an ordinary WinBox session over it; it sees the target's messages decrypted; the target lists the session with by-romon=<agent id>"
       - "connect failures: unreachable id answers 0xFE0006 timeout after ~5 s; missing key 4 answers bad destination or port"
-      - "links survive idle without keepalive; nothing the client sends ends one; a dead link holds one of the agent's 100 WinBox/Dude session slots until a reap"
+      - "a link stayed up through 150 s idle with no keepalive (longer idle not reported)"
+      - "close paths tried, none of which ended a link before the agent's reap: a logout routed through the link, one to [0xFF0003,<link>] or the msg-proxy, msg-proxy commands 2000-2010 with the link id, a request in flight at the close, WinBox's user+r login, and generic remove/unsubscribe aimed at the link"
+      - "the agent held at most 100 WinBox/Dude sessions (7.24.x agents); a dead link holds one slot until a reap (WinBox's after ~30 s, tik4net's after 2-3 min); the 7.25.3 limit is a W4 hypothesis"
       - "agent pushes logouts (0xFE0014) for other sessions of the same user; links that never answer happen under load"
       - "[127,1] port list, [127,2] settings and ping, [127,4] discover; [127,3] is in no .jg window"
       - "/tool romon ssh typed on the agent's console relays to the target; per-transport notes in section 4"
@@ -126,7 +136,7 @@ sources:
     name: "Upstream Wireshark packet-romon.c"
     url: https://github.com/wireshark/wireshark/blob/f417ee50ea9d59737ef7eee36ce22d0c99ea40e9/epan/dissectors/packet-romon.c
     commit: f417ee50ea9d59737ef7eee36ce22d0c99ea40e9
-    date: 2025-12-08
+    date: "2025-12-08"
     license: GPL-2.0-or-later
     facts:
       - "\"RoMON: Initial dissection\": registers the protocol on EtherType 0x88bf and decodes no fields (69 lines)"
@@ -136,10 +146,11 @@ sources:
     url: https://github.com/afrizal1211/Rustbox
     commit: 95262f8c3047d744b833862d7600ff013cb7b295
     license: MIT
-    scope: "created 2026-12-15; LOW TRUST: no captures, no tests against a router"
+    scope: "created 2026-12-15; LOW TRUST for the raw codecs"
     facts:
       - "two RoMON codecs that disagree: [version=5][command][u16 length], and a mesh header (version 1, ttl, src, dst, hops, inner protocol 1 = MAC-Telnet, 2 = WinBox M2)"
-      - "neither matches S4, S11 or any capture; recorded so it is not mistaken for a second source"
+      - "neither matches S4's variants or S11's header note"
+      - "its ignored CHR tests (crates/rustbox-protocol/tests/chr_live.rs) run /tool/romon/discover over the API; nothing at the pinned commit tests the raw codecs against a router or a capture"
   - id: S14
     name: "WinBox 4.5 for macOS (client binary, static)"
     version: "4.5 (CFBundleVersion 4.5.102000)"
@@ -201,7 +212,7 @@ static_recon_r0:
   tunnel_hooks: ["sshIncomingStream", "winboxIncomingStream", "PORTOPEN", "PORTCLOSE", "PORT_REJECTED"]
   scratch_note: "Full strings/imports/anchors tables were subagent /tmp scratch (ephemeral); first static worker re-extracts and re-derives. Entry-point addresses from the recon report are leads, not cited evidence."
 static_recon_r01:
-  date: 2026-12-29
+  date: "2026-12-29"
   method: "S15 packages; objdump and string/symbol reading of the binaries below; full listings stay in session scratch"
   binaries:
     - { version: 7.25.3, file: nova/bin/mproxy, size: 72112, sha256: bbcf8d539e953634cbe48b01521de210d6e7a12f8cb3f6f4a5fcdc62c6e392ab }

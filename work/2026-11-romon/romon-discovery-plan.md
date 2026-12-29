@@ -136,8 +136,10 @@ capture, the capture wins and the disagreement is recorded in
 
 Full citations in `source-inventory.yaml` (S1–S10, N1–N6). Essentials:
 
-- Frames are raw Ethernet: EtherType `0x88bf`, destination multicast
-  `01:80:c2:00:88:bf`, independent of L2/L3 configuration. No
+- Frames are raw Ethernet with EtherType `0x88bf`, independent of
+  L2/L3 configuration. `01:80:c2:00:88:bf` is the RoMON multicast
+  address; the manual's own capture example shows unicast destinations
+  too, so destination addressing is per message type (R1). No
   encryption; secrets give MD5 message auth, integrity, and replay
   protection. Per-router RoMON ID (MAC-derived or configured).
 - Menus: `/tool/romon` (enabled, id, secrets; read-only current-id),
@@ -152,12 +154,21 @@ Full citations in `source-inventory.yaml` (S1–S10, N1–N6). Essentials:
   tag 2 unmapped. Data sub-header is TCP-like with dport 3 → SSH and
   dport 4 → WinBox. Open: the 24-byte auth field layout (MD5 is 16 B),
   flag/type byte values, missing tag 2.
+- grawity's two files disagree with each other. The Lua dissector reads
+  the layout above and adds a route section by type: types 1 and 2 have
+  2 + 4 bytes before the links, type 3 has 4, types 4 and 5 have none.
+  `rom.txt` reads a u16 `pkt_type`, a u16 frame length that includes the
+  Ethernet header, then the two IDs, with **no** 24-byte field; it puts 6
+  zero bytes before the links for types 1 and 2 and 4 for type 3, calls
+  type 2 a unicast reply, and lists data ports 1 = ping, 3 = SSH,
+  4 = WinBox. R1's ledger keeps each variant as its own candidate.
 - R0 found no upstream Wireshark dissector and no open-source RoMON
   speaker. R0.1 corrects the first (below); the second still holds for
   the overlay.
-- Rosetta (read-only, `ros-help-0.12.0.db`, schema 12): 15 `cliref`
-  entries (5 romon paths × 3 manual versions), 108 romon fields,
-  127 romon command paths, 7 category=romon changelog notes.
+- Rosetta (read-only, `ros-help-0.12.0.db`, schema 12; that release is
+  no longer installed): 15 `cliref` entries (5 romon paths × 3 manual
+  versions), 108 romon fields, 127 romon command paths, 7
+  category=romon changelog notes (still 7 in 0.12.2).
 
 ### What static recon established (R0)
 
@@ -185,10 +196,12 @@ replay promotes it.
   WinBox relay: command 2001 to `[2]` with the target's RoMON ID, user
   and password returns a link id, and messages for the target use
   `SYS_TO=[2, link, …]`. Its notes cover connect failures, links that
-  never answer, idle survival, the absence of any way to end a link,
-  dead links holding the agent's 100 WinBox sessions, the
-  `/tool/romon/ssh` relay typed on the agent's console, and the
-  terminal's byte-acknowledgement window. Its header note disagrees
+  never answer, a link that stayed up through 150 s idle, the close
+  paths it tried (none ended a link before the agent's reap), the 100
+  WinBox/Dude session limit it measured on 7.24.x agents with dead links
+  holding slots, the `/tool/romon/ssh` relay typed on the agent's
+  console, and the terminal's byte-acknowledgement window. Each is a
+  candidate scoped to the versions and durations it tested. Its header note disagrees
   with grawity on type numbering (tik4net: 1 = hello to the multicast
   address; grawity: 5 = Hello, 1 = Discover). R1 settles it.
 - **`mproxy`, static** (6.49.23 and 7.25.3): command 2001 is named
@@ -211,9 +224,11 @@ replay promotes it.
   names the EtherType and decodes no fields.
 - **Authenticated GitHub code search** (R0's N6) found no other
   implementation of the overlay or the relay. `afrizal1211/Rustbox`
-  claims raw RoMON, but its two codecs disagree with each other and
-  with every captured header; it is recorded as low-trust so nobody
-  mistakes it for a second source.
+  has two raw RoMON codecs that disagree with each other and with the
+  grawity and tik4net header notes; its router tests run
+  `/tool/romon/discover` over the API, and nothing at the pinned commit
+  tests the raw codecs against a router or a capture. It is recorded as
+  low-trust so nobody mistakes it for a second source.
 
 ### Existing work to reuse
 
@@ -232,8 +247,9 @@ replay promotes it.
   `main` since #22 and #23): two unencrypted RoMON samples and one
   encrypted one. A RoMON entry is one with a non-empty `ROMON_AGENT`
   (key 11), not a record type. centrs `src/data/winbox-cdb.ts` keeps
-  `romonAgent`; its `romonNeighbor` 7 and `romonTarget` 8 are row ids,
-  as #23 showed.
+  `romonAgent`; centrs #736 (merged 2026-12-27) dropped its
+  `romonNeighbor` 7 and `romonTarget` 8 record types after #22 and #23
+  showed those numbers are row ids.
 - `src/tooling/` schema adapters and `src/schema/m2ir.schema.json`
   conventions for the promotion package (D). Passing YAML lint does not
   establish wire-mapping correctness.
@@ -243,10 +259,14 @@ replay promotes it.
 
 ## Lab shape
 
-- Two quickchr CHRs on 7.25.3, created by this track with names that
-  start with `romon-` and are stated in each leg sheet: an agent and a
-  target. Only machines with that prefix belong to this track; other
-  quickchr machines on the host are someone else's and are never
+- Two quickchr CHRs on 7.25.3, created by this track: an agent and a
+  target, with names that start with `romon-` and are stated in each
+  leg sheet. Ownership is recorded, not inferred from the name: when
+  this track creates a machine, `handoff.yaml` `lab.machines[]` records
+  its name and quickchr's `createdAt`. If a machine with the chosen
+  name already exists before creation, stop; never adopt it. Before any
+  write, the machine's name and `createdAt` must match a record. Every
+  other quickchr machine on the host is someone else's and is never
   touched. Each keeps its quickchr management NIC for
   control (centrs) and observation (`/user/active`). User-mode NICs
   share no L2, so RoMON reaches the target only over the link.
@@ -262,7 +282,15 @@ replay promotes it.
   argv, chat or committed bytes.
 - A third CHR only for forwarding (R4) and the multi-hop relay.
 - Every relay transcript is redacted before it is written: keys 7 and 8
-  of command 2001, and any other credential-bearing field.
+  of command 2001, and any other credential-bearing field. Committed M2
+  records hold the decoded, redacted message only: no `frameHex`, no
+  original plaintext bytes, and no hash of them.
+- Before anything a leg wrote is staged, a check scans every file it
+  wrote (`.jsonl`, `.json`, `.yaml`, console tees, timing ledgers) for
+  each lab credential and RoMON secret, as text, hex and base64. A hit
+  stops the leg. Raw pcaps and raw transcripts live in a `capture-dir`
+  outside the repo; `.gitignore` also ignores `work/**/*.pcap` and
+  `work/**/*.pcapng`.
 
 ## Work packages and dependency gates
 
@@ -277,8 +305,9 @@ Inputs: local Rosetta database, harvested public sources, tik4net's
 notes, the grawity strawman map, static recon tables, and (later)
 captured frames and transcripts.
 
-1. Open `~/.rosetta/ros-help-0.12.0.db` (or the current release)
-   read-only using `bun:sqlite`. Record database hash, schema metadata,
+1. Open the current Rosetta database (`~/.rosetta/ros-help-<release>.db`;
+   R0 used 0.12.0, no longer installed) read-only using `bun:sqlite`.
+   Record the release actually queried, database hash, schema metadata,
    source URLs, source version, and query text. Database
    filename/version is not the RouterOS version. Re-verify the R0
    counts (15 entries, 108 fields, 7 changelog notes) with the
@@ -296,9 +325,13 @@ captured frames and transcripts.
    join by spelling, ordinal position, similar values, or CLI type and
    declare the resulting numeric mapping proven.
 
-Output: generated `source-inventory.yaml` provenance/counts section
-(the hand seed in this directory stays as the R0/R0.1 record) and
-`candidates.yaml`, with reproducible extraction commands and counts.
+Output: a generated `rosetta-inventory.yaml` (provenance and counts)
+and `candidates.yaml`, with reproducible extraction commands and
+counts. `source-inventory.yaml` is the hand seed (R0/R0.1 record) and
+no tool writes it. `work/2026-11-winbox-attributes/rosetta-extract.ts`
+is a reference only: it regenerates `source-inventory.yaml` and
+`candidates.yaml` in its output directory with WinBox-specific queries,
+so A adapts a copy rather than pointing it here.
 Keep a separate status for each claim: candidate, observed,
 discriminated, corroborated, promoted, contradicted, or blocked. This
 workflow status does not replace schema `confidence:`.
@@ -315,9 +348,9 @@ a source and scope; unmapped CLI metadata is distinguishable from
 unmapped wire fields; there is no fabricated global coverage
 denominator.
 
-Pilot Rosetta queries (read-only; adapt paths after re-verifying the
-schema — table/column names below are the winbox-track precedent, not
-yet executed against romon paths):
+Pilot Rosetta queries (read-only). The changelog query ran on 0.12.2
+and returned 7 rows; the `cliref` query is the winbox-track precedent,
+not yet executed against romon paths, so re-verify its schema first:
 
 ```sql
 SELECT p.manual_version, e.source_path, e.source_type, count(*) AS fields
@@ -327,7 +360,7 @@ JOIN cliref_pages p ON p.id = e.page_id
 WHERE e.source_path LIKE 'tool/romon%'
 GROUP BY p.manual_version, e.source_path, e.source_type;
 
-SELECT version, title, body FROM changelogs WHERE category = 'romon';
+SELECT version, description FROM changelogs WHERE category = 'romon';
 ```
 
 ### B. Build the harness
@@ -355,16 +388,16 @@ fan-out. The harness needs:
   usable directly and through the relay.
 - The decrypting proxy fixes (above), with a test that a captured 2001
   request never reaches the log with its password.
-- The two-VM lab (see *Lab shape*) plus a documented three-VM chain for
-  forwarding work. Each worker gets disjoint named VMs/ports; never
+- Scripts that build the two-VM lab (see *Lab shape*) and a documented
+  three-VM chain for forwarding work; they first run in L0. Each worker gets disjoint named VMs/ports; never
   share a mutable pair of routers between workers. Use centrs for
   validated CLI/REST control operations; experiment traffic stays in
   this native harness.
 - An experiment runner: baseline, controlled mutation, observation,
   reversal, cleanup verification, and resumable results. Stop a slice
   if cleanup fails or capture output becomes incomplete.
-- Explicit target/version checks and mutation opt-in limited to
-  disposable lab instances. Pin quickchr and its invocation contract;
+- Explicit target/version checks and mutation opt-in limited to this
+  track's recorded CHRs (*Lab shape*). Pin quickchr and its invocation contract;
   read quickchr/centrs skills at execution time.
 
 Credential and artifact boundary: RoMON secrets and lab passwords are
@@ -379,26 +412,21 @@ evidence is small decoded JSON (tracked under
 binary/extraction trees stay outside the repo as instructed by the CHR
 research README.
 
-Output: capture/codec modules, the relay and terminal clients, offline
-tests, and a small live smoke report (two VMs discover each other; a
-link opens and reads `[13,4]` through it; frames decode against the
-strawman map with disagreements listed). Local external dependencies
-must be documented; do not require Ghidra or running CHR for ordinary
-CI.
+Output (offline; this is what A/B-startup lands): capture/codec
+modules, the relay and terminal clients, the lab scripts, the
+redaction check, the proxy fixes, and offline tests. Local external
+dependencies must be documented; do not require Ghidra or running CHR
+for ordinary CI. The live checks belong to the pilot (C).
 
-Acceptance before bulk captures:
+Acceptance (offline, before the pilot):
 
 - Known independent fixtures validate the ether header, length
   handling, route elements, TLV framing, and stream sub-header,
   including negative length/bounds cases. Expected bytes are not
   generated solely by the codec under test.
-- The relay client's routing and redaction pass offline tests built
-  from hand-written M2 vectors.
-- Capture-point coverage is demonstrated: the same exchange recorded
-  at both NICs shows both directions; a sniffer-blindness control
-  (on-router capture missing rx) is on record once, then relied upon.
-- A disposable 7.25.3 CHR pair smoke test discovers, opens a link and
-  decodes; cleanup and manifest capture succeed.
+- The relay client's routing and redaction, and the redaction check,
+  pass offline tests built from hand-written M2 vectors, including a
+  vector whose password appears in hex and base64.
 
 ### C. Pilot: lab, first link, header and discovery
 
@@ -415,7 +443,9 @@ Pilot order:
 2. **W1, open a link:** the native client logs in to the agent, reads
    `[127,2]`, sends 2001 and reads `[13,4]` through the link. Then a
    drop-one replay: keys 4, 6, 7 and 8 each removed or retyped in
-   turn, and the agent login with and without `+r`. Both NICs captured
+   turn, and the agent login with and without `+r`. Then replay the
+   proposed reduced request itself, plus pairwise drops where two
+   fields could stand in for each other. Both NICs captured
    throughout.
 3. **R1, header census:** from W1's captures plus a quiet period of
    hello/discover traffic, ground every header byte against both
@@ -458,15 +488,24 @@ behavior, permissions, side effects, and completion semantics. Never
 assume all types share header semantics or that one CLI command is one
 frame exchange.
 
-Acceptance: W1 opens a link with a minimal field set proven by the
-drop-one replay; R1 reproduces or corrects both strawman headers with
-evidence; R2 closes tag 2 or records a precise blocker; every
-unresolved association remains explicitly unknown.
+Acceptance:
 
-### D. Schema promotion and consumer check
+- L0: the pair discovers each other; the same exchange recorded at both
+  NICs shows both directions; a sniffer-blindness control (on-router
+  capture missing rx) is on record once, then relied upon; cleanup and
+  the capture manifest succeed.
+- W1: a link opens with a reduced field set that was itself replayed
+  successfully; any minimality claim names the combinations tested.
+- R1 reproduces or corrects each strawman variant with evidence; R2
+  closes tag 2 or records a precise blocker.
+- Every unresolved association remains explicitly unknown.
 
-After C, agree a minimal representation using real frames and
-transcripts before scaling:
+### D. Pilot promotion and consumer check
+
+D promotes what the pilot proved (L0, W1, R1, R2) and fixes the
+representation before scaling. Each E batch then promotes its own
+results at its batch boundary under the same rules. The targets, across
+D and E:
 
 - **Relay:** command 2001, its fields and errors in
   `profiles/winbox-ipc/mproxy.yaml`; the `[127,*]` handlers in
@@ -522,8 +561,8 @@ them.
 
 ### E. Expand in bounded parallel batches
 
-Begin only after A–D establish the common formats and a successful
-pilot. Order the batches by what centrs's route depends on: the relay
+Begin only after A–D establish the common formats and the pilot is
+promoted. Order the batches by what centrs's route depends on: the relay
 (W2–W4), the terminal (T1, then W5), WinBox 4 and the CDB (W6), the SSH
 reference (S1), then the rest of the overlay (R3–R7). Kernel-module
 internals get explicit blockers unless a capture demands them.
@@ -553,9 +592,10 @@ unresolved result becomes a specific next experiment or blocker; do not
 repeat broad negative sweeps. The bound is a review checkpoint, not
 permission to call a partial family complete.
 
-W4 fills the agent's 100 WinBox sessions on purpose. Run it only on
-this track's own `romon-` CHRs, never on a router anyone else uses,
-and state its session budget in the leg sheet.
+W4 fills the agent's WinBox session slots on purpose (100 on
+tik4net's 7.24.x agents; the 7.25.3 limit is W4's hypothesis to check).
+Run it only on this track's own recorded CHRs, never on a router anyone
+else uses, and state its session budget in the leg sheet.
 
 Every worker brief must specify inputs/commit, source versions, exact
 owned paths and VMs, hypotheses and controls, deliverables, acceptance
@@ -606,12 +646,14 @@ slices hold leg sheets + report + fragment, no live artifacts.
   read-back/expect/evidence/writes/fail_action), `stop_conditions[]`,
   `outcomes[]` (exact observable → which models die/survive),
   `spend_log[]`.
-- Step `.jsonl` record shape: one JSON object per line —
-  `{seq, direction, capture_point, ts: "redacted", frameHex,
-  decode: {ok, entries: [...]}, note}`. M2 transcript records use the
-  same shape with the decoded message in `decode` and credentials
-  redacted. Router errors and malformed frames are recorded as data,
-  never thrown.
+- Step `.jsonl` record shapes: one JSON object per line. Overlay
+  frames: `{seq, direction, capture_point, ts: "redacted", frameHex,
+  decode: {ok, entries: [...]}, note}`, from secrets-disabled captures
+  or with auth fields redacted. M2 transcript records:
+  `{seq, direction, path, ts: "redacted", decode: {ok, entries: [...]},
+  redacted: [keys], note}`, with no `frameHex` and no hash of the
+  original bytes. Both pass the redaction check before staging. Router
+  errors and malformed frames are recorded as data, never thrown.
 
 #### Budgets and gates (fixed)
 
@@ -697,12 +739,15 @@ checks them and records the result in `handoff.yaml`:
 1. #24's done-when list is met on 7.25.3, with W1–W4 repeated against
    a 6.49.23 target and on 7.26.
 2. #25 is closed, and W5 has run the terminal through the relay.
-3. #26's matrix is recorded, including the cells that do not work.
+3. #26 is closed with its whole done-when list met: the matrix
+   (including the cells that do not work), redacted transcripts,
+   promoted wire facts, and the SSH-versus-WinBox comparison, which S1
+   writes.
 4. R1–R7 each have promoted entries or a reviewed, precise blocker. R3
    records coverage, key provisioning and replay as three claims. R4
    shows a relayed link to a target two hops away, or a blocker. R6
-   accounts for the relay's timing: the connect wait, idle survival,
-   and what a lost link looks like on the wire.
+   accounts for the relay's timing: the connect wait, how long an idle
+   link lasts, and what a lost link looks like on the wire.
 5. The schema states what the agent sees (it decrypts the target's
    WinBox session and receives the target's password) and what each
    relay costs in sessions on the agent and the target.
@@ -721,7 +766,10 @@ R0 and R0.1 land with PR #17. Each later slice or small group of slices
 starts a fresh branch from `main` (`research/romon-<slice>`), opens a
 draft PR on its first push, and merges at its checkpoint; the next
 starts from `main` again. `handoff.yaml` records `branch:` and `pr:`.
-This follows the proposals in #15.
+This follows the proposals in #15. PRs here squash-merge with the PR
+title as the commit subject, so a PR that carries a handoff has a title
+that starts with its `checkpoint:` label; the checkpoint check then
+holds on `main` too.
 
 ## Ready-to-start assignment
 
@@ -732,8 +780,9 @@ codec skeleton, the native relay client with redaction, and the proxy
 fixes. A static pass, if needed, is limited to `romon`'s port and
 stream handling (R6 leads) and the `[127,*]` handler map. The first
 integration checkpoint is the ledger plus offline tests. Then write
-the L0 leg sheet and run the pilot (C) on this track's own CHRs,
-promote through D, and order the E batches as above.
+the L0 leg sheet and run the pilot (C) on this track's own CHRs, have
+the blind reviewer check the pilot evidence, promote through D, and
+order the E batches as above.
 
 ## Phase R status and orchestrator handoff (R0.1, 2026-12-29)
 
@@ -745,11 +794,13 @@ been touched by this track.
 Carried blockers and known opens at this revision:
 
 - R0's strings/imports tables and R0.1's disassembly listings live in
-  session scratch, not in the repo. Their hashes and addresses are in
-  `source-inventory.yaml`; the first static worker re-derives anything
-  it cites.
-- grawity and tik4net disagree on the header's type numbering. Other
-  grawity opens: the 24-byte hash field, TLV tag 2, the data
+  session scratch, not in the repo. `source-inventory.yaml` has the
+  binary hashes from both rounds and R0.1's `mproxy` addresses; R0's
+  six entry-point addresses were never recorded and must be
+  re-derived. The first static worker re-derives anything it cites.
+- grawity's Lua dissector, its `rom.txt` and tik4net disagree on the
+  header (type width and numbering, the 24-byte field). Other grawity
+  opens: the 24-byte hash field, TLV tag 2, the data
   sub-header's flag values. All go to R1, R2 and R6.
 - Key 6 of command 2001 is unexplained.
 - The decrypting proxy would log the target's password; fix it before
@@ -784,9 +835,11 @@ handoff that is not pushed is an incomplete handoff. If push fails
 force-push, or rewrite history to get it out.
 
 A successor coordinator verifies the checkpoint without needing the
-handoff to name its own commit: `git log -1 --format=%s --
-work/2026-11-romon/handoff.yaml` must start with the handoff's
-`checkpoint:` value. It then reads that file and this plan — not prior
+handoff to name its own commit. First it fetches and picks the ref: if
+the handoff's `pr:` is merged, `main` at `origin/main`; otherwise the
+handoff's `branch:` at its origin tip (`git status` not behind). Then
+`git log -1 --format=%s -- work/2026-11-romon/handoff.yaml` must start
+with the handoff's `checkpoint:` value. It then reads that file and this plan — not prior
 chat. If "what was spent against which budget, and are the VMs
 restored" cannot be answered from `handoff.yaml` plus the per-leg
 control files alone, the handoff is incomplete.
@@ -795,7 +848,9 @@ control files alone, the handoff is incomplete.
 
 ```text
 You are the coordinator for m2ir RoMON discovery. First verify the
-checkpoint: git status is clean, and
+checkpoint: git fetch; work on origin/main if the handoff's pr is
+merged, else on the tip of its branch; git status is clean and not
+behind; and
 `git log -1 --format=%s -- work/2026-11-romon/handoff.yaml` starts with
 the handoff's `checkpoint:` value. Read AGENTS.md, README.md, DESIGN.md,
 llms.txt, .github/instructions/ for every path you touch,
@@ -811,10 +866,12 @@ fragment file. You alone integrate canonical edits, sequentially, one
 slice at a time.
 
 Hard gates:
-- Writes to CHRs this track created (quickchr machines named romon-*)
-  need no approval. A write to any other router - real hardware, or
-  another project's quickchr machine - needs the user's explicit
-  per-leg "yes" in this session. Every write leg, approved or not,
+- Writes to CHRs this track created need no approval: romon-* quickchr
+  machines whose name and createdAt are recorded in handoff.yaml
+  lab.machines. A write to any other router - real hardware, or another
+  project's quickchr machine - needs the user's explicit per-leg "yes"
+  in this session. If a romon-* name already exists before you create
+  it, stop; never adopt it. Every write leg, approved or not,
   needs a stated budget (counted writes + reboots, and sessions where
   it opens relays), named VMs/ports, baseline snapshot, restore step,
   and stop conditions BEFORE it runs. Validate any RouterOS command with centrs
@@ -826,7 +883,9 @@ Hard gates:
   per worker, stated in the brief.
 - RoMON secrets and lab passwords are auth material: never in commands,
   chat, or committed bytes. Relay connect requests carry the target's
-  password: redact keys 7 and 8 before anything is written.
+  password: redact keys 7 and 8 before anything is written; committed
+  M2 records carry no frame bytes; run the redaction check before
+  staging anything a leg wrote.
 - No RoMON work goes to centrs until the plan's consumer gate passes.
 
 Sequence:
@@ -834,24 +893,25 @@ Sequence:
    record the counts, re-check one R0.1 binary hash from
    source-inventory.yaml, and freeze the A/B contracts and the pilot
    candidate list with budgets. Report before dispatching.
-2. Parallel workers: (a) A: candidates.yaml from source-inventory.yaml
-   (tik4net section 4-6 claims, R0.1 static leads, the grawity map);
-   (b) B-capture: quickchr pcap reader + overlay codec skeleton,
-   offline tests only; (c) B-relay: native relay client on ws3c with
-   redaction, plus the decrypting proxy fixes, offline tests only. Each
-   worker returns {complete, evidence[], unresolved[]} and writes its
-   full report to its proof/ directory - chat text is not the record.
-3. Reviewer worker (fresh context): independently reconstruct one new
-   mapping per slice from raw evidence, without reading the proposer's
+2. A/B-startup, parallel workers, offline only: (a) A: the generated
+   rosetta-inventory.yaml and candidates.yaml (tik4net section 4-6
+   claims, R0.1 static leads, every grawity variant); (b) B-capture:
+   quickchr pcap reader, overlay codec skeleton, lab scripts;
+   (c) B-relay: native relay client and terminal client on ws3c, the
+   redaction check, and the decrypting proxy fixes. Each worker returns
+   {complete, evidence[], unresolved[]} and writes its full report to
+   its proof/ directory - chat text is not the record.
+3. You: reconcile, write the L0 leg sheet, create and record the
+   romon-* CHRs, and run the pilot (L0, W1, R1, R2). STOP for the
+   user's per-leg yes only before a write to a router this track did
+   not create; never take one from a general go-ahead.
+4. Reviewer worker (fresh context), once the pilot evidence exists and
+   before promotion: independently reconstruct one new mapping per
+   pilot slice from raw evidence, without reading the proposer's
    labels. Report agreement or the exact discrepancy.
-4. You: reconcile, write the L0 leg sheet, and run the pilot on
-   romon-* CHRs. STOP for the user's per-leg yes only before a write to
-   a router this track did not create; never take one from a general
-   go-ahead.
-5. After the pilot legs: integrate fragments into the target
-   profiles, add replay fixtures + tests, update counts and
-   GLOSSARY.txt, run bun run ci and bun run lint:ci (flag any lint
-   error as yours).
+5. D-pilot: integrate fragments into the target profiles, add replay
+   fixtures + tests, update counts and GLOSSARY.txt, run bun run ci and
+   bun run lint:ci (flag any lint error as yours).
 
 Handoff rule: before ending any session, write
 work/2026-11-romon/handoff.yaml per the durable handoff rule in the
@@ -869,7 +929,9 @@ preamble — the plan carries the details.
 
 ```text
 You are the replacement coordinator for m2ir RoMON discovery. The
-outgoing coordinator pushed a handoff: run git pull, read
+outgoing coordinator pushed a handoff: git fetch, then work on
+origin/main if the handoff's pr is merged, else on its branch's tip.
+Read
 work/2026-11-romon/handoff.yaml (checkpoint, branch, PR, queued slices,
 unresolved items, budgets, VM state, next_action) and
 work/2026-11-romon/romon-discovery-plan.md (gates, budgets, reviewer
@@ -879,7 +941,8 @@ the handoff's `checkpoint:` value, then continue exactly at next_action.
 
 Standing rules (full text in the plan): you coordinate and integrate,
 up to 3 bounded workers; workers never edit canonical YAML; writes go
-to romon-* CHRs this track created without approval, and to any other
+to romon-* CHRs recorded in handoff.yaml lab.machines without approval,
+and to any other
 router only with a fresh per-leg "yes" obtained in YOUR session (prior
 approvals do not carry over); secrets and relay credentials never in
 commands, chat, or committed bytes; no RoMON work goes to centrs before
@@ -893,12 +956,17 @@ with this same prompt.
 - `R0` — source harvest + static recon + plan. Done, 0w+0r.
 - `R0.1` — tik4net, static `mproxy` and WinBox 4 leads, issues #24–#26,
   this revision. Done, 0w+0r.
-- `A/B-startup` — candidate ledger, capture reader, overlay codec
-  skeleton, relay and terminal clients, proxy fixes. Static and offline;
-  no gate beyond the standing rules.
+- `S0` — coordinator checks (checkpoint, `bun run ci` counts, one
+  hash), contracts and budgets frozen.
+- `A/B-startup` — generated Rosetta inventory, candidate ledger, capture
+  reader, overlay codec skeleton, lab scripts, relay and terminal
+  clients, redaction check, proxy fixes. Static and offline; no gate
+  beyond the standing rules.
 - Pilot (C): `L0` lab bring-up (write leg, own CHRs); `W1` open a link, with the
   drop-one replay (#24 question 1); `R1` header census; `R2` discovery
-  TLVs.
+  TLVs; then the blind review of the pilot evidence.
+- `D-pilot` — promotion of the pilot's results, with the consumer
+  check. Each later batch promotes its own results at its boundary.
 - Relay (E): `W2` routing and several links (#24 question 2); `W3`
   failures, one case per leg (#24 question 3, write legs); `W4` link
   lifetime and fan-out (#24 question 4, session budget).
@@ -913,5 +981,4 @@ with this same prompt.
   stream engine (port open/close, TCP-like behavior, first from W and S
   captures); `R7` the SSH stream (from S1 captures).
 - Versions: W1–W4, R1 and R2 again with a 6.49.23 target and on 7.26.
-- `D1` — promotion across the target profiles, with the consumer check.
 - `G` — consumer gate review, then the pointer list for centrs.
