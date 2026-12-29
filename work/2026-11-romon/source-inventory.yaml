@@ -54,12 +54,12 @@ sources:
     facts:
       - "Header: u8 type, u8 unk1, u16 length, 24-byte unk2 (HMAC?), 6B src ID, 6B dst ID; source-route u8 num_links + u8 link_ptr + per-link (u32 + MAC)"
       - "Types {1=Discover, 2=DiscoverResp, 3=Data, 4=SeqErr, 5=Hello}"
-      - "Discovery TLV tags {1=Route, 3=Identity, 5=Board}; tag 4 binary version bytes (04 07 0d = 7.13); route rows = u32 + u16 + u16 cost + MAC"
+      - "Discovery TLV tags {1=Route, 3=Identity, 5=Board}; tag 4 is the version (sample 04 04 07 0d 66 00: tag, length 4, then 07 0d 66 00 for 7.13; R0 read the length as a value byte); route rows = u32 + u16 + u16 cost + MAC"
       - "Data sub-header TCP-like; dport 3 -> SSH dissector, dport 4 -> winbox (commented out); full SSH handshake sample with SSH-2.0-ROSSSH banner"
       - "relay/main.c is a pcap bridge (filter ether proto 0x88bf), not a speaker"
     variants_r01:
       - "romon.lua route section by type: types 1 and 2 have u8 num_links, u8 link_ptr, 2 + 4 unknown bytes, then links; type 3 has 4 unknown bytes; types 4 and 5 have no route section"
-      - "rom.txt basic header: u16 pkt_type, u16 frame_len (including the Ethernet header), 6-byte src_id, 6-byte dst_id; no 24-byte field"
+      - "rom.txt basic header: u16 pkt_type, u16 frame_len (including the Ethernet header), 6-byte src_id, 6-byte dst_id. This summary omits the 24-byte field, but every sample frame in the same file has it and the length fields only add up with it (corrected in A/B)"
       - "rom.txt route: 6 zero bytes before the hops for types 1 and 2, 4 for type 3; hop = u32 link id? + 6-byte id"
       - "rom.txt names type 2 a unicast DiscoverResp and data ports 1 = ping, 3 = SSH, 4 = WinBox"
       - "R1 keeps each variant as its own candidate"

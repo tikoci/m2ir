@@ -193,6 +193,9 @@ const records: Array<Record<string, unknown> | null> = [];
 // The proxy forwards non-M2 frames (tag != 0x06) as raw: count, never decode.
 const rawFrames = cap.filter((l) => conns.has(l.conn) && l["raw"] === true);
 if (rawFrames.length) dropped["raw (non-M2) frames"] = rawFrames.length;
+// The proxy withholds the bytes of a message that held a credential.
+const withheld = cap.filter((l) => conns.has(l.conn) && l["withheld"] === true);
+if (withheld.length) dropped["messages with credentials"] = withheld.length;
 const msgs = cap.filter(
 	(l) =>
 		conns.has(l.conn) &&

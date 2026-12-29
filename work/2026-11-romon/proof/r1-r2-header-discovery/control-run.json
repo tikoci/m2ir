@@ -1,0 +1,299 @@
+{
+	"quiet": {
+		"ms": 60000,
+		"frames": {
+			"type 1, stream type undefined": 18,
+			"type 2, stream type undefined": 18,
+			"type 3, stream type 3": 120
+		}
+	},
+	"writes": [
+		{
+			"change": "target-identity",
+			"value": "Bravo-7",
+			"accepted": true
+		},
+		{
+			"change": "target-identity",
+			"value": "romon-target",
+			"accepted": true
+		},
+		{
+			"change": "target-romon-id",
+			"value": "02:0B:0B:0B:0B:0B",
+			"accepted": true
+		},
+		{
+			"change": "target-romon-id",
+			"value": "00:00:00:00:00:00",
+			"accepted": true
+		},
+		{
+			"change": "target-port-cost",
+			"value": "1234",
+			"accepted": true
+		},
+		{
+			"change": "target-port-cost",
+			"value": "100",
+			"accepted": true
+		},
+		{
+			"change": "agent-port-cost",
+			"value": "777",
+			"accepted": true
+		},
+		{
+			"change": "agent-port-cost",
+			"value": "100",
+			"accepted": true
+		},
+		{
+			"change": "target-mtu",
+			"value": "1400",
+			"accepted": true
+		},
+		{
+			"change": "target-mtu",
+			"value": "1500",
+			"accepted": true
+		}
+	],
+	"restored": false,
+	"after": {
+		"romon-agent": {
+			"romon": {
+				"current-id": "02:46:80:1E:64:E3",
+				"enabled": "true",
+				"id": "00:00:00:00:00:00",
+				"secrets": ""
+			},
+			"port": [
+				{
+					".id": "*1",
+					"cost": "100",
+					"default": "true",
+					"disabled": "false",
+					"dynamic": "false",
+					"forbid": "false",
+					"interface": "all",
+					"secrets": ""
+				}
+			],
+			"identity": {
+				"name": "romon-agent"
+			},
+			"ether2": {
+				".id": "*3",
+				"advertise": "",
+				"arp": "enabled",
+				"arp-accept": "false",
+				"arp-timeout": "auto",
+				"auto-negotiation": "true",
+				"cable-settings": "default",
+				"default-name": "ether2",
+				"disable-running-check": "false",
+				"disabled": "false",
+				"loop-protect": "default",
+				"loop-protect-disable-time": "5m",
+				"loop-protect-send-interval": "5s",
+				"loop-protect-status": "off",
+				"mac-address": "02:46:80:1E:64:E3",
+				"mtu": "1500",
+				"name": "ether2",
+				"orig-mac-address": "02:46:80:1E:64:E3",
+				"running": "true"
+			}
+		},
+		"romon-target": {
+			"romon": {
+				"current-id": "02:3C:E6:DA:55:AC",
+				"enabled": "true",
+				"id": "00:00:00:00:00:00",
+				"secrets": ""
+			},
+			"port": [
+				{
+					".id": "*1",
+					"cost": "100",
+					"default": "true",
+					"disabled": "false",
+					"dynamic": "false",
+					"forbid": "false",
+					"interface": "all",
+					"secrets": ""
+				}
+			],
+			"identity": {
+				"name": "romon-target"
+			},
+			"ether2": {
+				".id": "*3",
+				"advertise": "",
+				"arp": "enabled",
+				"arp-accept": "false",
+				"arp-timeout": "auto",
+				"auto-negotiation": "true",
+				"cable-settings": "default",
+				"default-name": "ether2",
+				"disable-running-check": "false",
+				"disabled": "false",
+				"loop-protect": "default",
+				"loop-protect-disable-time": "5m",
+				"loop-protect-send-interval": "5s",
+				"loop-protect-status": "off",
+				"mac-address": "02:49:E8:47:2C:DD",
+				"mtu": "1500",
+				"name": "ether2",
+				"orig-mac-address": "02:49:E8:47:2C:DD",
+				"running": "true"
+			}
+		}
+	},
+	"cli": {
+		"unchanged-1": {
+			".section": "2",
+			"address": "02:49:E8:47:2C:DD",
+			"board": "CHR",
+			"cost": "200",
+			"hops": "1",
+			"identity": "romon-target",
+			"l2mtu": "1500",
+			"path": "02:49:E8:47:2C:DD",
+			"uptime": "9m2s",
+			"version": "7.25.3"
+		},
+		"unchanged-2": {
+			".section": "2",
+			"address": "02:49:E8:47:2C:DD",
+			"board": "CHR",
+			"cost": "200",
+			"hops": "1",
+			"identity": "romon-target",
+			"l2mtu": "1500",
+			"path": "02:49:E8:47:2C:DD",
+			"uptime": "9m5s",
+			"version": "7.25.3"
+		},
+		"target-identity=B": {
+			".section": "2",
+			"address": "02:49:E8:47:2C:DD",
+			"board": "CHR",
+			"cost": "200",
+			"hops": "1",
+			"identity": "Bravo-7",
+			"l2mtu": "1500",
+			"path": "02:49:E8:47:2C:DD",
+			"uptime": "9m9s",
+			"version": "7.25.3"
+		},
+		"target-identity=A": {
+			".section": "2",
+			"address": "02:49:E8:47:2C:DD",
+			"board": "CHR",
+			"cost": "200",
+			"hops": "1",
+			"identity": "romon-target",
+			"l2mtu": "1500",
+			"path": "02:49:E8:47:2C:DD",
+			"uptime": "9m13s",
+			"version": "7.25.3"
+		},
+		"target-romon-id=B": {
+			".section": "2",
+			"address": "02:0B:0B:0B:0B:0B",
+			"board": "CHR",
+			"cost": "200",
+			"hops": "1",
+			"identity": "romon-target",
+			"l2mtu": "1500",
+			"path": "02:0B:0B:0B:0B:0B",
+			"uptime": "9m17s",
+			"version": "7.25.3"
+		},
+		"target-romon-id=A": {
+			".section": "2",
+			"address": "02:3C:E6:DA:55:AC",
+			"board": "CHR",
+			"cost": "200",
+			"hops": "1",
+			"identity": "romon-target",
+			"l2mtu": "1500",
+			"path": "02:3C:E6:DA:55:AC",
+			"uptime": "9m20s",
+			"version": "7.25.3"
+		},
+		"target-port-cost=B": {
+			".section": "2",
+			"address": "02:3C:E6:DA:55:AC",
+			"board": "CHR",
+			"cost": "1334",
+			"hops": "1",
+			"identity": "romon-target",
+			"l2mtu": "1500",
+			"path": "02:3C:E6:DA:55:AC",
+			"uptime": "9m25s",
+			"version": "7.25.3"
+		},
+		"target-port-cost=A": {
+			".section": "2",
+			"address": "02:3C:E6:DA:55:AC",
+			"board": "CHR",
+			"cost": "200",
+			"hops": "1",
+			"identity": "romon-target",
+			"l2mtu": "1500",
+			"path": "02:3C:E6:DA:55:AC",
+			"uptime": "9m28s",
+			"version": "7.25.3"
+		},
+		"agent-port-cost=B": {
+			".section": "2",
+			"address": "02:3C:E6:DA:55:AC",
+			"board": "CHR",
+			"cost": "877",
+			"hops": "1",
+			"identity": "romon-target",
+			"l2mtu": "1500",
+			"path": "02:3C:E6:DA:55:AC",
+			"uptime": "9m33s",
+			"version": "7.25.3"
+		},
+		"agent-port-cost=A": {
+			".section": "2",
+			"address": "02:3C:E6:DA:55:AC",
+			"board": "CHR",
+			"cost": "200",
+			"hops": "1",
+			"identity": "romon-target",
+			"l2mtu": "1500",
+			"path": "02:3C:E6:DA:55:AC",
+			"uptime": "9m36s",
+			"version": "7.25.3"
+		},
+		"target-mtu=B": {
+			".section": "2",
+			"address": "02:3C:E6:DA:55:AC",
+			"board": "CHR",
+			"cost": "200",
+			"hops": "1",
+			"identity": "romon-target",
+			"l2mtu": "1500",
+			"path": "02:3C:E6:DA:55:AC",
+			"uptime": "9m39s",
+			"version": "7.25.3"
+		},
+		"target-mtu=A": {
+			".section": "2",
+			"address": "02:3C:E6:DA:55:AC",
+			"board": "CHR",
+			"cost": "200",
+			"hops": "1",
+			"identity": "romon-target",
+			"l2mtu": "1500",
+			"path": "02:3C:E6:DA:55:AC",
+			"uptime": "9m44s",
+			"version": "7.25.3"
+		}
+	}
+}

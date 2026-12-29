@@ -1,0 +1,329 @@
+# cspell:ignore Lnn keepalives unrequested unblinded pcaps nics
+# Review of the RoMON pilot (L0, W1, R1, R2) at commit 0a9dc32.
+# "+r", "plain", "disc", "streams" and "Lnn" as in reconstruction.yaml.
+complete: true
+date: 2026-12-29
+worker: blind reviewer
+verdict: >-
+  The core results hold: keys 4, 7 and 8 open a usable link, the header and
+  route block layout, both cost sides, identity and uptime. Seven points are
+  wrong or too broad, four claims rest on material that is not committed, and
+  L0's acceptance is not met yet. Nothing needs to be thrown away.
+
+attestation:
+  order:
+    - "plan: list of headings, then only 'Proof slice anatomy (fixed)' and 'Reviewer protocol (fixed, blind)'"
+    - "harness overlay, redact, check-redaction, pcap, decode-pcap, relay; the leg scripts; all control and explain JSON; the four step files"
+    - "own parsers over the raw records; harness lab, lab-setup, lab-secrets, lab-machines, the redaction test, part of terminal.ts; m2.ts"
+    - "reconstruction.yaml written, one miscount in it fixed (9 fast and 10 slow logins, first written as 10 and 9), then made read-only, sha1 a487cb32"
+    - "unblinded: three reports, three leg sheets, plan packages C and D, harness/README.md, candidates.yaml"
+    - "after that: chunk.ts, parts of ec-srp5.ts, probe.ts and pump.ts, file times, harness tests"
+  slips:
+    - "The task prompt names the legs and says the pilot changed one setting at a time, and the session context showed five commit subjects. Neither gives a finding."
+    - "Comments in overlay.ts, relay.ts and w1.ts state the proposer's hypotheses (field names, 'a reply keeps the request's order', tik4net's field list). They were read before the reconstruction, as allowed. The bytes were parsed again without them."
+    - "Three harness files outside the 'decoder, relay client, redaction' group were read in phase 1: lab*.ts and terminal.ts. They hold no results."
+  errata_to_reconstruction:
+    - "It counts the refresh link among the logged-in links that never closed. The census ran about 1 s after that session ended (file times), so only the ten W1 links support the point."
+    - "It calls the cause of the refresh traffic 'medium' because the WinBox session was opened with the link. The quiet window of R1 answers that: ten streams, no agent session left, same traffic. The cause is better supported than written there."
+  offline: "no router, web or lab state was touched; check-redaction.ts was not run because it reads the lab secrets"
+
+claims:
+  # L0
+  - {id: P-l0-discovery, score: agree, basis: "control-discover.json, four rows each way with hops 1 and cost 200; control-baseline.json port cost 100 on both"}
+  - id: P-l0-sniffer-blind
+    score: note-indirect-control
+    basis: >-
+      control-sniffer.json lists only frames sent by 02:46:80:1E:64:E3. "While
+      discovery is answered" has no record: discover.ts throws away the result
+      of the discovery it runs beside the sniffer, and no capture of those
+      seconds is committed. The last row helps: 138 B is the size of the
+      agent's own unicast reply (its flood reply in disc L10 is 164 B; without
+      the 36 B requester block and with a 10 B hop that is 138), so a request
+      did arrive unseen.
+  - id: P-l0-current-id
+    score: agree-honest-scope
+    basis: >-
+      current-id in control-setup.json equals ether2 mac-address in R1's
+      control-baseline.json on both. "Not ether1's" is not checkable: no
+      committed file holds an ether1 MAC.
+  # W1
+  - {id: P-w1-open, score: agree, basis: "+r L3-L6 and plain L3-L6: reply has 0xfe0001 = 518 and 4614, then key 0x0c = romon-target from [2, link, 24, 1]"}
+  - {id: P-w1-reduced, score: agree, basis: "+r L11-L14, plain L11-L14: keys 8, 7, 4 only, identity answered in about 1.5 ms"}
+  - id: P-w1-required
+    score: agree-honest-scope
+    basis: >-
+      control-results.json drop-4, retype-4-text, value-4-short: 0xfe0006 with
+      the text. drop-8, value-8-wrong, value-7-unknown: 0xfe0009. The key 8 part
+      holds only with a string key 7: drop-7-8 has no key 8 and gets a link id
+      (+r L79, L83).
+  - {id: P-w1-types, score: agree, basis: "retype-8-raw and drop-8: 0xfe0009 after 12 to 15 ms; retype-7-raw: low byte 5 and no answers, like drop-7"}
+  - id: P-w1-no-user
+    score: discrepancy-too-broad
+    basis: >-
+      The 30 s logout holds for the three cases the claim lists, all with key 6
+      true: +r L44, L74, L94. It does not hold for "without a user" in general.
+      drop-6-7 (link 3073, opened at 33.4 s) has no logout up to the end of the
+      session at 79.7 s, and its stream stayed open for 145 s (streams L40,
+      L53). The report does not mention it.
+  - id: P-w1-framing
+    score: agree-honest-scope
+    basis: >-
+      Low byte equals the tag of the first stream payload in the four kept
+      streams (streams L4, L17, L30, L43). "Plaintext M2" for 01 is not visible
+      in two committed bytes. The logout of an 05 link carries low byte 0
+      (+r L45), so the byte is not fixed for the life of a link. key 6 = false
+      without a user was not tested.
+  - id: P-w1-same-protocol
+    score: note-not-in-committed-evidence
+    basis: >-
+      Committed bytes show length and tag only (streams L4: 2c 06). The user,
+      00, public key and parity are cut off. The sizes fit: 44 = 10 + 1 + 32 + 1,
+      49 = 33 + 16 salt, 32.
+  - {id: P-w1-login-option, score: agree, basis: "21 of 21 cases have equal status, error and read result; +r L2 has 0xfe0009, plain L2 has the settings"}
+  - id: P-w1-target-view
+    score: discrepancy-each-link
+    basis: >-
+      Only usable links become a session. Ten links, ten rows (ids 7 to 16);
+      the ten dead links add none (control-active.json, row counts 6 to 14 in
+      control-results.json). 0x0b = 0246801e64e3 is the agent's RoMON id and its
+      ether2 MAC at once, so the capture does not tell which.
+  - {id: W-connect-key-6 disproven as an unused flag, score: agree, basis: "drop-7-8 gives low byte 5, drop-6-7 gives 1, both logins"}
+  # R1, R2
+  - id: P-r1-header
+    score: agree-honest-scope
+    basis: >-
+      Rebuilt on the 50 frameHex values: length right in 50 of 50, bytes 15,
+      18-41 and 55 zero. The 3012 is a count in control-census.json; its type
+      totals add up (468 + 468 + 2076).
+  - id: P-r1-both-ends
+    score: note-tier-2-only
+    basis: >-
+      Only the counts 0 and 1 are committed. census.ts reads two live captures,
+      target last, and its comment says it cuts both at the last shared frame,
+      which the code does not do. So a frame that arrived between the two reads
+      would also give 1. The lost segment and the 25 ms are in no committed
+      file, yet the claim stands under "proven".
+  - id: P-r1-id-order
+    score: agree
+    basis: >-
+      Responder: bytes 48-53 follow the target's id in disc L20, L22, L25, L26
+      while 42-47 stay. That 42 is the requester's RoMON id and not its MAC is
+      not separated, both are equal in every requester seen.
+  - id: P-r1-two-phases
+    score: discrepancy-order-wrong
+    basis: >-
+      The unicast request does not wait for the flood's answer. It leaves before
+      the first reply in 4 of 12 runs (disc L6, L32, L44, and L23, where it leaves
+      before the flood itself). So the agent asks routers it already knows and
+      floods, side by side. Also the ten W1 streams, or refresh traffic, may
+      share these windows, and the script takes the first frame of each kind,
+      so a frame cannot be tied to the CLI command for sure.
+  - id: P-r1-refresh
+    score: discrepancy-counts-and-kind
+    basis: >-
+      control-refresh.json: the first burst has 6 requests from each end (three
+      rounds of two), not 3; the later two have 3, spaced 0.5 s, not "at once".
+      "Flood" is not recorded, the file has times only. The starts of the bursts
+      are about 21.5 s apart. The cause holds: see errata.
+  - {id: P-r2-node-id, score: agree, basis: "byte diff of target-romon-id=B: 49-53 and the node bytes 101-105 (75-79) move, the MAC at side A stays"}
+  - {id: P-r2-cost-sides, score: agree, basis: "112-113 = 04d2 (disc L28), 90-91 = 0309 (disc L35, L36); requester B plus responder A equals the CLI cost in 12 of 12 steps"}
+  - {id: P-r2-identity, score: agree, basis: "disc L12, L14, L16, L18: tag 3 and byte 17"}
+  - id: P-r2-uptime
+    score: agree-honest-scope
+    basis: >-
+      Equal in 9 of 12 steps and 1 s above the CLI in 3 (target-romon-id=A 561
+      and 560, target-port-cost=A 569 and 568, target-mtu=B 580 and 579).
+  - {id: P-r2-tag-2-absent, score: agree-honest-scope, basis: "control-census.json tlv tags; 285 + 753 + 4 x 468 fits 936 messages. 25 replies and 25 requests rebuilt. One version, one board, no secrets"}
+  - {id: O-ids disproven for type 2, score: agree, basis: "disc L2, L10: 42 is the requester, the frame comes from the other router"}
+  # candidates.yaml rows with a result
+  - {id: O-type-numbers, score: agree, basis: "types 1 and 2 in disc, 3 in streams"}
+  - {id: O-flag-authenticated, score: agree-honest-scope, basis: "byte 15 is 0 everywhere; the claim about bit 0 has no capture yet, so status observed fits only the zero"}
+  - {id: O-length, score: agree, basis: "50 of 50 rebuilt, 7 different lengths"}
+  - {id: O-sequence, score: note-status-too-high, basis: "all zero. A zero shows no counter; candidate fits until R3"}
+  - {id: O-hmac, score: note-status-too-high, basis: "all zero. Shows neither HMAC-MD5 nor its coverage; candidate fits until R3"}
+  - {id: O-ids, score: agree, basis: "as P-r1-id-order; type 3 left open, rightly"}
+  - {id: O-route-header, score: agree-honest-scope, basis: "count 0 or 1, 55 always 0. Byte 56 always equals the count here, so it may be the count's shadow. For type 3 bytes 56-57 are something else"}
+  - {id: O-route-hop, score: agree-honest-scope, basis: "hop MAC equals the Ethernet destination in 24 of 24 frames and stays when the id changes. The four bytes are 5 in every frame, so whose interface they name is open. Rewriting and reversal are static reading only"}
+  - {id: O-fragment, score: note-status-too-high, basis: "both words 0; the meaning has no capture"}
+  - {id: O-tlv-framing, score: agree, basis: "50 of 50 consumed with an own parser"}
+  - id: O-tlv-route
+    score: agree-honest-scope
+    basis: >-
+      Discriminated fits node, cost and the MAC. It does not fit the interface
+      id (constant), the u16 (contradicts "L2MTU") and "came in, left" (no
+      router in the middle was seen). Split the row.
+  - {id: O-tlv-2, score: agree, basis: "as P-r2-tag-2-absent"}
+  - {id: O-tlv-text, score: agree-honest-scope, basis: "discriminated for tag 3 only; tag 5 never varied"}
+  - {id: O-tlv-version, score: agree, basis: "07196603 in every reply"}
+  - {id: O-tlv-uptime, score: agree-honest-scope, basis: "'matches in every step' is within 1 s, see P-r2-uptime"}
+  - {id: O-ports, score: agree, basis: "port 4 in all 54 stream frames"}
+  - id: O-stream-header
+    score: discrepancy-ack-sequence
+    basis: >-
+      "A bare ACK has sequence 0" is wrong for the ACK that ends the opening: it
+      carries the sender's first number (streams L3, L16, L29, L42).
+  - {id: O-stream-types, score: agree, basis: "streams, types 0 to 4 in order; census has all five"}
+  - {id: W-connect, score: agree, basis: "as P-w1-reduced"}
+  - {id: W-connect-key-6, score: agree-honest-scope, basis: "three other forms with a user behave the same; without one, only true and absent were tried"}
+  - {id: W-agent-login-option, score: agree, basis: "as P-w1-login-option"}
+  - {id: W-routing, score: agree, basis: "SYS_FROM of each reply equals SYS_TO of its request, 18 replies"}
+  - {id: W-trace, score: agree, basis: "+r L6: 0xff001c has the three entries. One hop only"}
+  - {id: W-errors, score: agree, basis: "as P-w1-required; 0xfe0009 has no text and also covers an unknown user and the refused [127, 2] read"}
+  - id: W-lost-link
+    score: discrepancy-too-broad
+    basis: "'For no-user links after 30 s' holds for low byte 5 only, see P-w1-no-user"
+  - {id: W-target-session, score: agree-honest-scope, basis: "no result line, scored because it is new: status corroborated rests on a .jg label, the value cannot tell id from MAC"}
+  - id: W-link-id
+    score: discrepancy-logout-form
+    basis: >-
+      No result line, scored because it is new. Counter and tag are right. "The
+      logout for a link that never logged in has 0 there" is wrong for refused
+      logins: they never logged in and are logged out with 06 (+r L25 1286, L51
+      2310, L58 2566). Only the low byte 5 links that time out show 0.
+  - {id: O-keepalive, score: discrepancy-not-idle, basis: "no result line. Not tied to idleness: data at 8.0 s, bare ACK still at 10.0 s after the open (streams L45, L47)"}
+  - {id: O-winbox-stream, score: note-not-in-committed-evidence, basis: "no result line. 'Unchanged' rests on lengths and tags"}
+  - {id: O-path-refresh, score: discrepancy-counts-and-kind, basis: "no result line. As P-r1-refresh"}
+  - {id: O-current-id, score: note-ether1-not-recorded, basis: "no result line. The new id 02:3C:E6:DA:55:AC is in no other committed file, so 'ether1' is unsupported"}
+
+not_verifiable_from_raw:
+  - "P-r1-both-ends: byte identity over 3012 frames, the lost segment, the 25 ms"
+  - "all counts of 3012, 2076 and 936 frames; only the census totals and 50 + 54 frames are committed"
+  - "every claim that names ether1"
+  - "P-w1-same-protocol and 'plaintext M2' for tag 01"
+  - "W1 validation: 0 leaks in the transcripts and in both raw pcaps"
+  - "L0 verdict: both link captures hold both directions"
+  - "machine ownership, creation times, topology, versions other than the version strings shown"
+  - "that r1r2.ts changed only in how it throws; this reviewer did not read the history"
+  - "static addresses in the romon binary"
+
+acceptance:
+  L0:
+    pair_discovers: {met: true, basis: control-discover.json}
+    same_exchange_at_both_nics: {met: false, basis: "no L0 frame is committed; the later census has counts only"}
+    sniffer_blindness_control: {met: partly, basis: "one-sided list on record, no proof in the same record that replies arrived"}
+    cleanup_and_capture_manifest: {met: false, basis: "report says restore is pending; no manifest file exists in the leg"}
+  W1:
+    reduced_set_replayed: {met: partly, basis: "{4, 7, 8} worked once per login form. The replay step itself replayed drop-6-7, a dead link; the report says so (U-w1-script-replay)"}
+    minimality_names_combinations: {met: true, basis: "coverage line; the three pairs of 4, 7 and 8 without the third all fail to give a usable link"}
+  R1:
+    strawman_variants: {met: partly, basis: "O-ids is corrected, and corrections_to_the_plan lists three points. Not every header byte is held against both maps: 55, 56, 57-61 and the hop number have no line in the report"}
+  R2:
+    tag_2: {met: true, basis: "absent in 936 messages on one version without secrets"}
+  all:
+    unresolved_stays_unknown: {met: partly, basis: "the u16, the version letter and type 3 ids are open, as they should be. Not named as open: the hop number, byte 56, side A and B on a middle router, tag 5"}
+    one_change_at_a_time: >-
+      Met for the bytes, with a moved baseline: after target-romon-id=A the
+      target kept a third id, so cost and MTU ran against it. The reports say
+      the setting is restored and the derived value is not, which is right.
+    leg_sheet_restore: "'the final snapshot must equal the baseline' is not met; control-run.json has restored false"
+
+missed:
+  - id: M-links-outlive-session
+    matters: high
+    finding: >-
+      Closing the TCP session to the agent does not end its links. The +r
+      session's five sessions are still on the target when the plain one starts
+      (plain L8), all ten are there after both closed (control-active.json), and
+      in the R1 quiet window, about 2 to 3 minutes later by file time, 120
+      keepalives in 60 s fit ten live streams. The census has 20 closed streams
+      of 31, all from refused or dead links. An implementer who drops the
+      connection leaves logged-in sessions on the target and uses up the agent's
+      slots. W-close has no result line for this.
+  - id: M-slow-login-after-refusal
+    matters: high
+    finding: >-
+      Logins take 11 to 17 ms or 309 to 325 ms. All 10 logins that follow a
+      refused one are slow and all 9 that follow a good one are fast, whatever
+      the request holds and across agent sessions. The wait is in the target's
+      two answers (streams L6 and L10: 104 and 208 ms). A client should not
+      read a slow open as a lost link. Next: one refused login, then two good
+      ones.
+  - id: M-reply-key-6
+    matters: high
+    finding: >-
+      The 2001 reply has key 6 = true on 10 of 10 usable links and on 0 of 10
+      dead ones. It tells a client at once that the link is good, without an 8 s
+      read timeout.
+  - id: M-logout-id-differs
+    matters: high
+    finding: >-
+      A timed-out 05 link is logged out as link & ~0xff (1029 as 1024). The
+      harness function isLinkLogout compares the full id and misses it, and its
+      test uses equal ids. Match on id >> 8.
+  - id: M-logout-shape
+    matters: medium
+    finding: >-
+      Three messages end a link: from [2, link], from [0xff0003, link] and from
+      [2, link] with 0xff000b = 0xffffffff. For a refused login they carry a link id
+      that no reply ever gave, after the refusal, and can come between the next
+      request and its reply (+r L23-L27).
+  - id: M-close-numbers
+    matters: medium
+    finding: "stream type 4 carries both first sequence numbers, not the current ones, after 80 to 350 bytes (streams L25, L38, L53)"
+  - id: M-unanswered-data-is-acknowledged
+    matters: medium
+    finding: "on dead links the target acknowledges every byte and says nothing, so stream progress does not mean a working link (streams L43-L46)"
+  - id: M-mtu-restore-on-wire
+    matters: low
+    finding: "reported by the proposer in U-r2-mtu; the harness compares settings only, so it would not have noticed"
+  - id: M-settings-keys
+    matters: low
+    finding: "plain L2 supports part of W-romon-handlers: [127, 2] has key 1 true, key 2 the zero id, 0x65 the current id. The row has no result"
+  - id: M-user-in-clear
+    matters: medium
+    finding: "the sizes in P-w1-same-protocol mean the target's user name crosses the overlay in clear when no secrets are set. Say it in the schema notes once a capture shows it"
+
+evidence_defects:
+  - "w1.ts picks its replay by 'a link id came back', not by 'the link answers' (disclosed)"
+  - "discover.ts drops the discovery result that is the sniffer's control"
+  - "control-sniffer.json counts rows over repeated print sections, 580 in all, not frames; it says so"
+  - "census.ts: the comment promises to cut both captures at the last shared frame, the code does not"
+  - "census.ts has a file time after its outputs (14:28 against 14:26). The report names only r1r2.ts as changed after the run. File times are weak evidence"
+  - "step-r1-streams.jsonl has no frameHex, so type 3 offsets rest on the decoder under test. The payload could be zeroed and the rest of the frame kept"
+  - "step-r1-streams.jsonl is cut to 13 frames per stream; '06 open' is cut in mid-login and shows no request or keepalive of a usable link"
+  - "control-refresh.json keeps request times but not multicast or unicast"
+  - "r1r2.ts discover() mixes CLI requests with refresh traffic and keeps the first of each kind; target-identity=B starts with two other frames"
+  - "restored: false has no reason in control-run.json; the reader must compare the two snapshots"
+  - "no record says how the ten W1 streams ended between the quiet window and refresh.ts"
+
+redaction:
+  leaked_values: none found
+  basis: "42 of 42 requests with 2001 have keys 7 and 8 replaced where present; no string in the committed json and jsonl looks like a lab password; no non-zero 16 byte field at 26 in frameHex. By shape only, without the secrets"
+  before_R3:
+    - "decode-pcap.ts toFrameRecord keeps frameHex and the raw bytes when the header length is wrong, because the decoder stops before byte 26 and the frame counts as not authenticated. Shown with a made-up frame. It would commit an HMAC made with a lab secret. Test the raw bytes 26-41, and drop frameHex when the decode fails"
+  other_gaps:
+    - "a reply from [2] that repeats key 7 or 8 is hidden by the value rule only"
+    - "findLeaks does not see a secret written as a list of decimal bytes"
+
+promotion_advice:
+  ready:
+    - "command 2001 to [2]: keys 4 (raw, 6 bytes), 7 (string), 8 (string); reply link id at 0xfe0001; routing by [2, link, path]"
+    - "0xfe0006 'bad destination or port' for a missing, short or text id; 0xfe0009 without text for a refused target login"
+    - "+r and plain agent logins open the same links"
+    - "header: type at 14, length at 16-17; requester at 42 and responder at 48 in types 1 and 2"
+    - "TLV framing; tag 1 node id, cost of side a and b, interface MAC; tag 3 identity; tag 6 uptime in seconds"
+    - "tag 2 absent on 7.25.3 without secrets"
+    - "stream types 0 to 4 and byte counting"
+  narrow_first:
+    P-w1-no-user: "Without a string key 7 the agent returns a link id within 6 ms and nothing sent through it is answered. With key 6 true (framing 05) the agent logs it out after 30 s. Without key 6 (framing 01) no logout came in 46 s."
+    P-w1-target-view: "The target lists each link that logged in, and no other, as a WinBox session with by-romon. Key 0x0b holds the agent's address; id and MAC were equal."
+    P-w1-required: "add: 0xfe0009 without key 8 applies when key 7 is a string"
+    W-connect-key-6: "with a user, absent, false, true and u32 1 act alike; without one, true gives 05 and absent gives 01; false is untested. Add that the reply has key 6 only when the login worked"
+    W-link-id: "counter << 8 | framing tag. The logout after the 30 s timeout of an 05 link has 0 in the low byte; the logout of a refused login keeps 06"
+    W-lost-link: "for no-user links with framing 05 after 30 s"
+    P-r1-two-phases: "/tool/romon/discover sends a multicast request without hops and a unicast request with a hop list to a router it knows. Their order varies."
+    P-r1-refresh: "While streams are open both ends send discovery requests in bursts about 21.5 s apart: three rounds 0.5 s apart, one request per round, two in the first burst after a link opens. Ten streams do not raise the rate."
+    O-stream-header: "a bare ACK has sequence 0, except the one that ends the opening, which has the sender's first number"
+    O-keepalive: "each side sends a bare ACK every 10 s from the open, with or without traffic"
+    O-tlv-route: "split it: node, cost and MAC discriminated; interface id, u16 and the in and out reading observed-only"
+    O-tlv-text: "split it: tag 3 discriminated, tag 5 observed"
+    P-r2-uptime: "equal to the CLI uptime within 1 s"
+    current-id: "with id 0 the router picks an address itself; it can differ after id is set and cleared. Leave ether1 out until its MAC is recorded"
+  wait:
+    - "O-sequence, O-hmac, O-flag-authenticated, O-fragment: a zero proves nothing. R3 and R6"
+    - "the u16 before the cost: do not name it l2mtu. Hardware or an interface with a settable L2MTU"
+    - "hop interface number, hop rewriting, byte 56, side a and b of a router in the middle: R4 with three routers and ids that are not MACs"
+    - "P-w1-same-protocol, tag 01 as plain M2: commit the first payload of one stream with the user replaced"
+    - "P-r1-both-ends: commit the lost frame and its second copy, or move it out of 'proven'"
+    - "version letter in tag 4: a beta or rc"
+    - "L0: needs a frame pair from both NICs, a capture manifest and the cleanup"

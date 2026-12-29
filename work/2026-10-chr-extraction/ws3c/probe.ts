@@ -165,7 +165,7 @@ function asRecord(v: unknown): Record<string, unknown> {
  * `@tikoci/quickchr`. Never resolve `@latest`: an unpinned launcher can
  * silently change the list/inspect JSON contract under the prober.
  */
-export const QUICKCHR_PIN = "0.5.2";
+export const QUICKCHR_PIN = "0.10.0";
 
 let quickchrBin: string | null = null;
 
@@ -276,6 +276,8 @@ export async function login(
 		padded32: boolean;
 		timeoutMs: number;
 		fromGuess: number;
+		/** Name hashed into the proof, when `user` carries login options (`name+r`). */
+		accountName?: string;
 	},
 ): Promise<Authed | { mschap: true }> {
 	const conn = await ChunkConn.open(host, port, opts.timeoutMs);
@@ -300,7 +302,7 @@ export async function login(
 		}
 		const serverKey = r1.payload.subarray(0, 33);
 		const salt = r1.payload.subarray(33, 49);
-		const validator = srpId(user, pass, salt);
+		const validator = srpId(opts.accountName ?? user, pass, salt);
 		const { shared, diag } = clientShared(
 			kp.privateKey,
 			serverKey,

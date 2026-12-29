@@ -1,0 +1,29 @@
+# R1 header census and R2 discovery TLVs share one write leg.
+id: R1-R2-header-discovery
+kind: write-leg
+status: complete
+question: "Which bytes of the RoMON header and the discovery messages follow the RoMON id, the identity, the port cost and the MTU?"
+vm:
+  agent: { name: romon-agent, routeros: 7.25.3 }
+  target: { name: romon-target, routeros: 7.25.3 }
+  ownership: "handoff.yaml lab.machines, checked live before every write"
+tooling: { script: r1r2.ts, control: "REST, like L0", validation: "explain.json", capture: "both ends of the link; frames without secrets, so frameHex is committed" }
+counting_rule: "each accepted set = 1w, restores included; a rejected one = 0w"
+budget: { counted_writes: 10, reboots: 0, sessions: 0, itemized: "5 properties, A to B and back" }
+baseline_snapshot: "control-baseline.json: /tool/romon, /tool/romon/port, /system/identity, ether2 on both"
+steps:
+  - { id: S1, do: "60 s with no stimulus", writes: 0, expect: "no type 1, 2, 4 or 5" }
+  - { id: S2, do: "two unchanged discoveries", writes: 0, expect: "only uptime moves" }
+  - { id: S3, do: "target identity, target RoMON id, target port cost 1234, agent port cost 777, target ether2 mtu 1400; each A, B, A with a discovery after every change", writes: 10, expect: "only bytes that depend on the property move, and they move back" }
+  - { id: S5, do: "added during the run, because S1 was not silent: 50 s with no stream, then 50 s with one (refresh.ts)", writes: 0, expect: "discovery traffic only with a stream" }
+  - { id: S4, do: "compare every frame at both NICs", writes: 0, expect: "same bytes at both ends" }
+stop_conditions:
+  - "ownership does not match"
+  - "a restore is rejected"
+  - "check-redaction.ts finds a credential"
+restore: "each property goes back right after its B capture; the final snapshot must equal the baseline"
+outcomes:
+  - "cost 1234 on the target and 777 on the agent land in different route TLV halves: the two sides of a hop are told apart"
+  - "the id changes some 6-byte fields and not others: RoMON ids and interface MACs are told apart"
+spend_log:
+  - "2026-12-29: 10w+0r, all accepted (control-run.json); refresh.ts and census.ts 0w"

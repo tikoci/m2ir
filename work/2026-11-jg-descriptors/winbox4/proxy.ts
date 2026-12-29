@@ -9,9 +9,10 @@
  *
  * Then point WinBox at 127.0.0.1:18291. Output: <dir>/capture.jsonl with
  * one line per message ({conn, seq, dir, tMs, wallMs, tag, hex}; c2s is
- * WinBox -> router) and connection events. The plaintext holds no
- * credentials: SRP runs before logging starts and only the user name is
- * recorded. Marks come from drive.ts into <dir>/marks.jsonl. Lab use only;
+ * WinBox -> router) and connection events. The login itself is not logged,
+ * but later messages can hold credentials (a RoMON connect carries the
+ * target's password, a terminal login the user's), so a message with one is
+ * written decoded and redacted, without `hex` (proxy-log.ts). Marks come from drive.ts into <dir>/marks.jsonl. Lab use only;
  * never runs in CI.
  *
  * Connection loss (recovery cases): SIGUSR1 closes every relayed
@@ -46,6 +47,7 @@ import {
 	type SessionKeys,
 } from "../../2026-10-chr-extraction/ws3c/session-crypto.ts";
 import { resolveLabTarget } from "../../2026-11-winbox-attributes/harness/target.ts";
+import { ProxyLog } from "./proxy-log.ts";
 import { serverFinish, serverHello } from "./srp-server.ts";
 
 function usage(): never {
@@ -74,8 +76,9 @@ const capPath = join(outDir, "capture.jsonl");
 if (existsSync(capPath)) throw new Error(`refusing to overwrite ${capPath}`);
 
 const target = resolveLabTarget(machine, {
-	allowedVersions: ["7.25", "7.26beta4"],
+	allowedVersions: ["7.25", "7.25.3", "7.26beta4", "7.26rc4"],
 });
+const log = new ProxyLog([target.pass]);
 const t0 = performance.now();
 const stamp = () => ({
 	tMs: Math.round((performance.now() - t0) * 10) / 10,
@@ -221,13 +224,13 @@ async function handle(sock: Socket): Promise<void> {
 						dir,
 						tag: m.tag,
 						raw: true,
-						hex: hex(m.payload),
+						...log.raw(m.payload),
 					});
 					await to.write(frameMessage(m.tag, m.payload));
 					continue;
 				}
 				const plain = decryptEnvelope(rx[0], rx[1], m.payload);
-				write({ conn, seq: ++seq, dir, tag: 6, hex: hex(plain) });
+				write({ conn, seq: ++seq, dir, tag: 6, ...log.message(plain) });
 				await to.write(
 					frameMessage(0x06, encryptEnvelope(tx[0], tx[1], plain)),
 				);

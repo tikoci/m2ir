@@ -1,0 +1,34 @@
+# cspell:ignore pcaps
+# W1, open a link. Plan: package C step 2. Reads and relay opens only.
+id: W1-open-link
+kind: census-with-session-budget
+status: complete
+question: "Which fields of command 2001 does a 7.25.3 agent need to open a WinBox link to a 7.25.3 target, and does the login option +r change that?"
+vm:
+  agent: { name: romon-agent, routeros: 7.25.3 }
+  target: { name: romon-target, routeros: 7.25.3 }
+  ownership: "handoff.yaml lab.machines, checked live at start"
+  ports: "resolved live from quickchr"
+tooling: { script: w1.ts, capture: "socket link pcaps in LAB_DIR (outside the repo)", transcript: "step-*.jsonl, decoded and redacted" }
+counting_rule: "a relay open is a session, not a write"
+budget: { counted_writes: 0, reboots: 0, sessions: 50, itemized: "2 agent logins, up to 24 connects each. The agent's reported limit is 100 (W-session-limit); the script stops at 50 connects" }
+baseline_snapshot: "/user/active on both routers before the first connect (control-active.json)"
+steps:
+  - { id: S1, do: "log in to the agent, GET [127,2], connect with keys 4, 6, 7, 8, read identity and [13,4] through the link", evidence: step-w1-plus-r.jsonl }
+  - { id: S2, do: "each key dropped, then retyped or changed", evidence: "same" }
+  - { id: S3, do: "every pair of keys dropped", evidence: "same" }
+  - { id: S4, do: "the full request again (order control), then the smallest accepted set again", evidence: "same" }
+  - { id: S5, do: "S1 to S4 with a plain agent login", evidence: step-w1-plain.jsonl }
+stop_conditions:
+  - "50 connects sent"
+  - "the agent drops the session"
+  - "ownership does not match"
+  - "check-redaction.ts finds a credential in anything this leg wrote"
+restore: "none needed; the agent ends dead links by itself (W4) and lab.ts down removes the machines"
+outcomes:
+  - "a request without key 6 opens a link: key 6 is not required"
+  - "a request without key 7 or 8 opens a link: which account it used, from [13,4]"
+  - "plain login refused where +r is not: +r matters for 2001"
+spend_log:
+  - "2026-12-29: 0w+0r, 2 agent logins, 42 connects"
+  - "2026-12-29: supplement after the blind review, 0w+0r, 2 agent logins, 5 connects. refresh.ts (R1) used 1 more: 48 of 50"

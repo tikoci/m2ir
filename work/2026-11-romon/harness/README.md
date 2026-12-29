@@ -1,0 +1,26 @@
+# RoMON harness
+
+Tools for the pilot in `../romon-discovery-plan.md`. The claims they encode
+are in `../candidates.yaml`; until a capture confirms one, the code that
+decodes it is a hypothesis too.
+
+| File | Does |
+| --- | --- |
+| `lab.ts` | creates, checks and removes the two-router lab (`up`, `check`, `down`) |
+| `lab-setup.ts` | L0's writes: RoMON on, lab groups and users, with a snapshot before and after |
+| `lab-machines.ts` | the write gate: live name and `createdAt` must both match `handoff.yaml` |
+| `lab-secrets.ts` | throwaway credentials, in `~/.local/state/m2ir-romon/` with the captures |
+| `pcap.ts`, `overlay.ts` | read quickchr's per-NIC capture; decode a RoMON frame into fields that cover every byte |
+| `decode-pcap.ts` | the two together, as JSON lines or a summary |
+| `relay.ts` | WinBox session to an agent, command 2001, routed requests, redacted transcript |
+| `terminal.ts` | the WinBox terminal, direct or through a link |
+| `redact.ts` | what may be written about an M2 message; the leak search |
+| `capture-manifest.ts` | what a leg captured, by name, size and frame count; run it before `lab.ts down` |
+| `check-redaction.ts` | run on everything a leg wrote, before staging |
+| `extract-rosetta.ts` | regenerates `../rosetta-inventory.yaml` |
+
+`bun test ./work/2026-11-romon/harness` needs no router. The WinBox 4 proxy
+(`../../2026-11-jg-descriptors/winbox4/proxy.ts`) uses `redact.ts` too, through
+`proxy-log.ts`.
+
+Needs quickchr 0.10 on PATH (`capture=on` links).

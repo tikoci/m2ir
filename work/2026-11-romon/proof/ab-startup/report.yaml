@@ -1,0 +1,27 @@
+# cspell:ignore romondisco mproxy mepty libumsg unanalyzed
+complete: true
+date: 2026-12-29
+worker: coordinator
+leg: "S0 + packages A and B, offline"
+verdict: "COMPLETE 0w+0r: ledger, Rosetta inventory, capture and relay harness with redaction"
+spend: { approved: "0w+0r", spent: "0w+0r", machines: [] }
+tooling:
+  static: "RouterOS 7.25.3 x86 npk, unsquashfs, objdump; hashes in source-inventory.yaml static_recon_r01"
+  offline_tests: "bun test ./work/2026-11-romon/harness: 39 pass, 0 fail"
+proven:
+  - "P-ab-hashes: the 7.25.3 package and its romon, mproxy, mepty and libumsg match the hashes recorded in R0.1"
+  - "P-ab-rosetta-counts: Rosetta 0.12.2 has 15 entries, 108 field rows (36 distinct) and 7 changelog notes for RoMON"
+disproven:
+  - "rom.txt describes a header without the 24-byte field: its sample frames have it"
+  - "tag 4's value starts with 04: that byte is the length"
+unresolved:
+  - "U-ab-live: nothing here has met a router. The codec, the relay client, the terminal client and lab.ts are tested on hand-made bytes only. Next: L0 and W1"
+  - "U-ab-static-scope: static claims cover one build (7.25.3 x86). Next: R1, then version reruns"
+  - "U-r0-romon-ko-surface: still unanalyzed"
+evidence_paths:
+  - work/2026-11-romon/candidates.yaml
+  - work/2026-11-romon/rosetta-inventory.yaml
+  - work/2026-11-romon/harness/
+  - work/2026-11-jg-descriptors/winbox4/proxy-log.ts
+vm_state: "no VM touched"
+tiers: "no captures in this slice; static readings are leads (confidence inferred at most)"

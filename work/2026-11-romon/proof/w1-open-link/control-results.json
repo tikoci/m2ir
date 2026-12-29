@@ -1,0 +1,553 @@
+{
+	"connects": 42,
+	"lab-agent+r": [
+		{
+			"case": "get-127-2",
+			"status": "router-error",
+			"errno": 16646153,
+			"errstr": null
+		},
+		{
+			"case": "full",
+			"keys": [
+				4,
+				6,
+				7,
+				8
+			],
+			"status": "open",
+			"ms": 323,
+			"link": 518,
+			"identity-read": "ok",
+			"sessions-read": "ok",
+			"sessions-rows": 6
+		},
+		{
+			"case": "drop-4",
+			"keys": [
+				6,
+				7,
+				8
+			],
+			"status": "refused",
+			"ms": 1,
+			"errno": 16646150,
+			"errstr": "bad destination or port"
+		},
+		{
+			"case": "drop-6",
+			"keys": [
+				4,
+				7,
+				8
+			],
+			"status": "open",
+			"ms": 16,
+			"link": 774,
+			"identity-read": "ok",
+			"sessions-read": "ok",
+			"sessions-rows": 7
+		},
+		{
+			"case": "drop-7",
+			"keys": [
+				4,
+				6,
+				8
+			],
+			"status": "open",
+			"ms": 2,
+			"link": 1029,
+			"identity-read": "timeout",
+			"sessions-read": "timeout"
+		},
+		{
+			"case": "drop-8",
+			"keys": [
+				4,
+				6,
+				7
+			],
+			"status": "refused",
+			"ms": 15,
+			"errno": 16646153,
+			"errstr": null
+		},
+		{
+			"case": "retype-6-false",
+			"keys": [
+				4,
+				6,
+				7,
+				8
+			],
+			"status": "open",
+			"ms": 325,
+			"link": 1542,
+			"identity-read": "ok",
+			"sessions-read": "ok",
+			"sessions-rows": 8
+		},
+		{
+			"case": "retype-6-u32-1",
+			"keys": [
+				4,
+				6,
+				7,
+				8
+			],
+			"status": "open",
+			"ms": 13,
+			"link": 1798,
+			"identity-read": "ok",
+			"sessions-read": "ok",
+			"sessions-rows": 9
+		},
+		{
+			"case": "retype-4-text",
+			"keys": [
+				4,
+				6,
+				7,
+				8
+			],
+			"status": "refused",
+			"ms": 1,
+			"errno": 16646150,
+			"errstr": "bad destination or port"
+		},
+		{
+			"case": "retype-7-raw",
+			"keys": [
+				4,
+				6,
+				7,
+				8
+			],
+			"status": "open",
+			"ms": 1,
+			"link": 2053,
+			"identity-read": "timeout",
+			"sessions-read": "timeout"
+		},
+		{
+			"case": "retype-8-raw",
+			"keys": [
+				4,
+				6,
+				7,
+				8
+			],
+			"status": "refused",
+			"ms": 14,
+			"errno": 16646153,
+			"errstr": null
+		},
+		{
+			"case": "value-4-short",
+			"keys": [
+				4,
+				6,
+				7,
+				8
+			],
+			"status": "refused",
+			"ms": 5,
+			"errno": 16646150,
+			"errstr": "bad destination or port"
+		},
+		{
+			"case": "value-7-unknown",
+			"keys": [
+				4,
+				6,
+				7,
+				8
+			],
+			"status": "refused",
+			"ms": 310,
+			"errno": 16646153,
+			"errstr": null
+		},
+		{
+			"case": "value-8-wrong",
+			"keys": [
+				4,
+				6,
+				7,
+				8
+			],
+			"status": "refused",
+			"ms": 322,
+			"errno": 16646153,
+			"errstr": null
+		},
+		{
+			"case": "drop-4-6",
+			"keys": [
+				7,
+				8
+			],
+			"status": "refused",
+			"ms": 4,
+			"errno": 16646150,
+			"errstr": "bad destination or port"
+		},
+		{
+			"case": "drop-4-7",
+			"keys": [
+				6,
+				8
+			],
+			"status": "refused",
+			"ms": 1,
+			"errno": 16646150,
+			"errstr": "bad destination or port"
+		},
+		{
+			"case": "drop-4-8",
+			"keys": [
+				6,
+				7
+			],
+			"status": "refused",
+			"ms": 1,
+			"errno": 16646150,
+			"errstr": "bad destination or port"
+		},
+		{
+			"case": "drop-6-7",
+			"keys": [
+				4,
+				8
+			],
+			"status": "open",
+			"ms": 2,
+			"link": 3073,
+			"identity-read": "timeout",
+			"sessions-read": "timeout"
+		},
+		{
+			"case": "drop-6-8",
+			"keys": [
+				4,
+				7
+			],
+			"status": "refused",
+			"ms": 319,
+			"errno": 16646153,
+			"errstr": null
+		},
+		{
+			"case": "drop-7-8",
+			"keys": [
+				4,
+				6
+			],
+			"status": "open",
+			"ms": 5,
+			"link": 3589,
+			"identity-read": "timeout",
+			"sessions-read": "timeout"
+		},
+		{
+			"case": "full-again",
+			"keys": [
+				4,
+				6,
+				7,
+				8
+			],
+			"status": "open",
+			"ms": 324,
+			"link": 3846,
+			"identity-read": "ok"
+		},
+		{
+			"case": "replay-of-drop-6-7",
+			"keys": [
+				4,
+				8
+			],
+			"status": "open",
+			"ms": 2,
+			"link": 4097,
+			"identity-read": "timeout",
+			"sessions-read": "timeout"
+		}
+	],
+	"lab-agent": [
+		{
+			"case": "get-127-2",
+			"status": "ok"
+		},
+		{
+			"case": "full",
+			"keys": [
+				4,
+				6,
+				7,
+				8
+			],
+			"status": "open",
+			"ms": 11,
+			"link": 4614,
+			"identity-read": "ok",
+			"sessions-read": "ok",
+			"sessions-rows": 11
+		},
+		{
+			"case": "drop-4",
+			"keys": [
+				6,
+				7,
+				8
+			],
+			"status": "refused",
+			"ms": 1,
+			"errno": 16646150,
+			"errstr": "bad destination or port"
+		},
+		{
+			"case": "drop-6",
+			"keys": [
+				4,
+				7,
+				8
+			],
+			"status": "open",
+			"ms": 11,
+			"link": 4870,
+			"identity-read": "ok",
+			"sessions-read": "ok",
+			"sessions-rows": 12
+		},
+		{
+			"case": "drop-7",
+			"keys": [
+				4,
+				6,
+				8
+			],
+			"status": "open",
+			"ms": 1,
+			"link": 5125,
+			"identity-read": "timeout",
+			"sessions-read": "timeout"
+		},
+		{
+			"case": "drop-8",
+			"keys": [
+				4,
+				6,
+				7
+			],
+			"status": "refused",
+			"ms": 12,
+			"errno": 16646153,
+			"errstr": null
+		},
+		{
+			"case": "retype-6-false",
+			"keys": [
+				4,
+				6,
+				7,
+				8
+			],
+			"status": "open",
+			"ms": 313,
+			"link": 5638,
+			"identity-read": "ok",
+			"sessions-read": "ok",
+			"sessions-rows": 13
+		},
+		{
+			"case": "retype-6-u32-1",
+			"keys": [
+				4,
+				6,
+				7,
+				8
+			],
+			"status": "open",
+			"ms": 17,
+			"link": 5894,
+			"identity-read": "ok",
+			"sessions-read": "ok",
+			"sessions-rows": 14
+		},
+		{
+			"case": "retype-4-text",
+			"keys": [
+				4,
+				6,
+				7,
+				8
+			],
+			"status": "refused",
+			"ms": 1,
+			"errno": 16646150,
+			"errstr": "bad destination or port"
+		},
+		{
+			"case": "retype-7-raw",
+			"keys": [
+				4,
+				6,
+				7,
+				8
+			],
+			"status": "open",
+			"ms": 1,
+			"link": 6149,
+			"identity-read": "timeout",
+			"sessions-read": "timeout"
+		},
+		{
+			"case": "retype-8-raw",
+			"keys": [
+				4,
+				6,
+				7,
+				8
+			],
+			"status": "refused",
+			"ms": 14,
+			"errno": 16646153,
+			"errstr": null
+		},
+		{
+			"case": "value-4-short",
+			"keys": [
+				4,
+				6,
+				7,
+				8
+			],
+			"status": "refused",
+			"ms": 6,
+			"errno": 16646150,
+			"errstr": "bad destination or port"
+		},
+		{
+			"case": "value-7-unknown",
+			"keys": [
+				4,
+				6,
+				7,
+				8
+			],
+			"status": "refused",
+			"ms": 309,
+			"errno": 16646153,
+			"errstr": null
+		},
+		{
+			"case": "value-8-wrong",
+			"keys": [
+				4,
+				6,
+				7,
+				8
+			],
+			"status": "refused",
+			"ms": 321,
+			"errno": 16646153,
+			"errstr": null
+		},
+		{
+			"case": "drop-4-6",
+			"keys": [
+				7,
+				8
+			],
+			"status": "refused",
+			"ms": 5,
+			"errno": 16646150,
+			"errstr": "bad destination or port"
+		},
+		{
+			"case": "drop-4-7",
+			"keys": [
+				6,
+				8
+			],
+			"status": "refused",
+			"ms": 1,
+			"errno": 16646150,
+			"errstr": "bad destination or port"
+		},
+		{
+			"case": "drop-4-8",
+			"keys": [
+				6,
+				7
+			],
+			"status": "refused",
+			"ms": 1,
+			"errno": 16646150,
+			"errstr": "bad destination or port"
+		},
+		{
+			"case": "drop-6-7",
+			"keys": [
+				4,
+				8
+			],
+			"status": "open",
+			"ms": 1,
+			"link": 7169,
+			"identity-read": "timeout",
+			"sessions-read": "timeout"
+		},
+		{
+			"case": "drop-6-8",
+			"keys": [
+				4,
+				7
+			],
+			"status": "refused",
+			"ms": 321,
+			"errno": 16646153,
+			"errstr": null
+		},
+		{
+			"case": "drop-7-8",
+			"keys": [
+				4,
+				6
+			],
+			"status": "open",
+			"ms": 6,
+			"link": 7685,
+			"identity-read": "timeout",
+			"sessions-read": "timeout"
+		},
+		{
+			"case": "full-again",
+			"keys": [
+				4,
+				6,
+				7,
+				8
+			],
+			"status": "open",
+			"ms": 319,
+			"link": 7942,
+			"identity-read": "ok"
+		},
+		{
+			"case": "replay-of-drop-6-7",
+			"keys": [
+				4,
+				8
+			],
+			"status": "open",
+			"ms": 1,
+			"link": 8193,
+			"identity-read": "timeout",
+			"sessions-read": "timeout"
+		}
+	]
+}

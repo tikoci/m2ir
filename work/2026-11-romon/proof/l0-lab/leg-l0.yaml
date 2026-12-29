@@ -1,0 +1,38 @@
+# cspell:ignore centrs noromon nowinbox nossh
+# L0, lab bring-up. Plan: Lab shape, and package C step 1.
+id: L0-lab
+kind: write-leg
+status: complete
+question: "Do two routers joined only by a socket link discover each other over RoMON, and does the link capture show both directions?"
+vm:
+  agent: { name: romon-agent, routeros: 7.25.3, arch: x86, end_state: "running for W1, R1, R2" }
+  target: { name: romon-target, routeros: 7.25.3, arch: x86, end_state: "running for W1, R1, R2" }
+  ownership: "name + createdAt in handoff.yaml lab.machines, checked live by harness/lab-machines.ts before every write"
+  ports: "resolved live from quickchr, never written here"
+  link: "socket::romon-l1 on ether2 of both, capture=on into LAB_DIR/captures"
+tooling:
+  setup: "harness/lab.ts up, then harness/lab-setup.ts"
+  control: "REST with quickchr's managed login; passwords only in request bodies"
+  validation: "centrs explain on every command string, saved in explain.json with a placeholder for the password"
+counting_rule: "each set or add = 1w; a rejected one = 0w; quickchr add/start = 0"
+budget: { counted_writes: 10, reboots: 0, sessions: 0, itemized: "2 enable RoMON + 3 groups + 5 users" }
+baseline_snapshot: "/tool/romon, /tool/romon/port, /system/device-mode, /user/active, /user/group, /user before the first write, on both"
+steps:
+  - { id: S1, do: "baseline on both routers", writes: 0, evidence: control-baseline.json, fail_action: stop }
+  - { id: S2, do: "/tool/romon/set enabled=yes on both", writes: 2, expect: "read-back enabled=true and a current-id", evidence: control-setup.json, fail_action: stop }
+  - { id: S3, do: "groups lab-noromon on the agent; lab-nowinbox, lab-nossh on the target", writes: 3, expect: "policy lacks just that one entry", evidence: control-setup.json, fail_action: "record and stop" }
+  - { id: S4, do: "users lab-agent, lab-agent-noromon on the agent; lab-target, lab-target-nowinbox, lab-target-nossh on the target", writes: 5, expect: "each user in its group", evidence: control-setup.json, fail_action: "record and stop" }
+  - { id: S5, do: "/tool/romon/discover on the agent", writes: 0, expect: "one row: the target's id, cost, 1 hop, identity romon-target", evidence: control-discover.json, fail_action: "record; look at the captures before any change" }
+  - { id: S6, do: "on-router sniffer on the agent's ether2 for EtherType 0x88bf while S5 runs again", writes: 0, expect: "transmitted frames only, while the host capture has both directions", evidence: control-sniffer.json, fail_action: "record; not a blocker" }
+stop_conditions:
+  - "a machine or link name already exists before creation"
+  - "live name or createdAt does not match lab.machines"
+  - "check-redaction.ts finds a credential in anything this leg wrote"
+  - "device-mode does not allow RoMON"
+restore: "harness/lab.ts down removes both machines and the link; no per-setting restore"
+outcomes:
+  - "discovery finds the target: the lab works, W1 can start"
+  - "nothing found, but frames in both captures: a RoMON port or cost setting, read /tool/romon/port"
+  - "nothing found and no frames: the link or the capture is broken, not RoMON"
+spend_log:
+  - "2026-12-29: 10w+0r, all accepted (control-setup.json)"

@@ -151,15 +151,16 @@ Full citations in `source-inventory.yaml` (S1–S10, N1–N6). Essentials:
   24-byte unk2 ("HMAC?"), 6-byte src ID, 6-byte dst ID, then a
   source-route (u8 num_links, u8 link_ptr, per-link u32 + MAC). Types
   `{1=Discover, 2=DiscoverResp, 3=Data, 4=SeqErr, 5=Hello}`. Discovery
-  TLV tags `{1=Route, 3=Identity, 5=Board}`, tag 4 binary version bytes;
+  TLV tags `{1=Route, 3=Identity, 5=Board}`, tag 4 a 4-byte version;
   tag 2 unmapped. Data sub-header is TCP-like with dport 3 → SSH and
   dport 4 → WinBox. Open: the 24-byte auth field layout (MD5 is 16 B),
   flag/type byte values, missing tag 2.
-- grawity's two files disagree with each other. The Lua dissector reads
+- grawity's two files differ from each other. The Lua dissector reads
   the layout above and adds a route section by type: types 1 and 2 have
   2 + 4 bytes before the links, type 3 has 4, types 4 and 5 have none.
   `rom.txt` reads a u16 `pkt_type`, a u16 frame length that includes the
-  Ethernet header, then the two IDs, with **no** 24-byte field; it puts 6
+  Ethernet header, then the two IDs. Its summary leaves out the 24-byte
+  field, but its own sample frames have it (corrected in A/B). It puts 6
   zero bytes before the links for types 1 and 2 and 4 for type 3, calls
   type 2 a unicast reply, and lists data ports 1 = ping, 3 = SSH,
   4 = WinBox. R1's ledger keeps each variant as its own candidate.
@@ -808,13 +809,13 @@ Carried blockers and known opens at this revision:
   binary hashes from both rounds and R0.1's `mproxy` addresses; R0's
   six entry-point addresses were never recorded and must be
   re-derived. The first static worker re-derives anything it cites.
-- grawity's Lua dissector, its `rom.txt` and tik4net disagree on the
-  header (type width and numbering, the 24-byte field). Other grawity
-  opens: the 24-byte hash field, TLV tag 2, the data
-  sub-header's flag values. All go to R1, R2 and R6.
+- The overlay header's open points (type numbering, the 24-byte field,
+  TLV tag 2, the data sub-header) have static answers from the 7.25.3
+  `romon` binary since A/B: an 8-byte sequence and a 16-byte HMAC-MD5,
+  among others. `candidates.yaml` has one row per claim; captures in R1,
+  R2, R3 and R6 decide.
 - Key 6 of command 2001 is unexplained.
-- The decrypting proxy would log the target's password; fix it before
-  W6.
+- The decrypting proxy no longer logs messages with credentials (A/B).
 - `romon.ko` is unanalyzed; it gets a blocker unless a capture needs it.
 - The MUM US 2015 video is untranscribed.
 
