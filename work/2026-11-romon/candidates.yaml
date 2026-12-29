@@ -82,9 +82,9 @@ overlay:
     claim: "types 1, 2 and 3 have the source RoMON id at 42 and the destination id at 48; ff:ff:ff:ff:ff:ff for a flood"
     sources: [S4, "static: 0x8050cad, 0x80520da"]
     status: contradicted
-    promoted_part: "profiles/romon/profile.yaml message-types 1 and 2"
+    promoted_part: "profiles/romon/profile.yaml message-types 1 to 3, one hop"
     tested_by: R1
-    result: "type 1: requester at 42, ff at 48. Type 2 keeps that order: requester at 42, responder at 48, so 42 is not the sender. Type 3, found in D-pilot after the review: sender at 42, receiver at 48, and both are RoMON ids. In capture 2 the ids are 02:f9:56:a3:3a:0c and 02:3c:e6:da:55:ac, neither an ether2 MAC, in 229 of 229 frames (fixtures/romon/7.25.3-streams.jsonl). One hop; needs a second reader before promotion"
+    result: "type 1: requester at 42, ff at 48. Type 2 keeps that order: requester at 42, responder at 48, so 42 is not the sender. Type 3, found in D-pilot after the review: sender at 42, receiver at 48, and both are RoMON ids. In capture 2 the ids are 02:f9:56:a3:3a:0c and 02:3c:e6:da:55:ac, neither an ether2 MAC, in 229 of 229 frames (control-d-ids.json; 32 of them are in fixtures/romon/7.25.3-streams.jsonl). codex read the same from the frames alone before it saw this row (PR 28). One hop, so end of the stream and previous router are not told apart"
   - id: O-route-header
     claim: "at 54 a u8 hop count and a u8 pointer to the current hop, below the count"
     sources: [S4, "static: 0x8052012"]
@@ -162,10 +162,10 @@ overlay:
   - id: O-stream-header
     claim: "ports 3 and 4 then carry u8 type, u8 unknown, u32 sequence, u32 acknowledgement"
     sources: [S4, "static: Stream::portRecv 0x805859a wants 10 bytes or more"]
-    status: promoted
-    promoted_to: "profiles/romon/profile.yaml stream"
+    status: corroborated
+    promoted_part: "profiles/romon/profile.yaml stream, on port 4"
     tested_by: R6
-    result: "sequence and acknowledgement count payload bytes. A bare ACK has sequence 0, except the one that ends the opening, which has the first number of its sender, as does CLOSE. The unknown byte is always 0"
+    result: "port 4 only, port 3 not captured. sequence and acknowledgement count payload bytes. A bare ACK has sequence 0, except the one that ends the opening, which has the first number of its sender, as does CLOSE. The unknown byte is always 0"
   - id: O-stream-types
     claim: "stream types: 0 CONNECT, 1 ACCEPT, 3 ACK, 5 RESET, and by elimination 2 DATA, 4 CLOSE"
     sources: ["static: 0x80585ec, 0x80586e1", S4]

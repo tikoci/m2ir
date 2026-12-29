@@ -1,8 +1,9 @@
 # profiles/romon/
 
 RoMON, MikroTik's management overlay on EtherType 0x88bf. *Not* an
-`nv::message` profile: it has its own header and records. The WinBox stream it
-can carry is M2.
+`nv::message` profile: it has its own header and records. A WinBox stream inside
+it has the framing of
+[`transport.yaml`](../winbox-ipc/transport.yaml), and M2 only inside that.
 
 - [`physical/romon.yaml`](../../physical/romon.yaml): how a frame divides into
   fields, and which bytes nobody has explained yet.

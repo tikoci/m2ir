@@ -84,11 +84,12 @@ replays them against the YAML.
 
 [`romon/`](romon/) holds whole RoMON frames from two 7.25.3 CHRs, one JSON
 record per line after a provenance line: discovery frames with the CLI row of
-the same step, and stream frames whose payload is zeroed after two bytes.
+the same step, and stream frames whose payload is zeroed after two bytes, and two first payloads
+whole, with the names and the key replaced.
 [`winbox-ipc/7.25.3-romon-connect.jsonl`](winbox-ipc/7.25.3-romon-connect.jsonl)
 holds the 47 command 2001 exchanges as decoded entries, with the credentials
 redacted.
-[`make-fixtures.ts`](../work/2026-11-romon/make-fixtures.ts) builds all three.
+[`make-fixtures.ts`](../work/2026-11-romon/make-fixtures.ts) builds all four.
 [`romon-profile.test.ts`](../test/profiles/romon/romon-profile.test.ts) and
 [`romon-connect.test.ts`](../test/profiles/winbox-ipc/romon-connect.test.ts)
 replay them against the YAML.

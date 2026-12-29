@@ -55,7 +55,7 @@ interface Connect {
 	reply: Message;
 	read?: Message;
 	readReply?: Message | null;
-	sessionsReply?: Message;
+	sessions?: { rows: number; relayed: number; newest: FixtureEntry[] };
 }
 interface LinkEnded {
 	kind: "link-ended";
@@ -151,6 +151,10 @@ describe("romon-relay connect", () => {
 			const complete = relay.connect.args
 				.filter((a) => a.required)
 				.every((a) => given(c.request, a));
+			// An optional argument was only ever sent with a type the schema lists.
+			for (const a of relay.connect.args)
+				if (!a.required && findEntry(c.request.entries, fmtKey(a.key)))
+					expect(given(c.request, a)).toBe(true);
 			const errno = get(c.reply, sys("SYS_ERRNO"));
 			const errstr = get(c.reply, sys("SYS_ERRSTR")) ?? null;
 			if (!id) {
@@ -253,6 +257,7 @@ describe("romon-relay links", () => {
 		);
 		expect(ended.some((e) => afterReboot(e.message))).toBe(false);
 		const timedOut = new Set<number>();
+		const loginRefused: number[] = [];
 		expect(ended.length % 3).toBe(0);
 		for (let i = 0; i < ended.length; i += 3) {
 			const three = ended.slice(i, i + 3).map((e) => e.message);
@@ -275,11 +280,26 @@ describe("romon-relay links", () => {
 			// No reply ever named the link that ended.
 			expect(opened.has(link)).toBe(false);
 			if ((link & 0xff) === 0) timedOut.add(link >> 8);
+			else loginRefused.push(link);
 		}
+		// A refused login takes the counter value its reply does not show.
+		const expected: number[] = [];
+		let counter = 0;
+		let session = "";
+		for (const c of connects.filter((x) => !afterReboot(x.request))) {
+			if (c.session !== session) counter++;
+			session = c.session;
+			if (!given(c.request, arg("romon-id"))) continue;
+			counter++;
+			if (linkOf(c) === undefined) expected.push((counter << 8) | 6);
+		}
+		expect(expected.length).toBe(10);
+		expect(loginRefused).toEqual(expected);
 		const noUserKey6 = connects
 			.map(linkOf)
 			.filter((l) => l !== undefined && (l & 0xff) === 5)
 			.map((l) => (l ?? 0) >> 8);
+		expect(noUserKey6.length).toBe(6);
 		expect([...timedOut]).toEqual(noUserKey6);
 	});
 });
@@ -307,7 +327,7 @@ describe("romon-relay consumer check", () => {
 		});
 	});
 
-	test("no request in the fixture holds a credential", () => {
+	test("the fixture holds no user name or password", () => {
 		const hidden = relay.connect.args.filter(
 			(a) => a.credential || a.name === "user",
 		);
@@ -317,19 +337,25 @@ describe("romon-relay consumer check", () => {
 				expect([undefined, "<redacted>"]).toContain(
 					get(request, fmtKey(a.key)) as string | undefined,
 				);
+		// The session row names the account too, in key 2.
+		const listed = connects.flatMap((c) => (c.sessions ? [c.sessions] : []));
+		for (const { newest } of listed)
+			expect(findEntry(newest, "0x000002")?.value).toBe("<redacted>");
 	});
 
-	test("the target lists the link as a RoMON session", () => {
-		const list = required(
-			connects.find((c) => c.sessionsReply)?.sessionsReply,
-			"session list",
-		);
-		const sessions = required(findEntry(list.entries, "0xfe0002"), "rows")
-			.value as FixtureEntry[][];
-		const relayed = sessions.filter(
-			(row) => findEntry(row, "0x00000a")?.value === true,
-		);
-		expect(relayed.length).toBe(1);
-		expect(findEntry(relayed[0] ?? [], "0x00000b")?.tcode).toBe("0x31");
+	test("the target lists every logged-in link, and no other", () => {
+		let [open, dead, checked] = [0, 0, 0];
+		for (const c of connects.filter((x) => !afterReboot(x.request))) {
+			if (linkOf(c) !== undefined)
+				given(c.reply, response("logged-in")) ? open++ : dead++;
+			if (!c.sessions) continue;
+			expect(c.sessions.relayed).toBe(open);
+			expect(findEntry(c.sessions.newest, "0x00000a")?.value).toBe(true);
+			expect(findEntry(c.sessions.newest, "0x00000b")?.tcode).toBe("0x31");
+			checked++;
+			// The last list comes after dead links of both agent sessions.
+			if (checked === 8) expect(dead).toBe(6);
+		}
+		expect(checked).toBe(8);
 	});
 });

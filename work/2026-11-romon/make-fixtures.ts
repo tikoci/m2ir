@@ -86,6 +86,15 @@ write(
 	},
 	jsonl<object>("d-pilot/step-d-stream-frames.jsonl"),
 );
+write(
+	"fixtures/romon/7.25.3-first-payloads.jsonl",
+	{
+		...lab,
+		report: `${HERE}/d-pilot/report.yaml`,
+		note: "the first payload of a login stream and of a plaintext stream, whole. What `replaced` names was overwritten at the same length",
+	},
+	jsonl<object>("d-pilot/step-d-first-payloads.jsonl"),
+);
 
 // ── command 2001 ─────────────────────────────────────────────────────────
 const CMD_ROMON_CONNECT = 2001;
@@ -97,6 +106,27 @@ const get = (m: Message, key: string) =>
 	m.decode.entries.find((e) => e.key === key)?.value;
 const endsWith = (path: number[], tail: number[]) =>
 	path.length > tail.length && path.slice(-tail.length).join() === tail.join();
+
+const [ROWS, USER, BY_ROMON] = ["0xfe0002", "0x000002", "0x00000a"];
+/** The target's session list: its size, and its newest row without the name. */
+function sessionList(m: (Message & { source: string }) | undefined) {
+	const rows = m?.decode.entries.find((e) => e.key === ROWS)?.value as
+		| Entry[][]
+		| undefined;
+	if (!m || !rows) return {};
+	return {
+		sessions: {
+			rows: rows.length,
+			relayed: rows.filter((r) =>
+				r.some((e) => e.key === BY_ROMON && e.value === true),
+			).length,
+			newest: rows
+				.at(-1)
+				?.map((e) => (e.key === USER ? { ...e, value: "<redacted>" } : e)),
+			source: m.source,
+		},
+	};
+}
 
 const records: object[] = [];
 for (const file of ["step-w1-plus-r", "step-w1-plain", "step-w1-supplement"]) {
@@ -126,10 +156,7 @@ for (const file of ["step-w1-plus-r", "step-w1-plain", "step-w1-supplement"]) {
 				request: slim(tx),
 				reply: slim(reply(tx)),
 				...(read ? { read: slim(read), readReply: slim(reply(read)) } : {}),
-				// One session list is enough: it is long, and the rest repeat it.
-				...(sessions && file === "step-w1-plus-r" && tx.note === "full"
-					? { sessionsReply: slim(reply(sessions)) }
-					: {}),
+				...(sessions ? sessionList(reply(sessions)) : {}),
 			});
 		});
 		for (const m of rows)

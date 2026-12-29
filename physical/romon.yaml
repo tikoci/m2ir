@@ -35,12 +35,19 @@ notes: |
   byte left over.
 evidence:
   - source: sample
-    ref: "m2ir RoMON pilot, 7.25.3; see work/2026-11-romon/proof/r1-r2-header-discovery/control-census.json and report.yaml"
+    ref: "m2ir RoMON pilot, 7.25.3; see work/2026-11-romon/proof/r1-r2-header-discovery/control-census.json and work/2026-11-romon/proof/r1-r2-header-discovery/report.yaml"
   - source: sample
     ref: "fixtures/romon/7.25.3-discovery.jsonl, fixtures/romon/7.25.3-streams.jsonl"
   - source: code
     ref: "grawity/wireshark-romon, rom.txt and the Lua dissectors: the first map of the header, the hops and the records"
     url: "https://github.com/grawity/wireshark-romon"
+revision-history:
+  - date: 2026-12-29
+    belief: "a u16 packet type at 14, a u16 length, then the two ids (grawity, rom.txt)"
+    outcome: superseded
+    evidence:
+      - source: sample
+        ref: "fixtures/romon/7.25.3-discovery.jsonl: the length only fits with 24 more bytes between it and the ids. That the type is one byte is grawity's own later reading (romon.lua); byte 15 was always 0"
 
 # ── structure ────────────────────────────────────────────────────────────
 # A `seq` item has an `encoding` from value-encodings and, when that encoding
@@ -78,6 +85,8 @@ structure:
       - { name: hop-count, offset: 54, encoding: u8 }
       - { name: unexplained-55, offset: 55, encoding: bytes, size: 5, unexplained: true }
       - { name: hops, offset: 60, kind: hop, repeat: hop-count }
+      # Seen with exactly one hop only (2094 of 2094 frames), so at 70 and 72.
+      # Whether they follow an even number of hops directly is open.
       - { name: source-port, encoding: u16be }
       - { name: destination-port, encoding: u16be }
       - { name: payload, encoding: bytes, size: eos, profile-naming: required }

@@ -128,12 +128,12 @@ romon-relay:
         role: "that user's password, in clear; raw bytes are refused"
       - key: 0x000006
         name: null
-        tcodes: [0x00, 0x01]
+        tcodes: [0x00, 0x01, 0x09]
         required: false
         role: |
           WinBox sends true. With a user it changes nothing: absent, false,
-          true and u32 1 act alike. Without one it picks the framing, see
-          link-id.framing.
+          true and u32 1 (tcode 0x09) act alike. Without one it picks the
+          framing, see link-id.framing; only the booleans were tried there.
     response:
       - key: 0xfe0001
         name: STD_ID
@@ -192,7 +192,9 @@ romon-relay:
       refused logins included; one refused for its destination does not. It
       starts over when the agent boots.
     # The low byte is the first-message tag of the WinBox session the agent
-    # opens to the target (transport.yaml).
+    # opens to the target (transport.yaml). 06 and 01 were seen as whole first
+    # messages, 05 only as a tag: fixtures/romon/7.25.3-first-payloads.jsonl
+    # and fixtures/romon/7.25.3-streams.jsonl.
     framing:
       0x06: "EC-SRP5 login; with a user"
       0x05: "no user, key 6 true"

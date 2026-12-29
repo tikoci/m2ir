@@ -60,7 +60,7 @@ export const physical = readYaml<{
 	transport: { ethertype: number };
 	scope: { "versions-observed": string[] };
 	structure: Record<string, { size?: number; seq: SeqItem[] }>;
-	"value-encodings": Record<string, { size: number | null }>;
+	"value-encodings": Record<string, { size: number | null; endian?: string }>;
 }>("physical/romon.yaml");
 
 export const profile = readYaml<{
@@ -69,7 +69,7 @@ export const profile = readYaml<{
 	"message-types": Record<string, MessageType>;
 	records: Record<string, RecordType>;
 	"records-not-seen": { tags: number[] };
-	layouts: Layout[];
+	layouts: Scoped & { rows: Layout[] };
 	ports: Record<string, Scoped & { name: string; payload: string }>;
 	"segment-types": Record<string, Scoped & { name: string }>;
 }>("profiles/romon/profile.yaml");
@@ -93,15 +93,19 @@ export interface Struct {
 const hex = (b: Uint8Array) => Buffer.from(b).toString("hex");
 
 export function decodeValue(encoding: string, bytes: Uint8Array): Value {
-	const size = physical["value-encodings"][encoding]?.size;
-	if (size === undefined) throw new Error(`unknown encoding ${encoding}`);
+	const def = physical["value-encodings"][encoding];
+	if (!def) throw new Error(`unknown encoding ${encoding}`);
+	const { size, endian } = def;
 	if (size !== null && size !== bytes.length)
 		throw new Error(`${encoding} takes ${size} B, got ${bytes.length}`);
 	if (encoding === "mac48")
 		return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join(":");
 	if (encoding === "text") return new TextDecoder().decode(bytes);
 	if (encoding === "bytes") return hex(bytes);
-	return bytes.reduce((n, b) => n * 256 + b, 0);
+	if (bytes.length > 1 && endian !== "be" && endian !== "le")
+		throw new Error(`${encoding} has no byte order`);
+	const ordered = endian === "le" ? bytes.toReversed() : bytes;
+	return ordered.reduce((n, b) => n * 256 + b, 0);
 }
 
 /** Walk one structure; `at` is where it starts in the frame. */
@@ -163,6 +167,14 @@ export function decodeStruct(
 	return { value: out, end: pos };
 }
 
+/** A structure that must use up all of `bytes`. */
+export function decodeWhole(name: string, bytes: Uint8Array): Struct {
+	const { value, end } = decodeStruct(name, bytes);
+	if (end !== bytes.length)
+		throw new Error(`${name} ends at ${end} of ${bytes.length}`);
+	return value;
+}
+
 export interface Frame {
 	destination: string;
 	source: string;
@@ -192,11 +204,14 @@ export interface NamedRecord {
 
 /** Name and decode the records of a discovery body with the profile. */
 export function namedRecords(body: Struct): NamedRecord[] {
+	const seen = new Set<number>();
 	return (body["records"] as Struct[]).map((r) => {
 		const tag = r["tag"] as number;
 		const raw = r["value"] as string;
 		const def = profile.records[String(tag)];
 		if (!def) return { tag, name: null, value: raw };
+		if (seen.has(tag) && !def.repeat) throw new Error(`${def.name}: repeated`);
+		seen.add(tag);
 		const bytes = new Uint8Array(Buffer.from(raw, "hex"));
 		if (def.length !== "any" && def.length !== bytes.length)
 			throw new Error(`${def.name}: length ${bytes.length}`);
@@ -204,7 +219,7 @@ export function namedRecords(body: Struct): NamedRecord[] {
 			tag,
 			name: def.name,
 			value: def.struct
-				? decodeStruct(def.struct, bytes).value
+				? decodeWhole(def.struct, bytes)
 				: decodeValue(def.encoding ?? "bytes", bytes),
 		};
 	});

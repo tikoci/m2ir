@@ -11,7 +11,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import {
 	decodeFrame,
-	decodeStruct,
+	decodeWhole,
 	type Frame,
 	type NamedRecord,
 	namedRecords,
@@ -45,6 +45,10 @@ const discovery = readFixture<DiscoveryRecord>(
 );
 const streams = readFixture<StreamRecord>(
 	"fixtures/romon/7.25.3-streams.jsonl",
+);
+
+const firstPayloads = readFixture<{ stream: string; payloadHex: string }>(
+	"fixtures/romon/7.25.3-first-payloads.jsonl",
 );
 
 const messageType = (f: Frame) => {
@@ -114,16 +118,21 @@ describe("romon schema shape", () => {
 			...Object.values(profile.records),
 			...Object.values(profile.ports),
 			...Object.values(profile["segment-types"]),
+			profile.layouts,
 		];
 		expect(scoped.length).toBeGreaterThanOrEqual(14);
-		for (const s of scoped)
+		for (const s of scoped) {
+			expect(s.evidence?.length ?? 0).toBeGreaterThan(0);
 			for (const v of s["versions-seen"])
 				expect(profile.scope["versions-observed"]).toContain(v);
+		}
 		for (const rel of ["physical/romon.yaml", "profiles/romon/profile.yaml"]) {
 			const text = readFileSync(repoPath(rel), "utf8");
 			const paths = text.match(/(?:work|fixtures)\/[\w./-]+\.(?:jsonl?|yaml)/g);
 			expect(paths?.length).toBeGreaterThan(5);
 			for (const p of paths ?? []) expect(existsSync(repoPath(p))).toBe(true);
+			// A path the pattern above would skip.
+			expect(text).not.toMatch(/(?<!\/)\bproof\//);
 		}
 	});
 
@@ -141,11 +150,11 @@ describe("romon discovery frames", () => {
 		expect(frames.length).toBe(50);
 		const used = new Set<number>();
 		for (const { frame, records } of frames) {
-			const i = profile.layouts.findIndex(
+			const i = profile.layouts.rows.findIndex(
 				(l) =>
 					l.type === frame.type && l["hop-count"] === frame.body["hop-count"],
 			);
-			const layout = profile.layouts[i];
+			const layout = profile.layouts.rows[i];
 			if (!layout) throw new Error("no layout for this frame");
 			used.add(i);
 			expect(records.map((r) => r.tag)).toEqual(layout.tags);
@@ -162,7 +171,7 @@ describe("romon discovery frames", () => {
 				layout.route.map((role) => id.get(role) as string),
 			);
 		}
-		expect(used.size).toBe(profile.layouts.length);
+		expect(used.size).toBe(profile.layouts.rows.length);
 	});
 
 	test("no record tag is unknown, and the unseen ones are absent", () => {
@@ -194,6 +203,10 @@ describe("romon discovery frames", () => {
 
 	test("replies carry what /tool/romon/discover printed", () => {
 		expect(agentReplies.length).toBe(24);
+		// The columns with one value of the answering router.
+		expect(
+			Object.values(profile.records).flatMap((r) => r["discover-field"] ?? []),
+		).toEqual(["identity", "version", "board", "uptime"]);
 		for (const { frame, records, cli } of agentReplies) {
 			expect(frame.body["second-id"]).toBe(cli["address"]?.toLowerCase() ?? "");
 			for (const def of Object.values(profile.records)) {
@@ -229,6 +242,24 @@ describe("romon discovery frames", () => {
 		expect([...seen].sort()).toEqual(["100+100", "100+1234", "777+100"]);
 	});
 
+	test("the unicast request does not wait for an answer to the flood", () => {
+		let [early, first] = [0, 0];
+		const steps = new Set(frames.map((f) => f.step));
+		for (const step of steps) {
+			const at = (type: string, hops: number) =>
+				frames.find(
+					(f) =>
+						f.step === step &&
+						f.frame.type === typeNamed(type) &&
+						f.frame.body["hop-count"] === hops &&
+						(type === "discover-request") === (f.direction === "tx"),
+				)?.seq ?? Number.NaN;
+			if (at("discover-request", 1) < at("discover-reply", 0)) early++;
+			if (at("discover-request", 1) < at("discover-request", 0)) first++;
+		}
+		expect([early, first]).toEqual([4, 1]);
+	});
+
 	test("a changed RoMON id moves the ids and no interface MAC", () => {
 		const reply = (step: string) => {
 			const f = agentReplies.find(
@@ -258,7 +289,7 @@ const streamFrames = streams.records.map((r) => {
 		.find(Boolean);
 	if (!port) throw new Error("no known port");
 	const payload = Buffer.from(frame.body["payload"] as string, "hex");
-	const segment = decodeStruct(port.payload, new Uint8Array(payload)).value;
+	const segment = decodeWhole(port.payload, new Uint8Array(payload));
 	return {
 		...r,
 		frame,
@@ -279,6 +310,65 @@ describe("romon frames of both kinds", () => {
 		);
 		expect(hops.length).toBe(24 + 90);
 		for (const [mac, destination] of hops) expect(mac).toBe(destination ?? "");
+	});
+});
+
+describe("romon data frames", () => {
+	/** The target's RoMON id as the client gave it in command 2001. */
+	const asked = readFixture<{
+		request?: { source: string; entries: { key: string; value: unknown }[] };
+	}>("fixtures/winbox-ipc/7.25.3-romon-connect.jsonl").records;
+
+	test("the sender's RoMON id comes first, then the receiver's", () => {
+		const t = profile["message-types"][String(typeNamed("data"))];
+		const roles = [t?.["first-id"], t?.["second-id"]];
+		// Capture 2 is the run of the supplement.
+		const ids = new Set(
+			asked
+				.filter((r) => r.request?.source.includes("supplement"))
+				.map((r) => {
+					const id = r.request?.entries.find((e) => e.key === "0x000004");
+					return String(id?.value).replace("hex:", "");
+				}),
+		);
+		expect(ids.size).toBe(1);
+		const [target] = ids;
+		const later = streamFrames.filter((f) => f.capture === 2);
+		expect(later.length).toBe(32);
+		for (const { frame, direction } of later) {
+			const at = roles.indexOf(direction === "tx" ? "receiver" : "sender");
+			const both = [frame.body["first-id"], frame.body["second-id"]].map(
+				String,
+			);
+			expect(both[at]?.replaceAll(":", "")).toBe(target);
+			for (const id of both)
+				expect([frame.source, frame.destination]).not.toContain(id);
+		}
+	});
+
+	test("a stream starts with a WinBox chunk", () => {
+		const tags = firstPayloads.records.map(({ stream, payloadHex }) => {
+			const p = Buffer.from(payloadHex, "hex");
+			expect(p[0]).toBe(p.length - 2);
+			if (p[1] === 6) {
+				// user, 00, 32-byte public key, parity
+				expect(p.indexOf(0, 2)).toBe(p.length - 34);
+			} else {
+				expect(p.readUInt16BE(2)).toBe(p.length - 4);
+				expect(p.toString("latin1", 4, 6)).toBe("M2");
+			}
+			expect(Number.parseInt(stream, 16)).toBe(p[1] ?? -1);
+			// The same two bytes and size as the first data segment on the wire.
+			const wire = streamFrames.find(
+				(f) => f.capture === 1 && f.stream === stream && f.type === "data",
+			);
+			expect(wire?.bytes).toBe(p.length);
+			expect(wire?.frame.body["payload"]).toStartWith(
+				`${(wire?.frame.body["payload"] as string).slice(0, 20)}${payloadHex.slice(0, 4)}`,
+			);
+			return p[1];
+		});
+		expect(tags).toEqual([6, 1]);
 	});
 });
 
@@ -334,6 +424,17 @@ describe("romon streams", () => {
 							f.direction === direction &&
 							f.type === "ack" &&
 							Math.abs(f.tMs - 10_000) < 100,
+					),
+				).toBe(true);
+		// One stream is in the fixture whole, for 30 s.
+		for (const direction of ["tx", "rx"])
+			for (const at of [10_000, 20_000, 30_000])
+				expect(
+					rowsOf("1 05 closed").some(
+						(f) =>
+							f.direction === direction &&
+							f.type === "ack" &&
+							Math.abs(f.tMs - at) < 100,
 					),
 				).toBe(true);
 	});
