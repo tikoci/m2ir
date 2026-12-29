@@ -1,0 +1,234 @@
+# cspell:ignore grawity mepty multicast bswapl HMACC seqerr hdr neighbour
+# HAND ledger (plan, package A): one row per claim, before any capture of ours.
+# A status here is workflow, not schema `confidence:`. Values: candidate,
+# observed, discriminated, corroborated, promoted, contradicted, blocked.
+#
+# sources: S-ids are in source-inventory.yaml. `static` rows read RouterOS
+# 7.25.3 x86 nova/bin/romon (sha256 7014fc6d...9f653f, static_recon_r01) or the
+# .jg files in the same package (S15); addresses are virtual addresses there.
+# Static reading shows what that build's code does, not what a frame holds.
+scope:
+  static: "RouterOS 7.25.3 x86, routeros-7.25.3.npk (S15)"
+  S4: "RouterOS 7.13 and unknown versions, one network, secrets off"
+  S11: "7.24.x agents; 6.49.13 and 7.21.5 targets; ranges per claim in the notes"
+corrections_to_the_plan:
+  - was: "rom.txt has no 24-byte field, so S4's two files disagree on the header"
+    now: "only rom.txt's closing summary omits it. All its sample frames hold it, and their length fields (0x62, 0x9e, 0x68, 0x7e) are right only with it. S4's files agree here."
+  - was: "tag 4 binary version bytes (04 07 0d = 7.13)"
+    now: "the sample is 04 04 07 0d 66 00: tag 4, length 4, then 07 0d 66 00. The first 04 is the length."
+  - was: "S11's header note disagrees with S4 on type numbering (1 = hello to multicast)"
+    now: "both can be right about what they saw: type 1 is a flood to the multicast address, and type 5 is sent only with secrets (O-hello-needs-secret)"
+
+overlay:
+  - id: O-type-numbers
+    claim: "byte 14 is the message type: 1 Discover, 2 DiscoverResp, 3 Data, 4 SeqErr, 5 Hello"
+    sources: [S4, "static: jump table 0x805b988, handlers named by their log strings"]
+    status: candidate
+    tested_by: R1
+  - id: O-flag-authenticated
+    claim: "byte 15 bit 0 is set when the frame is authenticated; the receiver drops an unset one ('not hashed') unless the port accepts it"
+    sources: ["static: 0x8050786, 0x8050bdf; sender 0x804f392"]
+    status: candidate
+    tested_by: R1, R3
+  - id: O-length
+    claim: "bytes 16-17 are the u16 big-endian frame length, counted from the Ethernet header"
+    sources: [S4, S11, "static: 0x8050738"]
+    status: candidate
+    tested_by: R1
+  - id: O-sequence
+    claim: "bytes 18-25 are a u64 big-endian sequence, one counter per router; the receiver keeps the last value per source MAC and drops anything not greater ('bad seq'). Zero without secrets."
+    sources: ["static: receive 0x805088a-0x8050aa3, send 0x804f3a3"]
+    status: candidate
+    tested_by: R1, R3
+  - id: O-hmac
+    claim: "bytes 26-41 are HMAC-MD5 over the whole frame, Ethernet header included, with this field zero. The key is the secret's bytes. Zero without secrets."
+    sources: ["static: imports HMAC and MD5; 0x8050790-0x8050860", "S1 says MD5"]
+    status: candidate
+    tested_by: R3
+  - id: O-secret-rotation
+    claim: "a sender uses its port's first secret; a receiver tries each non-empty one"
+    sources: ["static: send 0x804f3ef, receive 0x80507c9", "S1 rotation procedure"]
+    status: candidate
+    tested_by: R3
+  - id: O-seqerr-body
+    claim: "type 4 is 50 bytes with no RoMON ids: at 42 the u64 sequence the receiver last accepted. Sent to the frame's source at most once a second; its receiver raises its own counter to it, and only if it is authenticated."
+    sources: ["static: build 0x8050b4b, receive 0x8052482"]
+    status: candidate
+    tested_by: R3
+  - id: O-hello-body
+    claim: "type 5 is 58 bytes with no RoMON ids: 16 random-looking bytes at 42, to the multicast address"
+    sources: ["static: 0x804f796"]
+    status: candidate
+    tested_by: R3
+  - id: O-hello-needs-secret
+    claim: "a hello counts only when authenticated and on a port with secrets; a port without one for 2 s stops forwarding"
+    sources: ["static: 0x805258b, timer 0x7d0", "strings 'first hello', 'hello timeout'"]
+    status: candidate
+    tested_by: R3
+  - id: O-ids
+    claim: "types 1, 2 and 3 have the source RoMON id at 42 and the destination id at 48; ff:ff:ff:ff:ff:ff for a flood"
+    sources: [S4, "static: 0x8050cad, 0x80520da"]
+    status: candidate
+    tested_by: R1
+  - id: O-route-header
+    claim: "at 54 a u8 hop count and a u8 pointer to the current hop, below the count"
+    sources: [S4, "static: 0x8052012"]
+    status: candidate
+    tested_by: R1
+  - id: O-route-hop
+    claim: "each hop is a u32 interface id and a 6-byte interface MAC, not a RoMON id. Each router on the way overwrites its hop with its own incoming interface and the MAC the frame came from, so the reply's route is the request's, reversed."
+    sources: ["static: 0x8052024-0x8052091", "S4 calls them 'link id?' and 'link MAC?'"]
+    status: candidate
+    tested_by: R1, R4
+  - id: O-fragment
+    claim: "in type 3, bytes 56-57 are a datagram id and 58-59 a word: bit 0 fragment, bit 1 last, bits 3-15 the byte offset. S4 has them as 4 unknown zero bytes."
+    sources: ["static: 0x80520fb-0x8052188, Fwd::selfData strings"]
+    status: candidate
+    tested_by: R1, R6
+  - id: O-data-alignment
+    claim: "a type 3 payload starts on a multiple of 4 from the ids, so an even hop count is followed by 2 bytes of padding. S4 only had 3-hop samples."
+    sources: ["static: 0x8051ff4"]
+    status: candidate
+    tested_by: R4
+  - id: O-tlv-framing
+    claim: "types 1 and 2 continue with u8 tag, u8 length, value"
+    sources: [S4, "static: 0x804cfc8"]
+    status: candidate
+    tested_by: R2
+  - id: O-tlv-route
+    claim: "tag 1, 34 bytes: node RoMON id, then two sides of u32 interface id, u16 L2MTU, u16 cost, interface MAC. One per router passed."
+    sources: [S4, "static: 0x8051eff, 0x8051f4f"]
+    status: candidate
+    tested_by: R2
+  - id: O-tlv-2
+    claim: "tag 2 is not used: the 7.25.3 parser handles 1, 3, 4, 5 and 6 and skips the rest"
+    sources: ["static: 0x804df4a-0x804dfca", "S4 never saw it"]
+    status: candidate
+    tested_by: R2
+  - id: O-tlv-text
+    claim: "tag 3 is the identity and tag 5 the board, both text"
+    sources: [S4, "static: 0x804df54, 0x804df89"]
+    status: candidate
+    tested_by: R2
+  - id: O-tlv-version
+    claim: "tag 4 is 4 bytes: major, minor, a letter ('f' in the 7.13 sample), a number"
+    sources: [S4, "static: a big-endian u32, 0x804df79"]
+    status: candidate
+    tested_by: R2
+  - id: O-tlv-uptime
+    claim: "tag 6 is a u32 uptime in seconds, sent since 7.17"
+    sources: ["static: 0x804dfbb", "7.17 changelog note, S9", "S11: no uptime from a RouterOS 6 neighbour"]
+    status: candidate
+    tested_by: R2
+  - id: O-ports
+    claim: "a type 3 payload starts with u16 source and destination ports: 1 ping, 3 SSH, 4 WinBox"
+    sources: [S4, S11]
+    status: candidate
+    tested_by: R1, R5, R7
+  - id: O-stream-header
+    claim: "ports 3 and 4 then carry u8 type, u8 unknown, u32 sequence, u32 acknowledgement"
+    sources: [S4, "static: Stream::portRecv 0x805859a wants 10 bytes or more"]
+    status: candidate
+    tested_by: R6
+  - id: O-stream-types
+    claim: "stream types: 0 CONNECT, 1 ACCEPT, 3 ACK, 5 RESET, and by elimination 2 DATA, 4 CLOSE"
+    sources: ["static: 0x80585ec, 0x80586e1", S4]
+    status: candidate
+    tested_by: R6
+
+relay:
+  - id: W-connect
+    claim: "command 2001 to [2] with the target's RoMON id (raw, key 4), user (key 7), password (key 8) and true at key 6; the reply has the link id at 0xfe0001"
+    sources: [S11, "static_recon_r01: mproxy CMD_ROMON_CONNECT"]
+    status: candidate
+    tested_by: W1
+  - id: W-connect-key-6
+    claim: "key 6 is a bool of unknown meaning, true from WinBox and also in the reply"
+    sources: [S11, static_recon_r01]
+    status: candidate
+    tested_by: W1
+  - id: W-agent-login-option
+    claim: "WinBox logs in to the agent as `name+r`; a plain login opens links too, and a `+r` session may not read [127,2]"
+    sources: [S11]
+    status: candidate
+    tested_by: W1
+  - id: W-agent-policy
+    claim: "the agent's user needs the `romon` policy for command 2001"
+    sources: ["static_recon_r01: mask 0x10000"]
+    status: candidate
+    tested_by: W3
+  - id: W-routing
+    claim: "SYS_TO [2, link, path...] reaches the target's handler; replies come from the same path"
+    sources: [S11]
+    status: candidate
+    tested_by: W2
+  - id: W-trace
+    claim: "0xff001c lists every router a reply passed"
+    sources: [S11]
+    status: candidate
+    tested_by: W2
+  - id: W-errors
+    claim: "an unreachable id answers 0xfe0006 `timeout` after about 5 s; a refused target login 0xfe0009; a missing id 0xfe0006 `bad destination or port`"
+    sources: [S11]
+    status: candidate
+    tested_by: W3
+  - id: W-lost-link
+    claim: "a lost link answers nothing; about 5.5 s later the agent pushes logout 0xfe0014 from [0xff0003, link]"
+    sources: [S11]
+    status: candidate
+    tested_by: W3
+  - id: W-close
+    claim: "nothing the client sends ends a link; the agent reaps dead ones after 30 s to minutes, or when its slots fill"
+    sources: [S11]
+    status: candidate
+    tested_by: W4
+  - id: W-session-limit
+    claim: "an agent holds 100 WinBox and Dude sessions, dead links included"
+    sources: [S11, "static_recon_r01: string 'too many winbox/dude sessions'"]
+    status: candidate
+    tested_by: W4
+  - id: W-romon-handlers
+    claim: "[127,1] ports (1 interface, 2 forbid, 3 cost, 4 secrets), [127,2] settings (1 enabled, 2 id, 3 secrets, 0x65 current id) and ping, [127,4] discovery (1 address to 0xa uptime)"
+    sources: ["static: roteros .jg in 7.25.3", S11]
+    status: candidate
+    tested_by: W1, R2
+
+terminal:
+  - id: T-login-fields
+    claim: "0x0a0065 to [76]: password at key 1, terminal type at 2, columns at 3, rows at 4; the session id comes back at 0xfe0001"
+    sources: [S11]
+    status: candidate
+    tested_by: T1
+  - id: T-login-fields-bootstrap
+    claim: "columns, rows and terminal type are at keys 5 to 7"
+    sources: ["m2ir bootstrap notes, issue #25"]
+    conflicts_with: T-login-fields
+    status: candidate
+    tested_by: T1
+  - id: T-data
+    claim: "0x0a0067 in both directions: bytes at key 2, session id at 0xfe0001; from the client key 3 acknowledges"
+    sources: [S11]
+    status: candidate
+    tested_by: T1
+  - id: T-acknowledge
+    claim: "key 3 is the running total of terminal bytes received; output stops about 8 KB past it"
+    sources: [S11]
+    status: candidate
+    tested_by: T1
+  - id: T-close
+    claim: "0x0a0066 closes the session, and the router sends it when the shell ends"
+    sources: [S11]
+    status: candidate
+    tested_by: T1
+
+cdb:
+  - id: C-agent-field
+    claim: "a record is a RoMON target when ROMON_AGENT (key 0x0b) is not empty; the agent's own record names itself"
+    sources: ["profiles/winbox-cdb/profile.yaml"]
+    status: candidate
+    tested_by: W6
+  - id: C-agent-lookup
+    claim: "WinBox finds the agent's credentials by looking the agent up in its saved list"
+    sources: ["S14: getRomonAgentModel, 'RoMON Agent doesn't exist'", S1]
+    status: candidate
+    tested_by: W6

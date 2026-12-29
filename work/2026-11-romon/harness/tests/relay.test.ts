@@ -1,0 +1,254 @@
+// cspell:ignore nnew madmin
+import { describe, expect, test } from "bun:test";
+import {
+	decodeM2,
+	type EncEntry,
+	encBytes,
+	encodeM2,
+	encStr,
+	encU32,
+	encU32Array,
+	findEntry,
+	type M2Message,
+} from "../../../2026-10-chr-extraction/ws3c/m2.ts";
+import type { CorrelatedTransport } from "../../../2026-11-winbox-attributes/harness/correlate.ts";
+import { requireOwned } from "../lab-machines.ts";
+import { findLeaks } from "../redact.ts";
+import {
+	AgentSession,
+	connectFields,
+	isLinkLogout,
+	linkPath,
+	parseRomonId,
+	type TranscriptRecord,
+} from "../relay.ts";
+import { CursorProbe, plainText, Terminal } from "../terminal.ts";
+
+const PASS = "Lab-target-password";
+const TARGET = { romonId: "02:bb:00:00:00:02", user: "bob", pass: PASS };
+
+/** A router that answers each request with what `answer` returns, in order. */
+class FakeRouter implements CorrelatedTransport {
+	readonly got: M2Message[] = [];
+	private queue: Uint8Array[] = [];
+	private wake: (() => void) | null = null;
+	constructor(private readonly answer: (m: M2Message) => EncEntry[][]) {}
+	async send(plain: Uint8Array): Promise<void> {
+		const m = decodeM2(plain);
+		this.got.push(m);
+		for (const reply of this.answer(m)) this.push(reply);
+	}
+	push(entries: EncEntry[]): void {
+		this.queue.push(encodeM2(entries));
+		this.wake?.();
+	}
+	async recv(): Promise<Uint8Array> {
+		while (this.queue.length === 0)
+			await new Promise<void>((r) => {
+				this.wake = r;
+			});
+		return this.queue.shift() as Uint8Array;
+	}
+}
+const value = (m: M2Message, k: number) => findEntry(m, k)?.value;
+const reqId = (m: M2Message) => encU32(0xff0006, value(m, 0xff0006) as number);
+
+function session(router: FakeRouter) {
+	const records: TranscriptRecord[] = [];
+	const s = new AgentSession(router, 42, () => {}, {
+		label: "agent",
+		secrets: [PASS],
+		onRecord: (r) => records.push(r),
+		requestTimeoutMs: 200,
+	});
+	return { s, records };
+}
+const logout = (from: number[]) => [
+	encU32(0xff0007, 0xfe0014),
+	encU32Array(0xff0002, from),
+];
+
+describe("relay client", () => {
+	test("the connect request has exactly these bytes", () => {
+		expect(Buffer.from(encodeM2(connectFields(TARGET))).toString("hex")).toBe(
+			[
+				"4d32",
+				"06000001",
+				`0800002113${Buffer.from(PASS).toString("hex")}`,
+				`0700002103${Buffer.from("bob").toString("hex")}`,
+				"040000310602bb00000002",
+			].join(""),
+		);
+	});
+
+	test("bad RoMON ids are refused", () => {
+		for (const id of [
+			"",
+			"02:bb:00:00:00",
+			"02-bb-00-00-00-02",
+			"zz:bb:00:00:00:02",
+		])
+			expect(() => parseRomonId(id)).toThrow("bad RoMON id");
+	});
+
+	test("connect, then a routed request; a push in front of the reply is kept", async () => {
+		const router = new FakeRouter((m) =>
+			value(m, 0xff0007) === 2001
+				? [logout([0xff0003, 9]), [reqId(m), encU32(0xfe0001, 5)]]
+				: [[reqId(m), encStr(0x16, "7.25.3")]],
+		);
+		const { s, records } = session(router);
+		const c = await s.connect(connectFields(TARGET));
+		if (c.status !== "open") throw new Error(c.status);
+		expect(c.link).toBe(5);
+		await s.request(linkPath(c.link, [13, 4]), 7);
+		expect(router.got.map((m) => value(m, 0xff0001))).toEqual([
+			[2],
+			[2, 5, 13, 4],
+		]);
+		const pushed = s.take((r) => r.cmd === 0xfe0014);
+		expect(pushed.length).toBe(1);
+		const push = pushed[0];
+		if (!push) throw new Error("no push");
+		expect(isLinkLogout(push, 9)).toBe(true);
+		expect(isLinkLogout(push, 5)).toBe(false);
+		// The transcript: routes kept, credentials gone, no bytes.
+		expect(records.map((r) => r.path)).toEqual([
+			[2],
+			[0xff0003, 9],
+			null,
+			[2, 5, 13, 4],
+			null,
+		]);
+		const out = JSON.stringify(records);
+		expect(findLeaks(Buffer.from(out), { target: PASS })).toEqual([]);
+		expect(out).not.toMatch(/bob|plaintextHex/);
+		expect(records[0]?.redacted.sort()).toEqual(["0x000007", "0x000008"]);
+		await Promise.race([s.close(), Bun.sleep(10)]);
+	});
+
+	test("refusal and silence are outcomes, not exceptions", async () => {
+		const refuse = session(
+			new FakeRouter((m) => [
+				[
+					reqId(m),
+					encU32(0xff0004, 2),
+					encU32(0xff0008, 0xfe0006),
+					encStr(0xff0009, "timeout"),
+				],
+			]),
+		);
+		expect(await refuse.s.connect(connectFields(TARGET))).toMatchObject({
+			status: "refused",
+			errno: 0xfe0006,
+			errstr: "timeout",
+		});
+		const silent = session(new FakeRouter(() => []));
+		expect((await silent.s.connect([], { timeoutMs: 30 })).status).toBe(
+			"timeout",
+		);
+	});
+});
+
+describe("terminal", () => {
+	const DATA = 0x0a0067;
+	const output = (id: number, s: string, path = [2, 5, 76]) => [
+		encU32Array(0xff0002, path),
+		encU32(0xff0007, DATA),
+		encU32(0xfe0001, id),
+		encBytes(2, new TextEncoder().encode(s)),
+	];
+	const open = async (router: FakeRouter) => {
+		const { s, records } = session(router);
+		const { terminal } = await Terminal.open(s, { prefix: [2, 5], pass: PASS });
+		if (!terminal) throw new Error("no terminal");
+		return { t: terminal, records };
+	};
+	const login = (m: M2Message) =>
+		value(m, 0xff0007) === 0x0a0065 ? [[reqId(m), encU32(0xfe0001, 3)]] : [];
+
+	test("login through a link; probes answered; acknowledgement is a byte total", async () => {
+		const router = new FakeRouter(login);
+		const { t, records } = await open(router);
+		expect(value(router.got[0] as M2Message, 0xff0001)).toEqual([2, 5, 76]);
+		router.push(output(3, "\x1b[H\x1b[9999B\x1bZ\x1b[6n"));
+		router.push(output(4, "another terminal's output"));
+		router.push(output(3, "[admin@x] > "));
+		expect(await t.readUntil((x) => x === "prompt", 500)).toBe("prompt");
+		const total = "\x1b[H\x1b[9999B\x1bZ\x1b[6n[admin@x] > ".length;
+		expect(t.received).toBe(total);
+		const sent = router.got.map((m) => ({
+			input:
+				value(m, 2) instanceof Uint8Array
+					? Buffer.from(value(m, 2) as Uint8Array).toString()
+					: null,
+			ack: value(m, 3),
+		}));
+		expect(sent).toContainEqual({
+			input: "\x1b[?1;0c\x1b[25;1R",
+			ack: total,
+		});
+		expect(sent.at(-1)).toEqual({ input: null, ack: total });
+		expect(
+			findLeaks(Buffer.from(JSON.stringify(records)), { p: PASS }),
+		).toEqual([]);
+	});
+
+	test("never types into a password change, probe answers included", async () => {
+		const router = new FakeRouter(login);
+		const { t } = await open(router);
+		router.push(
+			output(
+				3,
+				"Change your password (Ctrl-C to skip)\r\n\x1b[6nnew password> ",
+			),
+		);
+		expect(await t.readUntil((x) => x === "change-password", 500)).toBe(
+			"change-password",
+		);
+		await expect(t.type("/quit\r")).rejects.toThrow("password change");
+		expect(router.got.some((m) => value(m, 2) instanceof Uint8Array)).toBe(
+			false,
+		);
+		await t.type("\x03");
+		expect(value(router.got.at(-1) as M2Message, 2)).toEqual(
+			new Uint8Array([3]),
+		);
+	});
+
+	test("cursor probe: a sequence split across messages, width after height", () => {
+		const p = new CursorProbe(80, 25);
+		expect(p.feed("\x1b[H\x1b[99")).toBe("");
+		expect(p.feed("99B\x1b[6n")).toBe("\x1b[25;1R");
+		expect(p.feed("\x1bD\x1b[9999A\x1b[6n")).toBe("\x1b[1;1R");
+		expect(p.feed("\x1b[H\x1b[9999C\x1b[6n")).toBe("\x1b[1;80R");
+		expect(plainText("\x1b[m\x1b[36madmin\x1b[m")).toBe("admin");
+	});
+});
+
+describe("lab ownership", () => {
+	const live = {
+		name: "romon-agent",
+		createdAt: "2026-12-29T22:00:00.000Z",
+		version: "7.25.3",
+		status: "running",
+		networks: [],
+	};
+	const record = { name: live.name, createdAt: live.createdAt };
+	test("needs the name and createdAt to match a record", () => {
+		expect(requireOwned("romon-agent", [record], [live])).toBe(live);
+		expect(() => requireOwned("romon-agent", [], [live])).toThrow(
+			"needs the user's yes",
+		);
+		expect(() =>
+			requireOwned(
+				"romon-agent",
+				[{ ...record, createdAt: "2026-01-01T00:00:00.000Z" }],
+				[live],
+			),
+		).toThrow("not the same machine");
+		expect(() => requireOwned("romon-agent", [record], [])).toThrow(
+			"no quickchr machine",
+		);
+	});
+});
