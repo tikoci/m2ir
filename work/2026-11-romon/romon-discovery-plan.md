@@ -93,9 +93,10 @@ work stay parked.
 
 The winbox-ipc probe track that live legs were sequenced after has
 landed (winbox-attributes Phase K, jg-descriptors #14). Live legs here
-are unblocked. Writes go only to CHRs this track creates, which need no
-approval; any other router needs a per-leg yes (see *Budgets and
-gates*).
+are unblocked. An approval-free write needs a live match on a
+`lab.machines` record (name and quickchr `createdAt`); any other router
+needs the user's explicit yes for that leg in the current session (see
+*Budgets and gates*).
 
 Read `README.md`, `DESIGN.md`, `llms.txt`, the WinBox profile guide, and
 applicable `.github/instructions/` first. Then read the source inventory
@@ -269,8 +270,9 @@ replay promotes it.
   record. Any other router (real hardware, or a quickchr machine this
   track did not create) is written only after the user's explicit
   per-leg yes (*Budgets and gates*) and is never added to
-  `lab.machines`. Each keeps its quickchr management NIC for
-  control (centrs) and observation (`/user/active`). User-mode NICs
+  `lab.machines`. Both track-created lab CHRs keep their quickchr
+  management NICs for control (centrs) and observation
+  (`/user/active`). User-mode NICs
   share no L2, so RoMON reaches the target only over the link.
 - One `socket::<link>` between them, created with `capture=on` and a
   `capture-dir` outside the repo on both ends, so every frame is
@@ -641,7 +643,8 @@ slices hold leg sheets + report + fragment, no live artifacts.
   `fragment_for`, per-target `action`/`lines[]`/`rationale`, and
   `not_proposed[]`.
 - Minimal leg sheet (`leg-*.yaml`): `id`, `kind`, `status`,
-  `question`, `vm` (names, RouterOS, arch, end state; ports
+  `question`, `vm` (router identities, with VM names and quickchr
+  `createdAt` for virtual targets; RouterOS, arch, end state; ports
   re-resolved live, never hardcoded), `tooling` (control via centrs,
   capture via the frozen script, console tee required), `counting_rule`,
   `budget {counted_writes, reboots, sessions, itemized}`,
@@ -666,11 +669,14 @@ slices hold leg sheets + report + fragment, no live artifacts.
   is data); all captures and native reads 0w; quickchr start/stop 0r.
   Relay opens are not writes, but a leg that opens more than a few
   states a session budget.
-- Writes to CHRs this track created (recorded in `handoff.yaml`
-  `lab.machines`) need no approval: they are test routers. A write to any router this track did
-  not create — real hardware, or another project's quickchr machine —
-  needs the user's explicit per-leg "yes" in that session. Either way,
-  each write leg needs a stated budget, named VMs/ports, baseline
+- Writes to CHRs this track created need no approval: they are test
+  routers. Approval-free means a live match on both name and quickchr
+  `createdAt` against a `handoff.yaml` `lab.machines` record; a name
+  alone is not enough. Without that match — real hardware, another
+  project's quickchr machine, or a machine that reuses a recorded
+  name — the write needs the user's explicit per-leg "yes" in that
+  session. Either way, each write leg needs a stated budget, named
+  router identities and ports (VM names for virtual targets), baseline
   snapshot, restore step, and stop conditions BEFORE it runs, and its
   spend is recorded. Read-only census needs none of this. Validate any RouterOS command with
   centrs before sending it; treat a rejection as data, not an obstacle
@@ -874,10 +880,12 @@ Hard gates:
   machines whose name and createdAt are recorded in handoff.yaml
   lab.machines. A write to any other router - real hardware, or another
   project's quickchr machine - needs the user's explicit per-leg "yes"
-  in this session. If a romon-* name already exists before you create
-  it, stop; never adopt it. Every write leg, approved or not,
-  needs a stated budget (counted writes + reboots, and sessions where
-  it opens relays), named VMs/ports, baseline snapshot, restore step,
+  in this session. Approval-free needs a live match on both name and
+  createdAt; a name alone is not enough. If a romon-* name already
+  exists before you create it, stop; never adopt it. Every write leg,
+  approved or not, needs a stated budget (counted writes + reboots,
+  and sessions where it opens relays), named router identities and
+  ports (VM names for virtual targets), baseline snapshot, restore step,
   and stop conditions BEFORE it runs. Validate any RouterOS command with centrs
   before sending it; treat a rejection as data, not an obstacle to
   route around.
@@ -906,9 +914,10 @@ Sequence:
    {complete, evidence[], unresolved[]} and writes its full report to
    its proof/ directory - chat text is not the record.
 3. You: reconcile, write the L0 leg sheet, create and record the
-   romon-* CHRs, and run the pilot (L0, W1, R1, R2). STOP for the
-   user's per-leg yes only before a write to a router this track did
-   not create; never take one from a general go-ahead.
+   romon-* CHRs, and run the pilot (L0, W1, R1, R2). Before each write,
+   check the target's live name and createdAt against lab.machines;
+   STOP for the user's per-leg yes whenever that match is absent, and
+   never take one from a general go-ahead.
 4. Reviewer worker (fresh context), once the pilot evidence exists and
    before promotion: independently reconstruct one new mapping per
    pilot slice from raw evidence, without reading the proposer's
@@ -944,10 +953,10 @@ protocol, handoff rule), verify that
 the handoff's `checkpoint:` value, then continue exactly at next_action.
 
 Standing rules (full text in the plan): you coordinate and integrate,
-up to 3 bounded workers; workers never edit canonical YAML; writes go
-to romon-* CHRs recorded in handoff.yaml lab.machines without approval,
-and to any other
-router only with a fresh per-leg "yes" obtained in YOUR session (prior
+up to 3 bounded workers; workers never edit canonical YAML; a write
+needs no approval only when the target's live name and createdAt match
+a handoff.yaml lab.machines record, and otherwise needs a fresh per-leg
+"yes" obtained in YOUR session (prior
 approvals do not carry over); secrets and relay credentials never in
 commands, chat, or committed bytes; no RoMON work goes to centrs before
 the consumer gate passes. End every session with a written
