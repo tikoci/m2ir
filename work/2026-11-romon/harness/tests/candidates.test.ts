@@ -22,11 +22,10 @@ test("candidates.yaml: every claim has a unique id, known sources, a status and 
 	const inventory = load<{ sources: Array<{ id: string }> }>(
 		"source-inventory.yaml",
 	);
-	const slices = new Set(
-		load<{ slices: { queued: string[] } }>("handoff.yaml").slices.queued.map(
-			(s) => s.split("-")[0],
-		),
-	);
+	const { done, queued } = load<{
+		slices: { done: string[]; queued: string[] };
+	}>("handoff.yaml").slices;
+	const slices = new Set([...done, ...queued].map((s) => s.split("-")[0]));
 	const known = new Set(inventory.sources.map((s) => s.id));
 	const ids = rows.map((r) => r.id);
 	expect(new Set(ids).size).toBe(ids.length);

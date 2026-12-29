@@ -31,7 +31,10 @@ export function recordedMachines(path = HANDOFF): LabMachine[] {
 export function saveMachines(machines: LabMachine[], path = HANDOFF): void {
 	const doc = parseDocument(readFileSync(path, "utf8"));
 	doc.setIn(["lab", "machines"], doc.createNode(machines));
-	writeFileSync(path, doc.toString({ lineWidth: 0 }));
+	writeFileSync(
+		path,
+		doc.toString({ lineWidth: 0, flowCollectionPadding: false }),
+	);
 }
 
 export function liveMachines(): LiveMachine[] {

@@ -185,11 +185,13 @@ export function decodeOverlay(frame: Uint8Array): OverlayDecode {
 		r.u64("header.sequence");
 		r.hex(16, "header.hmac");
 		if (type === 1 || type === 2) {
-			r.mac("discover.source-id");
-			r.mac("discover.destination-id");
+			// A reply keeps the request's order: the requester stays first.
+			r.mac("discover.requester-id");
+			r.mac("discover.responder-id");
 			const count = r.u8("route.count");
 			r.u8("route.pointer");
-			r.hex(6, "route.unknown");
+			r.u8("route.mode?"); // 0 in a flood, 1 with a hop list
+			r.hex(5, "route.unknown");
 			readHops(r, count);
 			readTlvs(r);
 		} else if (type === 3) {

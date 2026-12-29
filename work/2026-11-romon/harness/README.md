@@ -7,6 +7,7 @@ decodes it is a hypothesis too.
 | File | Does |
 | --- | --- |
 | `lab.ts` | creates, checks and removes the two-router lab (`up`, `check`, `down`) |
+| `lab-setup.ts` | L0's writes: RoMON on, lab groups and users, with a snapshot before and after |
 | `lab-machines.ts` | the write gate: live name and `createdAt` must both match `handoff.yaml` |
 | `lab-secrets.ts` | throwaway credentials, in `~/.local/state/m2ir-romon/` with the captures |
 | `pcap.ts`, `overlay.ts` | read quickchr's per-NIC capture; decode a RoMON frame into fields that cover every byte |

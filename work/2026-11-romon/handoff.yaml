@@ -10,21 +10,25 @@
 # checkpoint label instead (plan, durable handoff rule):
 #   git log -1 --format=%s -- work/2026-11-romon/handoff.yaml
 # must start with the value of checkpoint below.
-checkpoint: "feat(romon): A/B startup"
+checkpoint: "feat(romon): pilot"
 # Machines this track created. A write needs no approval only on a machine
 # listed here with the same name and quickchr createdAt (plan, Lab shape).
 lab:
-  machines: []
+  machines:
+    - name: romon-agent
+      createdAt: 2026-12-29T22:13:28.084Z
+    - name: romon-target
+      createdAt: 2026-12-29T22:13:28.511Z
 r0_written_at: 53649dc81fe8f8bebec8b42e2e65ee0dddd03f2d
 base: abc6089 (origin/main when the branch was cut)
 branch: research/romon-ab-startup
-pr: PENDING
-git_status: "A/B committed and pushed in the commit whose subject starts with the checkpoint label; clean"
+pr: 27
+git_status: "pilot L0, W1, R1 and R2 committed and pushed in the commit whose subject starts with the checkpoint label; clean"
 dirty_files: []
 slices:
-  done: [R0-harvest-static-plan, R0.1-relay-first-revision, S0, A-B-startup]
+  done: [R0-harvest-static-plan, R0.1-relay-first-revision, S0, A-B-startup, L0-lab, W1-open-link, R1-header-census, R2-discover-tlv]
   in_progress: []
-  queued: [L0-lab, W1-open-link, R1-header-census, R2-discover-tlv, pilot-blind-review, D-pilot, W2-routing, W3-failures, W4-lifetime, T1-terminal, W5-terminal-via-relay, W6-winbox4-cdb, S1-romon-ssh, R3-secrets-discrimination, R4-forwarding-multihop, R5-ping-echo, R6-stream-engine, R7-ssh-stream, version-reruns, G-consumer-gate]
+  queued: [pilot-blind-review, D-pilot, W2-routing, W3-failures, W4-lifetime, T1-terminal, W5-terminal-via-relay, W6-winbox4-cdb, S1-romon-ssh, R3-secrets-discrimination, R4-forwarding-multihop, R5-ping-echo, R6-stream-engine, R7-ssh-stream, version-reruns, G-consumer-gate]
   retired: "R8 (WinBox agent) became track W; R9 (promotion) became D-pilot plus per-batch promotion in E"
 r0_record:
   complete: true
@@ -53,17 +57,20 @@ budgets_approved_vs_spent:
   R0.1-relay-first-revision: { approved: "0w+0r", spent: "0w+0r", result: "complete; plan R0.1, inventory S11-S16 + static_recon_r01, issues #24 rewritten, #25 and #26 opened" }
   S0: { approved: "0w+0r", spent: "0w+0r", result: "checkpoint label holds on main abc6089; romon, mproxy, mepty, libumsg and npk hashes for 7.25.3 re-checked, all match; Rosetta 0.12.2 counts match" }
   A-B-startup: { approved: "0w+0r", spent: "0w+0r", result: "ledger, Rosetta inventory, harness and tests; proof/ab-startup/report.yaml" }
-  TOTAL: { approved: "0w+0r", spent: "0w+0r" }
+  L0-lab: { approved: "10w+0r", spent: "10w+0r", result: "two routers discover each other; proof/l0-lab/report.yaml" }
+  W1-open-link: { approved: "0w+0r, 50 sessions", spent: "0w+0r, 42 sessions", result: "keys 4, 7, 8 open a link; proof/w1-open-link/report.yaml" }
+  R1-R2: { approved: "10w+0r", spent: "10w+0r, 1 session", result: "header and discovery layout; proof/r1-r2-header-discovery/report.yaml" }
+  TOTAL: { approved: "20w+0r", spent: "20w+0r" }
 counts_now:
   profiles: "romon profile does not exist yet (0 files)"
   fields: "0 promoted"
-  evidence: "0 committed"
+  evidence: "L0, W1, R1 and R2 under proof/"
   tests: "S0 on main abc6089: bun run ci 685 pass / 0 fail, 77 files. After A/B: 724 pass / 0 fail, 81 files, of which 39 are this track's. The next session re-measures"
   lint: "bun run lint:ci green at A/B"
 vm_state:
   all_stopped: true
-  detail: "no VM touched by this track (R0 was harvest + static + docs only)"
-  baselines_restored: "n/a — no lab state created"
+  detail: "romon-agent and romon-target (7.25.3) exist, stopped, with RoMON on and the lab users in place; start with quickchr start. Credentials and raw captures are in ~/.local/state/m2ir-romon on the lab Mac"
+  baselines_restored: "R1/R2 settings restored. The target's derived current-id is ether1's MAC now, not ether2's: read it before connecting"
   assignments_next: {}
 tooling_lessons_new:
   - "Generic web search (DDG/Bing/Mojeek) is unusable from the lab; harvest via direct endpoints (manual, GitHub API, Discourse search.json, MUM pages, Wayback, YouTube oEmbed)"
@@ -93,6 +100,6 @@ since_r01:
   - "Write gate (user, 2026-12-29): CHRs this track creates are test routers and need no write approval. Approval-free requires a live match on both name and quickchr createdAt against lab.machines; without that match (real hardware, another project's quickchr machine, or a reused name) a write needs a per-leg yes. This replaces the per-leg yes for every write leg in R0 and the first R0.1 commit; the since_r0 note above predates it."
   - "PR #17 codex review (gpt-6.2-sol, high) on 087d27c: credential-safe M2 record shape and a redaction check; ownership recorded by name + createdAt; checkpoint survives squash merge (PR title carries the label); B made offline with live checks moved to C; D scoped to the pilot; Rosetta changelog query fixed (description column; 0.12.0 gone); generated Rosetta output moved to rosetta-inventory.yaml; drop-one replay scoped; #26 gate uses its full done-when; grawity variants, tik4net scope, Rustbox tests, centrs #736 and unicast destinations recorded in source-inventory.yaml."
   - "PR #17 review: wire-identical wording replaced by static similarity; resume check moved from a SHA to the checkpoint label."
-next_action: "Pilot, starting with L0: write proof/l0-lab/leg-l0.yaml, run harness/lab.ts up (it refuses existing names and records name + createdAt in lab.machines), enable RoMON, create the lab users, take the baseline. Then W1, R1, R2, the blind review and D-pilot. Claims to test are in candidates.yaml. Run harness/check-redaction.ts before staging anything a leg wrote."
+next_action: "Blind review of the pilot (plan, Reviewer protocol): a fresh-context reviewer, offline, reads the step-* and control-* files and scripts of proof/l0-lab, w1-open-link and r1-r2-header-discovery before the reports, writes proof/pilot-reviewer/, then the coordinator reconciles. Then D-pilot: promote to profiles/winbox-ipc/mproxy.yaml (command 2001) and a new profiles/romon/. The candidates.yaml rows with a result line are the list. Do not start W2 or R3 before D-pilot."
 # Historical (R0). Superseded by next_action above; kept as the record.
 next_action_r0: "SUPERSEDED. R0 checkpoint is committed and pushed. Before A-B-startup: fold the since_r0 winbox leads into the candidate ledger (read work/2026-11-jg-descriptors/README.md and work/2026-11-winbox-attributes/handoff.yaml for RoMON-relevant findings), re-check the repo test/lint baseline (no longer 407/0; winbox-attributes recorded 421/0, jg-descriptors 625/0), then run A-B-startup (inventory generation, candidate ledger, harness skeleton, static entry-point pass). Live legs (R1+) are unblocked by sequencing but each needs the user's per-leg yes in that session."

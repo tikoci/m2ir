@@ -51,10 +51,10 @@ describe("overlay codec", () => {
 		expect(frame.length).toBe(0x62);
 		const d = decodeOverlay(frame);
 		expect(d.ok).toBe(true);
-		expect(d.fields.find((f) => f.name === "discover.source-id")).toEqual({
+		expect(d.fields.find((f) => f.name === "discover.requester-id")).toEqual({
 			off: 42,
 			len: 6,
-			name: "discover.source-id",
+			name: "discover.requester-id",
 			value: "02:aa:00:00:00:01",
 		});
 		expect(field(d, "header.length")).toBe(98);

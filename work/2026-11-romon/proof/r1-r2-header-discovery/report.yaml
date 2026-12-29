@@ -1,0 +1,43 @@
+# cspell:ignore pcaps
+complete: true
+date: 2026-12-29
+worker: coordinator
+leg: R1-R2-header-discovery
+verdict: "COMPLETE 10w+0r: header and discovery layout hold for 3012 frames without secrets; id, identity and cost are told apart; one field stays open"
+spend: { approved: "10w+0r", spent: "10w+0r", machines: [romon-agent, romon-target] }
+tooling:
+  script: "r1r2.ts, refresh.ts, census.ts"
+  shape: "host-side pcap at both ends, decoded by harness/overlay.ts"
+  validation: "explain.json: 10 of 10 pass"
+  note: "after the run r1r2.ts changed only in how it throws when a restore fails (a lint rule); the evidence is from the version before"
+coverage: "message types 1, 2 and 3, secrets off, one hop, 7.25.3 at both ends, WinBox streams only"
+proven:
+  - "P-r1-header: type, flags 0, length and 24 zero bytes in every frame; header.length equals the frame length in 3012 of 3012 (control-census.json)"
+  - "P-r1-both-ends: every frame at the agent is byte-identical at the target. One target frame is missing at the agent: a DATA segment the link lost, sent again after 25 ms with the same bytes"
+  - "P-r1-id-order: in types 1 and 2 the requester's id is at 42 and the responder's at 48, or ff in a request"
+  - "P-r1-two-phases: /tool/romon/discover floods a request with no hops to the multicast address, then asks each router it found again by unicast with a hop list (step-r2-discovery.jsonl)"
+  - "P-r1-refresh: with no stream open, 0 RoMON frames in 50 s; with one, both ends flood 3 requests at once and again about every 21 s (control-refresh.json)"
+  - "P-r2-node-id: the target's id change moved the responder id and the route entry's node, and no interface MAC"
+  - "P-r2-cost-sides: target port cost 1234 appeared only in side a of the target's route entry, agent port cost 777 only in side b of the agent's; the CLI showed 1334 and 877, each the sum of both"
+  - "P-r2-identity: tag 3 and the frame length followed the identity change and its reversal"
+  - "P-r2-uptime: tag 6 equals the CLI uptime in seconds"
+  - "P-r2-tag-2-absent: only tags 1, 3, 4, 5 and 6 occur in 936 discovery messages"
+disproven:
+  - "O-ids for type 2: 42 is not the sender there"
+unresolved:
+  - "U-r2-mtu: side a's u16 went from 1500 to 0 with ether2 mtu 1400 and stayed 0 after 1500 was restored, while the CLI l2mtu stayed 1500. The binary treats 0 as 1500. Next: hardware or an interface with a settable L2MTU"
+  - "U-r2-version-letter: 'f' in the version's third byte. Next: the 7.26rc4 rerun"
+  - "U-r1-type-3-ids: sender or requester order in type 3, and hop reversal. Next: R4, with ids that are not interface MACs"
+  - "U-r1-current-id: the target's id did not return to ether2's MAC after id was set back to 0; it became ether1's. The setting is restored, the derived value is not"
+evidence_paths:
+  - work/2026-11-romon/proof/r1-r2-header-discovery/control-census.json
+  - work/2026-11-romon/proof/r1-r2-header-discovery/control-baseline.json
+  - work/2026-11-romon/proof/r1-r2-header-discovery/control-run.json
+  - work/2026-11-romon/proof/r1-r2-header-discovery/control-refresh.json
+  - work/2026-11-romon/proof/r1-r2-header-discovery/step-r2-discovery.jsonl
+  - work/2026-11-romon/proof/r1-r2-header-discovery/step-r1-streams.jsonl
+writes: "control-run.json writes[]"
+rejections: []
+restore: "all five settings equal the baseline; the derived current-id differs (U-r1-current-id)"
+vm_state: "both running until the pilot is reviewed"
+tiers: "TIER 1: step-*.jsonl and control-*.json. TIER 2, from the raw pcaps outside the repo: the retransmission timing and the byte comparison"

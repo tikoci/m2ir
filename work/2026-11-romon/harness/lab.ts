@@ -36,7 +36,7 @@ function quickchr(...args: string[]): string {
 	return r.stdout.toString();
 }
 
-function up(versions: Record<string, string>): void {
+async function up(versions: Record<string, string>): Promise<void> {
 	const taken = liveMachines().filter((m) => m.name in versions);
 	if (taken.length > 0)
 		throw new Error(
@@ -60,10 +60,16 @@ function up(versions: Record<string, string>): void {
 		]);
 		console.log(`created ${name} ${version} ${m.createdAt}`);
 	}
-	for (const name of Object.keys(versions)) {
-		quickchr("start", name);
-		console.log(`started ${name}`);
-	}
+	await Promise.all(
+		Object.keys(versions).map(async (name) => {
+			const p = Bun.spawn(["quickchr", "start", name], { stderr: "pipe" });
+			if ((await p.exited) !== 0)
+				throw new Error(
+					`quickchr start ${name}: ${await new Response(p.stderr).text()}`,
+				);
+			console.log(`started ${name}`);
+		}),
+	);
 }
 
 function check(): void {
@@ -96,7 +102,7 @@ if (import.meta.main) {
 	};
 	const version = option("--version", "7.25.3");
 	if (cmd === "up")
-		up({
+		await up({
 			[AGENT]: version,
 			[TARGET]: option("--target-version", version),
 		});

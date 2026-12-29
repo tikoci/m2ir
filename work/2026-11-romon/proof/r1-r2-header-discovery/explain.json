@@ -1,0 +1,62 @@
+[
+	{
+		"router": "romon-target",
+		"command": "/system/identity/set name=Bravo-7",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"router": "romon-target",
+		"command": "/system/identity/set name=romon-target",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"router": "romon-target",
+		"command": "/tool/romon/set id=02:0B:0B:0B:0B:0B",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"router": "romon-target",
+		"command": "/tool/romon/set id=00:00:00:00:00:00",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"router": "romon-target",
+		"command": "/tool/romon/port/set numbers=*1 cost=1234",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"router": "romon-target",
+		"command": "/tool/romon/port/set numbers=*1 cost=100",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"router": "romon-agent",
+		"command": "/tool/romon/port/set numbers=*1 cost=777",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"router": "romon-agent",
+		"command": "/tool/romon/port/set numbers=*1 cost=100",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"router": "romon-target",
+		"command": "/interface/ethernet/set numbers=ether2 mtu=1400",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"router": "romon-target",
+		"command": "/interface/ethernet/set numbers=ether2 mtu=1500",
+		"ok": true,
+		"verdict": "pass"
+	}
+]
