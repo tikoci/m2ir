@@ -1,7 +1,9 @@
-# cspell:ignore unsquashfs grawity genl hmac cliref syscap romondisco wayback oembed dfref tik-topology ubox ucrypto romondata unk num dport ROSSSH okazdal Uldis Cernevskis untranscribed Pawel Cieplinski DDG Mojeek LSB dynlinked libubox libuc ECF romonport PORTOPEN PORTCLOSE
+# cspell:ignore unsquashfs grawity genl hmac cliref syscap romondisco wayback oembed dfref tik-topology ubox ucrypto romondata unk num dport ROSSSH okazdal Uldis Cernevskis untranscribed Pawel Cieplinski DDG Mojeek LSB dynlinked libubox libuc ECF romonport PORTOPEN PORTCLOSE danikf afrizal mepty libumsg RMACADDR BUNDLEID BUNDLETAG CONN DREASON tikoci Rustbox Wbox
 # HAND seed from R0 harvest (2026-11-02) — do not overwrite with the generator.
 # Package A appends a GENERATED provenance/counts section from rosetta-extract;
 # the S-entries below stay as the R0 source record.
+# R0.1 (2026-12-29) corrected S10, N1, N2, N6 and the static verdict wording,
+# and added S11-S16 and static_recon_r01. Corrections are noted in place.
 seed_provenance:
   harvested_at: 2026-11-02
   git_head: 53649dc
@@ -101,11 +103,75 @@ sources:
     facts:
       - "CDB layer models romonAgent (field tag 11), romonNeighbor=7, romonTarget=8"
       - "romon planned as execute transport, implemented: false; no wire codec exists"
+    correction_r01: "7 and 8 are row ids (STD_ID 0xfe0001), not record types: m2ir #22 and #23, profiles/winbox-cdb/profile.yaml revision-history. A RoMON entry is one with a non-empty ROMON_AGENT (key 0x0b)."
+  - id: S11
+    name: "tik4net RoMON findings and relay client"
+    url: https://github.com/danikf/tik4net
+    commit: 200155f
+    license: "Apache-2.0: restate facts in our own words; copy no code, tables or prose into CC0 files"
+    scope: "measured by its author against 7.24.x agents and 6.49.13/7.21.5 targets; not yet re-run here"
+    files: ["Docs/findings-romon.md", "Docs/findings-mepty-byte-ack.md", "Docs/findings-winbox-terminal.md", "tik4net/Winbox/WinboxRomonChannel.cs"]
+    facts:
+      - "WinBox relay: command 2001 to SYS_TO [2] with the target's RoMON id (raw key 4), target user and password (strings 7, 8) and bool 6; the reply's STD_ID is a link id; messages for the target use SYS_TO [2, link, ...]"
+      - "the agent opens an overlay stream to the target's RoMON port 4 and runs an ordinary WinBox session over it; it sees the target's messages decrypted; the target lists the session with by-romon=<agent id>"
+      - "connect failures: unreachable id answers 0xFE0006 timeout after ~5 s; missing key 4 answers bad destination or port"
+      - "links survive idle without keepalive; nothing the client sends ends one; a dead link holds one of the agent's 100 WinBox/Dude session slots until a reap"
+      - "agent pushes logouts (0xFE0014) for other sessions of the same user; links that never answer happen under load"
+      - "[127,1] port list, [127,2] settings and ping, [127,4] discover; [127,3] is in no .jg window"
+      - "/tool romon ssh typed on the agent's console relays to the target; per-transport notes in section 4"
+      - "frame header note: byte 0 type 1 = hello to the multicast address (disagrees with S4's 5 = Hello)"
+      - "mepty terminal: byte-acknowledged data with a window (findings-mepty-byte-ack.md)"
+    used_by: ["#24", "#25", "#26"]
+  - id: S12
+    name: "Upstream Wireshark packet-romon.c"
+    url: https://github.com/wireshark/wireshark/blob/f417ee50ea9d59737ef7eee36ce22d0c99ea40e9/epan/dissectors/packet-romon.c
+    commit: f417ee50ea9d59737ef7eee36ce22d0c99ea40e9
+    date: 2025-12-08
+    license: GPL-2.0-or-later
+    facts:
+      - "\"RoMON: Initial dissection\": registers the protocol on EtherType 0x88bf and decodes no fields (69 lines)"
+    note: "supersedes N1's first half; S4 remains the only field map"
+  - id: S13
+    name: "afrizal1211/Rustbox"
+    url: https://github.com/afrizal1211/Rustbox
+    commit: 95262f8c3047d744b833862d7600ff013cb7b295
+    license: MIT
+    scope: "created 2026-12-15; LOW TRUST: no captures, no tests against a router"
+    facts:
+      - "two RoMON codecs that disagree: [version=5][command][u16 length], and a mesh header (version 1, ttl, src, dst, hops, inner protocol 1 = MAC-Telnet, 2 = WinBox M2)"
+      - "neither matches S4, S11 or any capture; recorded so it is not mistaken for a second source"
+  - id: S14
+    name: "WinBox 4.5 for macOS (client binary, static)"
+    version: "4.5 (CFBundleVersion 4.5.102000)"
+    sha256_x86_64_slice: 604e4feed332f6fa015fb2d7d33e3e25a7e970866a503ea9bb0ed2c3ba4da5b5
+    facts:
+      - "typed key-name table used by its nv::message dump: 0x30ff0017 SYS_RMACADDR, 0x30ff0018 SYS_ROMON, 0xa0ff001c SYS_TRACE, 0x08ff001e SYS_BUNDLEID, 0x08ff0012 SYS_CREDITS, 0x08ff001b SYS_CONN_TYPE, 0x20ff001a SYS_BUNDLE, 0x20ff001f SYS_BUNDLETAG, 0x88ff0014 SYS_UNSET, 0x08ff0016 SYS_DREASON (66 names in all)"
+      - "strings: RoMON Agent doesn't exist, RoMON not enabled, Getting RoMON settings, Connecting via RoMON"
+      - "symbols: WinBoxConnection::loginRomon, WboxGlobal::getRomonAgentModel (the agent is looked up in the saved list)"
+    note: "key names are aliases for profiles/winbox-ipc/sys-keys.yaml; promotion is its own follow-up (#24)"
+  - id: S15
+    name: "RouterOS packages for R0.1 static reading"
+    packages:
+      - url: https://download.mikrotik.com/routeros/7.25.3/routeros-7.25.3.npk
+        sha256: 6b7c3d80f5490e80cf3b7009c42a585a35db555affba35bed6a497400230b62d
+      - url: https://download.mikrotik.com/routeros/6.49.23/routeros-x86-6.49.23.npk
+        sha256: c1b2c5d0a2106cf082605d0595fc84ca589aa1da2f46aae5f97f595d42da7f8b
+    method: "unsquashfs at offset 4096, only the binaries listed in static_recon_r01; trees kept outside the repo"
+  - id: S16
+    name: "Rosetta (R0.1 queries)"
+    scope: "manual 7.26 and changelogs; read-only"
+    facts:
+      - "/tool/romon/ssh takes address, command, output-to-file and user; no password argument"
+      - "WinBox needs the agent in its managed list (RoMON manual)"
+      - "romon changelog notes beyond S9: 7.19.2 switch ACL; 7.26beta7, rc1 and rc2 switch rule comments"
+      - "current versions on 2026-12-29: stable 7.25.3, long-term 7.24.8, testing 7.26rc4"
 negatives:
   - id: N1
     claim: "Upstream Wireshark has no RoMON dissector (dfref romon URL 404s); S4 is the only dissector"
+    status_r01: "half superseded: upstream has a name-only stub since 2025-12-08 (S12); S4 is still the only field map"
   - id: N2
     claim: "No open-source RoMON speaker in any language (GitHub repo search: 4 romon-mikrotik repos incl. m2ir itself; bare romon and 88bf hits are collisions)"
+    status_r01: "holds for the overlay; S11 speaks the WinBox relay and drives /tool romon ssh, not raw frames; S13 claims frames but is unverified"
   - id: N3
     claim: "No MUM/forum frame-format spec (case studies only; ~60 2015-16 MUM events not crawled)"
   - id: N4
@@ -114,6 +180,7 @@ negatives:
     claim: "Generic web search unusable from lab (DDG/Bing/Mojeek empty); harvest used direct endpoints"
   - id: N6
     claim: "GitHub code search (file contents mentioning 0x88bf) not attempted — needs authentication"
+    status_r01: "done 2026-12-29 with authentication: ROMON_CONNECT has no hits; no other overlay or relay implementation beyond S11 and S13"
 static_recon_r0:
   method: "~/.local/bin/unsquashfs 4.7.5 against routeros-*.squashfs (squashfs@4096 payloads), per work/2026-10-chr-extraction/README.md"
   binaries:
@@ -128,12 +195,36 @@ static_recon_r0:
       recorded_in: work/2026-10-chr-extraction/novabin-7.25.sha256
       verified: true
   identity: "ELF 32-bit LSB i386, dynlinked, stripped; NEEDED libumsg libubox libucrypto libuc++ + libc"
-  verdict: "LOW semantic drift, wire-identical at strings/imports level (~95% v6 messages verbatim, all 52 ECF predicates identical, .text +1%)"
+  verdict: "LOW semantic drift, statically similar at strings/imports level (~95% v6 messages verbatim, all 52 ECF predicates identical, .text +1%); wire compatibility unverified until version-scoped captures"
+  verdict_correction_r01: "R0 wrote wire-identical; static similarity cannot show that (PR #17 review)"
   architecture: "Fwd (L2 forward/dispatch) + Stream (TCP-like) + SocketPort/EchoPort/Ping; config over AMap/AHolder/nv::Handler; stores /nova/store/romon + /nova/store/romonport; genl family ROMON + misc/romon.ko"
   tunnel_hooks: ["sshIncomingStream", "winboxIncomingStream", "PORTOPEN", "PORTCLOSE", "PORT_REJECTED"]
   scratch_note: "Full strings/imports/anchors tables were subagent /tmp scratch (ephemeral); first static worker re-extracts and re-derives. Entry-point addresses from the recon report are leads, not cited evidence."
+static_recon_r01:
+  date: 2026-12-29
+  method: "S15 packages; objdump and string/symbol reading of the binaries below; full listings stay in session scratch"
+  binaries:
+    - { version: 7.25.3, file: nova/bin/mproxy, size: 72112, sha256: bbcf8d539e953634cbe48b01521de210d6e7a12f8cb3f6f4a5fcdc62c6e392ab }
+    - { version: 7.25.3, file: nova/bin/romon, size: 88152, sha256: 7014fc6d109a19cf86d02ed03b43dd952add07a7f4cc97e32a664000389f653f, note: "same size as R0's 7.25 build, different hash" }
+    - { version: 7.25.3, file: nova/bin/mepty, size: 30344, sha256: c9492998e320527504cae15c950ae611dbde6cf7f7d384d326a507cedb13fafe }
+    - { version: 7.25.3, file: lib/libumsg.so, size: 516592, sha256: a1c71d9a1f81a990821fad70d1dfb70ce34f3f65b27a6a6bffd600563231b210 }
+    - { version: 6.49.23, file: nova/bin/mproxy, size: 68264, sha256: eb56f2a4050d1124594e06ae99b7cf13e5a05e82b2c68f0dbcb75fa40e332e3e, recorded_in: work/2026-10-chr-extraction/novabin-6.49.23.sha256 }
+    - { version: 6.49.23, file: nova/bin/romon, size: 80108, sha256: 800863aea29ded64ffde98cd54a74cda92aef0cafe1b93f8da665d334b33005b, recorded_in: work/2026-10-chr-extraction/novabin-6.49.23.sha256 }
+    - { version: 6.49.23, file: nova/bin/mepty, size: 20052, sha256: 28c497f7ebaf56c9f87c5f706938e9fb6d7db5d26004bd942514fba929a9f5ba, recorded_in: work/2026-10-chr-extraction/novabin-6.49.23.sha256 }
+  leads:
+    - "mproxy names command 2001 CMD_ROMON_CONNECT (both versions)"
+    - "mproxy's command handler takes 0x7d1 (2001) and 0x3e9 (1001) and passes every other command to the generic handler: 7.25.3 dispatch 0x8056dcf, fallthrough 0x805731c; 6.49.23 0x8054237, 0x8054722"
+    - "policy registration for 2001 is mask 0x10000, the romon bit (policy id 16): 7.25.3 at 0x8056857, 6.49.23 at 0x804dcba; 1001 is 0x600"
+    - "2001 reads raw key 4, strings 7 and 8 and bool 6, then posts to SYS_TO [127,3] with SYS_CMD 0, the RoMON id at raw key 2 and u32 key 3 = 4 (port 4), waiting 6000 ms"
+    - "the reply's u32 0xff0015 is a file descriptor (7.25.3 callback 0x8051ddc); a negative fd or a failed session answers 0xFE0006 (empty, or cannot create session)"
+    - "7.25.3 only: strings romon-msg: and msg-proxy-; both: too many winbox/dude sessions, drop connect from"
+    - "romon: CfgHandler::cmdUnknown with PORTOPEN and PORTCLOSE; bad destination or port; failed to assign port; Fwd::recvNet bad hash and bad seq; the Stream state machine"
+  status: "leads, not cited evidence: the first static worker re-derives any address it cites"
 open_questions:
   - U-r0-auth-field-layout
   - U-r0-tlv-tag-2
   - U-r0-data-subheader-flags
   - U-r0-romon-ko-surface
+  - U-r01-header-type-numbering (S4 vs S11; R1)
+  - U-r01-connect-key-6 (unexplained bool in command 2001; W1 drop-one replay)
+  - U-r01-127-3-handler (stream request seen statically only; W1 and R6)

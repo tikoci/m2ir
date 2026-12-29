@@ -1,30 +1,37 @@
-# cspell:ignore unsquashfs grawity genl hmac cliref romondisco tlv unacked unhashed unanalyzed untranscribed DDG Mojeek Wayback
+# cspell:ignore unsquashfs grawity genl hmac cliref romondisco tlv unacked unhashed unanalyzed untranscribed DDG Mojeek Wayback mepty multihop Rustbox
 # R0 coordinator handoff, initial (durable handoff rule, romon-discovery-plan.md).
 # Written 2026-11-02 at R0 completion (harvest + static recon + plan, 0w+0r).
 # Policy: commit + push at every handoff (user instruction 2026-11-02).
 # Refreshed 2026-11-30: the R0 files sat untracked on orca for four weeks and
 # were committed as the opening checkpoint on branch docs/romon-r0-plan, based
-# on origin/main b678ed9. The plan text still cites its R0 base 53649dc; the
-# prompts' "verify the SHA" step should use this handoff's head instead.
+# on origin/main b678ed9.
+# Refreshed 2026-12-29 for R0.1 (plan revision, sources, issues #24-#26).
+# A handoff cannot name the commit that contains it, so resuming checks the
+# checkpoint label instead (plan, durable handoff rule):
+#   git log -1 --format=%s -- work/2026-11-romon/handoff.yaml
+# must start with the value of checkpoint below.
+checkpoint: "docs(romon): R0.1"
 r0_written_at: 53649dc81fe8f8bebec8b42e2e65ee0dddd03f2d
-head: b678ed9 + R0 checkpoint commit (branch docs/romon-r0-plan)
+base: b678ed9 (origin/main when the branch was cut)
 branch: docs/romon-r0-plan
-git_status: "R0 COMMITTED AND PUSHED as the opening checkpoint; no other change"
+pr: 17
+git_status: "R0.1 committed and pushed in the commit whose subject starts with the checkpoint label; clean"
 dirty_files: []
 slices:
-  done: [R0-harvest-static-plan]
+  done: [R0-harvest-static-plan, R0.1-relay-first-revision]
   in_progress: []
-  queued: [A-B-startup, R1-header-census, R2-discover-tlv, R3-secrets-discrimination, R4-forwarding-pilot, R5-ping-echo, R6-stream-engine, R7-ssh-tunnel, R8-winbox-agent, R9-promotion]
+  queued: [A-B-startup, L0-lab, W1-open-link, R1-header-census, R2-discover-tlv, W2-routing, W3-failures, W4-lifetime, T1-terminal, W5-terminal-via-relay, W6-winbox4-cdb, S1-romon-ssh, R3-secrets-discrimination, R4-forwarding-multihop, R5-ping-echo, R6-stream-engine, R7-ssh-stream, version-reruns, D1-promotion, G-consumer-gate]
+  retired: "R8 (WinBox agent) became track W; R9 (promotion) became D1"
 r0_record:
   complete: true
   verdict: "COMPLETE 0w+0r — 3 homework subagents (scheme/source/static), all ready; plan + seed + handoff written"
   evidence_root: work/2026-11-romon/
   proven:
     - P-r0-grawity-dissector-exists
-    - P-r0-no-upstream-dissector
+    - P-r0-no-upstream-dissector (R0.1: upstream has a name-only stub since 2025-12-08, source-inventory S12)
     - P-r0-no-oss-speaker
     - P-r0-romon-hashes-verified-both-versions
-    - P-r0-binaries-wire-identical-static
+    - P-r0-binaries-static-similarity (renamed from P-r0-binaries-wire-identical-static: static evidence cannot show wire identity)
     - P-r0-rosetta-romon-counts
   disproven:
     - "earlier working belief that no RoMON dissector exists anywhere (superseded: grawity out-of-tree Lua dissector found)"
@@ -35,17 +42,18 @@ r0_record:
     - U-r0-static-tables-ephemeral (strings/imports in /tmp scratch; first static worker re-derives)
     - U-r0-romon-ko-surface (kernel module unanalyzed)
     - U-r0-mum-us15-video (untranscribed)
-    - U-r0-github-code-search (unauthenticated, not attempted)
+    - U-r0-github-code-search (closed in R0.1: authenticated search, source-inventory N6)
   spend: { approved: "0w+0r", spent: "0w+0r" }
 budgets_approved_vs_spent:
   R0-harvest-static-plan: { approved: "0w+0r", spent: "0w+0r", result: "complete; plan + seed + handoff written" }
+  R0.1-relay-first-revision: { approved: "0w+0r", spent: "0w+0r", result: "complete; plan R0.1, inventory S11-S16 + static_recon_r01, issues #24 rewritten, #25 and #26 opened" }
   TOTAL: { approved: "0w+0r", spent: "0w+0r" }
 counts_now:
   profiles: "romon profile does not exist yet (0 files)"
   fields: "0 promoted"
   evidence: "0 committed"
-  tests: "no romon tests yet; repo baseline 407/0 at 53649dc"
-  lint: "not yet run for this track"
+  tests: "no romon tests yet; repo baseline at R0.1 on this branch (base b678ed9): bun run ci 650 pass / 0 fail across 75 files. S0 re-measures on main; do not carry this number"
+  lint: "bun run lint:ci green at R0.1 (agent-lint reports one stale AGENTS.md glob, not from this track)"
 vm_state:
   all_stopped: true
   detail: "no VM touched by this track (R0 was harvest + static + docs only)"
@@ -60,9 +68,18 @@ continuation_decision:
   clause_b_citable: "HELD (R0 evidence paths + counts citable from source-inventory.yaml and this handoff)"
   clause_c_green: "HELD (no code changed; gates to run at verification step)"
   doubt_invoked: "NO"
-  resume_commit: "53649dc + work/2026-11-romon/ R0 files (commit-as-checkpoint, then push)"
+  resume_check: "checkpoint label (see header comment); the R0 base 53649dc is history, not a resume target"
 since_r0:
   - "winbox-ipc probe track landed on main: winbox-attributes Phase K (1dcb681) and jg-descriptors steps 0-5 (#14). The live-leg gate in the plan (sequenced after the winbox-ipc probe track) is now satisfied; live legs still need a per-leg yes."
   - "jg-descriptors README: WinBox 4 handler [13,4] f4 Via is a 13-value enum that includes romon; WinBox 4 login takes a RoMON agent; RoMON/MAC WinBox sessions were not run (jg-descriptors handoff not-run list). These are the first RoMON-adjacent leads from the winbox work and belong in the A-B-startup candidate ledger."
   - "jg-descriptors lists RoMON among write-has-effects / secret-bearing menus: keep the plan's secrets rule."
-next_action: "R0 checkpoint is committed and pushed. Before A-B-startup: fold the since_r0 winbox leads into the candidate ledger (read work/2026-11-jg-descriptors/README.md and work/2026-11-winbox-attributes/handoff.yaml for RoMON-relevant findings), re-check the repo test/lint baseline (no longer 407/0; winbox-attributes recorded 421/0, jg-descriptors 625/0), then run A-B-startup (inventory generation, candidate ledger, harness skeleton, static entry-point pass). Live legs (R1+) are unblocked by sequencing but each needs the user's per-leg yes in that session."
+since_r01:
+  - "Consumer direction (user, 2026-12-29): a lean, not a decision. centrs follows the WinBox CDB (a saved RoMON agent, or --via romon) into the agent's WinBox relay; /tool/romon/ssh is grounded as a reference (#26), not the planned route. Nothing goes to centrs before the plan's consumer gate, which includes the raw overlay (R1-R7)."
+  - "Issue #24 rewritten: RoMON through an agent: ground the WinBox relay for centrs (six questions, lab, done-when)."
+  - "Issue #25 opened: WinBox terminal (mepty, [76]). Issue #26 opened: /tool/romon/ssh as a reference."
+  - "Sources S11-S16 (tik4net, upstream Wireshark stub, Rustbox, WinBox 4.5 client, 7.25.3 and 6.49.23 packages, Rosetta) and static_recon_r01 (mproxy 2001 leads) in source-inventory.yaml."
+  - "Lab version is 7.25.3: R0's 7.25 image is gone from the quickchr cache, and 7.25.3's romon differs from 7.25's by hash at the same size."
+  - "work/2026-11-jg-descriptors/winbox4/proxy.ts logs plaintext assuming no credentials; a 2001 connect carries the target password. Fix before W6 (plan, Existing work)."
+  - "PR #17 review: wire-identical wording replaced by static similarity; resume check moved from a SHA to the checkpoint label."
+next_action: "After PR #17 merges, start A-B-startup from main on a fresh branch (plan, Landing): S0 checks the checkpoint, runs bun run ci and records the counts, re-checks one static_recon_r01 hash, then dispatches A (candidates.yaml from S4, S11 sections 4-6 and static_recon_r01, plus the since_r0 jg-descriptors leads), B-capture (pcap reader + overlay codec, offline) and B-relay (native relay client with redaction + proxy.ts fixes, offline). Then present the L0 leg sheet for a per-leg yes. Superseded R0 note follows."
+next_action_r0: "R0 checkpoint is committed and pushed. Before A-B-startup: fold the since_r0 winbox leads into the candidate ledger (read work/2026-11-jg-descriptors/README.md and work/2026-11-winbox-attributes/handoff.yaml for RoMON-relevant findings), re-check the repo test/lint baseline (no longer 407/0; winbox-attributes recorded 421/0, jg-descriptors 625/0), then run A-B-startup (inventory generation, candidate ledger, harness skeleton, static entry-point pass). Live legs (R1+) are unblocked by sequencing but each needs the user's per-leg yes in that session."
