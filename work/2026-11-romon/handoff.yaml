@@ -62,7 +62,7 @@ counts_now:
   profiles: "profiles/romon (new), physical/romon.yaml (new), romon-relay in profiles/winbox-ipc/mproxy.yaml"
   fields: "message types 3, discovery records 5, segment types 5, ports 1; command 2001 with 4 arguments and 2 errors"
   evidence: "L0, W1, R1, R2 and D-pilot under proof/; fixtures/romon/ and fixtures/winbox-ipc/7.25.3-romon-connect.jsonl"
-  tests: "760 pass / 0 fail, 83 files (bun run test), plus 44 pass in work/2026-11-romon/harness"
+  tests: "762 pass / 0 fail, 84 files (bun run test), plus 46 pass in work/2026-11-romon/harness"
   lint: "bun run lint:ci green at D-pilot"
 vm_state:
   all_stopped: true
@@ -87,6 +87,7 @@ since_review:
   - "D-pilot promoted the review's ready and narrow_first lists. Header bytes 15 and 18 to 41 and the other waiting bytes are in physical/romon.yaml as unexplained-<offset>, with what they held and no meaning."
   - "Type 3 frames have the sender's RoMON id at 42 and the receiver's at 48. Found after the review, confirmed blind by codex in PR 28, promoted for one hop (candidates.yaml O-ids)."
   - "The link counter also counts the client's own sessions to the agent (proof/d-pilot/report.yaml, P-d-counter)."
+  - "Deferred: whether ten open streams raise the discovery rate (O-path-refresh). The review cleared it, but no committed file holds that window."
   - "stream-frames.ts keeps whole type 3 frames with the payload zeroed after two bytes, which closes a gap the review named."
 since_ab:
   - "Blind review (fresh-context subagent, user yes on 2026-12-29): core results hold; 7 points were wrong or too broad and are corrected in the reports and candidates.yaml. The reviewer's files are kept as written, so they describe the evidence before the corrections."

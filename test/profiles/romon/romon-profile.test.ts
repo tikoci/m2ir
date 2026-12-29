@@ -9,6 +9,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
+import { decodeFixtureEntries, findEntry } from "../winbox-ipc/m2-replay";
 import {
 	decodeFrame,
 	decodeWhole,
@@ -323,7 +324,7 @@ describe("romon data frames", () => {
 		const t = profile["message-types"][String(typeNamed("data"))];
 		const roles = [t?.["first-id"], t?.["second-id"]];
 		// Capture 2 is the run of the supplement.
-		const ids = new Set(
+		const targets = new Set(
 			asked
 				.filter((r) => r.request?.source.includes("supplement"))
 				.map((r) => {
@@ -331,16 +332,22 @@ describe("romon data frames", () => {
 					return String(id?.value).replace("hex:", "");
 				}),
 		);
-		expect(ids.size).toBe(1);
-		const [target] = ids;
+		expect(targets.size).toBe(1);
+		const target = String([...targets][0]);
+		// Its ether1 MAC, which RouterOS took as the id after that boot:
+		// proof/l0-lab/control-captures.json.
+		const agent = "02f956a33a0c";
 		const later = streamFrames.filter((f) => f.capture === 2);
 		expect(later.length).toBe(32);
 		for (const { frame, direction } of later) {
-			const at = roles.indexOf(direction === "tx" ? "receiver" : "sender");
+			const ids = { sender: agent, receiver: target };
+			if (direction === "rx") [ids.sender, ids.receiver] = [target, agent];
 			const both = [frame.body["first-id"], frame.body["second-id"]].map(
 				String,
 			);
-			expect(both[at]?.replaceAll(":", "")).toBe(target);
+			expect(both.map((id) => id.replaceAll(":", ""))).toEqual(
+				roles.map((r) => ids[r as keyof typeof ids]),
+			);
 			for (const id of both)
 				expect([frame.source, frame.destination]).not.toContain(id);
 		}
@@ -352,10 +359,19 @@ describe("romon data frames", () => {
 			expect(p[0]).toBe(p.length - 2);
 			if (p[1] === 6) {
 				// user, 00, 32-byte public key, parity
-				expect(p.indexOf(0, 2)).toBe(p.length - 34);
+				const zero = p.indexOf(0, 2);
+				expect(zero).toBe(p.length - 34);
+				expect(p.toString("latin1", 2, zero)).toMatch(/^u+$/);
+				expect(p.toString("hex", zero + 1, p.length - 1)).toMatch(/^0+$/);
 			} else {
 				expect(p.readUInt16BE(2)).toBe(p.length - 4);
 				expect(p.toString("latin1", 4, 6)).toBe("M2");
+				const entries = decodeFixtureEntries(p.toString("hex", 4));
+				expect(findEntry(entries, "0xff000a")?.value).toMatch(/^a+$/);
+				expect(findEntry(entries, "0xff001c")?.value).toEqual([
+					expect.stringMatching(/^tcp-msg\(winbox\):a+@10\.0\.2\.2$/),
+					"msg-proxy-7.25.3",
+				]);
 			}
 			expect(Number.parseInt(stream, 16)).toBe(p[1] ?? -1);
 			// The same two bytes and size as the first data segment on the wire.
@@ -496,6 +512,12 @@ describe("romon consumer check", () => {
 		expect(() =>
 			decodeFrame(`${reply.slice(0, 28)}04${reply.slice(30)}`),
 		).toThrow("no body for type 4");
+		// A data frame that claims no hop, or two.
+		const data = streams.records[0]?.frameHex ?? "";
+		for (const count of ["00", "02"])
+			expect(() =>
+				decodeFrame(`${data.slice(0, 108)}${count}${data.slice(110)}`),
+			).toThrow("not supported");
 		expect(() =>
 			decodeFrame(`${reply.slice(0, 32)}0001${reply.slice(36)}`),
 		).toThrow("length 1");

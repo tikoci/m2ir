@@ -182,8 +182,8 @@ overlay:
   - id: O-path-refresh
     claim: "while a stream is open each end sends discoveries in bursts of 3 rounds, 0.5 s apart, about every 21.5 s; with none open the link is silent. Ten streams do not raise the rate"
     sources: ["proof/r1-r2-header-discovery/control-refresh.json"]
-    status: promoted
-    promoted_to: "profiles/romon/profile.yaml discovery"
+    status: corroborated
+    promoted_part: "profiles/romon/profile.yaml discovery, for one open stream; the rate with ten is deferred, no committed file has that window"
     tested_by: R6
   - id: O-keepalive
     claim: "each side of a stream sends a bare ACK every 10 s from the open, with or without traffic"

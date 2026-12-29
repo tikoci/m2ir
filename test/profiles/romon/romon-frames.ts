@@ -22,6 +22,7 @@ export interface SeqItem {
 	encoding?: string;
 	size?: number | string;
 	value?: number;
+	supported?: number[];
 	unexplained?: boolean;
 	kind?: string;
 	repeat?: string;
@@ -162,6 +163,8 @@ export function decodeStruct(
 			pos += size;
 			if (item.value !== undefined && out[item.name] !== item.value)
 				throw new Error(`${name}.${item.name} is not ${item.value}`);
+			if (item.supported && !item.supported.includes(numberAt(item.name)))
+				throw new Error(`${name}.${item.name} ${out[item.name]} not supported`);
 		}
 	}
 	return { value: out, end: pos };

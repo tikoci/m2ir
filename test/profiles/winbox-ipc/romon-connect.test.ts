@@ -187,8 +187,8 @@ describe("romon-relay connect", () => {
 					(linkOf(c) ?? 0) & 0xff,
 				])
 				.filter(([name]) => name !== "no-user-6-false");
-		expect(results("lab-agent").length).toBe(23);
-		expect(results("lab-agent+r")).toEqual(results("lab-agent"));
+		expect(results("name").length).toBe(23);
+		expect(results("name+r")).toEqual(results("name"));
 	});
 });
 

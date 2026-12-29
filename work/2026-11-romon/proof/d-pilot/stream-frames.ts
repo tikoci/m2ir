@@ -17,18 +17,19 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CaptureManifest } from "../../harness/capture-manifest.ts";
 import { type FrameRecord, readCaptureFile, withoutPayload } from "../../harness/decode-pcap.ts";
+import { maskFirstPayload } from "../../harness/first-payload.ts";
 import { AGENT } from "../../harness/lab.ts";
-import { CAPTURE_DIR, readSecrets } from "../../harness/lab-secrets.ts";
+import { CAPTURE_DIR } from "../../harness/lab-secrets.ts";
 import { field } from "../../harness/overlay.ts";
-import { findLeaks } from "../../harness/redact.ts";
 
 const PAYLOAD_KEPT = 2;
 const DATA = 3;
 const [SEGMENT_DATA, SEGMENT_CLOSE] = [2, 4];
 const WINBOX_PORT = 4;
-const [TAG_PLAIN, TAG_LOGIN] = [1, 6];
-const PUBLIC_KEY = 32;
-const AGENT_USER = "lab-agent+r";
+/** The 05 framing is not understood, so none of its payload is kept. */
+const TAG_UNKNOWN = 5;
+/** Of the captured stream; the lab is gone. */
+const [AGENT_USER, TARGET_USER] = ["lab-agent+r", "lab-target"];
 /** Past the first keepalive, 10 s after the open. */
 const PREFIX_MS = 10_500;
 
@@ -63,33 +64,13 @@ function kindOf(rows: FrameRecord[]): string {
 	return `${tag} ${rows.some((r) => f(r, "stream.type") === SEGMENT_CLOSE) ? "closed" : "open"}`;
 }
 
-/** The first payload of a stream, with the login names and the key replaced. */
+/** The first payload of a stream, masked, for the two framings understood. */
 function firstPayload(rows: FrameRecord[]) {
 	const r = rows.find((x) => f(x, "stream.type") === SEGMENT_DATA);
-	const segment = r && withoutPayload(r, Number.POSITIVE_INFINITY);
-	if (!segment) return undefined;
-	const p = segment.subarray(segment.length - payloadLength(r));
-	const tag = p[1];
-	if (tag === TAG_LOGIN) {
-		// [length][06][user][00][32-byte public key][parity]
-		const zero = p.indexOf(0, 2);
-		if (zero < 0 || p.length !== zero + 1 + PUBLIC_KEY + 1)
-			throw new Error("stream-frames: not a login message");
-		p.fill("u", 2, zero).fill(0, zero + 1, zero + 1 + PUBLIC_KEY);
-		return { replaced: ["user", "public key"], payloadHex: p.toString("hex") };
-	}
-	if (tag === TAG_PLAIN) {
-		for (let at = p.indexOf(AGENT_USER); at >= 0; at = p.indexOf(AGENT_USER))
-			p.fill("a", at, at + AGENT_USER.length);
-		const secrets = readSecrets();
-		if (findLeaks(p, secrets).length > 0)
-			throw new Error("stream-frames: a credential in a plaintext message");
-		return { replaced: ["agent user"], payloadHex: p.toString("hex") };
-	}
-	return undefined; // the 05 framing is not understood, so none of it is kept
+	const payload = Buffer.from(String(r && f(r, "data.payload")), "hex");
+	if (payload[1] === TAG_UNKNOWN) return undefined;
+	return maskFirstPayload(payload, { agentUser: AGENT_USER, targetUser: TARGET_USER });
 }
-const payloadLength = (r: FrameRecord) =>
-	r.decode.fields.find((x) => x.name === "data.payload")?.len ?? 0;
 
 const lines: string[] = [];
 const payloads: string[] = [];

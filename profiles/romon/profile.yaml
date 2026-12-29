@@ -265,9 +265,11 @@ discovery:
   versions-seen: ["7.25.3"]
   on-command: |
     /tool/romon/discover sends a multicast request without hops, and a unicast
-    request with a hop list to a router it already knows. The unicast one left
-    before any answer to the multicast one in 4 of 12 steps, once before the
-    multicast one itself.
+    request with a hop list to a router it already knows. In the 12 observed
+    command windows the first unicast one was ahead of any answer to the
+    multicast one 4 times, and once ahead of the multicast one itself. Frames
+    of the refresh below may share a window, so no single frame is tied to
+    the command.
   while-a-stream-is-open: |
     Both ends send requests in bursts that start about 21.5 s apart. A burst
     has three rounds, 0.5 s apart. In the first burst after a link opens each
@@ -288,9 +290,11 @@ ports:
     versions-seen: ["7.25.3"]
     notes: |
       The stream is what a WinBox client sends to TCP 8291. A login stream
-      starts with the length, 06, the user name, 00 and 33 more bytes; one
-      without a user with the length, 01, a u16 length and an M2 message. So
-      without secrets the target's user name crosses the overlay in clear.
+      starts with the length, 06, the user name, 00 and 33 more bytes. A
+      stream opened without a user starts with 01 or 05 instead (link-id in
+      romon-relay, profiles/winbox-ipc/mproxy.yaml). The 01 sample, opened
+      without key 6, is the length, 01, a u16 length and an M2 message.
+      Without secrets the target's user name crosses the overlay in clear.
       What follows the login was not decrypted.
     evidence:
       - source: sample

@@ -131,8 +131,10 @@ function sessionList(m: (Message & { source: string }) | undefined) {
 const records: object[] = [];
 for (const file of ["step-w1-plus-r", "step-w1-plain", "step-w1-supplement"]) {
 	const all = jsonl<Message>(`w1-open-link/${file}.jsonl`);
-	for (const session of new Set(all.map((m) => m.session))) {
-		const rows = all.filter((m) => m.session === session);
+	for (const login of new Set(all.map((m) => m.session))) {
+		const rows = all.filter((m) => m.session === login);
+		// The login form is what matters, not the name.
+		const session = login.endsWith("+r") ? "name+r" : "name";
 		const reply = (tx: Message) =>
 			rows.find(
 				(m) => m.direction === "rx" && get(m, SYS_REQID) === get(tx, SYS_REQID),
@@ -169,7 +171,7 @@ write(
 	{
 		...lab,
 		report: `${HERE}/w1-open-link/report.yaml`,
-		note: "decoded M2 entries, no plaintext hex: a request holds the target's user and password, which were redacted before anything was written. tMs counts from the start of the agent session. A null reply means no answer within 8 s",
+		note: "decoded M2 entries, no plaintext hex: a request holds the target's user and password, which were redacted before anything was written. tMs counts from the start of the agent session. session is the form of the agent login. A null reply means no answer within 8 s",
 	},
 	records,
 );

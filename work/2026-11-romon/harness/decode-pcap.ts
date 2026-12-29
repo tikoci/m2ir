@@ -75,6 +75,7 @@ export function withoutPayload(r: FrameRecord, keep: number): Buffer {
 	const refuse = (why: string): never => {
 		throw new Error(`withoutPayload: frame ${r.seq} ${why}`);
 	};
+	if (!(keep >= 0)) return refuse("needs a `keep` of 0 or more");
 	if (!r.frameHex) return refuse("is authenticated");
 	if (!r.decode.ok) return refuse("did not decode");
 	const bytes = Buffer.from(r.frameHex, "hex");

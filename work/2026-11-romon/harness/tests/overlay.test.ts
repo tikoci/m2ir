@@ -330,6 +330,8 @@ describe("withoutPayload", () => {
 		expect(out.subarray(86).toString("hex")).toBe("00000000");
 		const empty = bytes(CONNECT);
 		expect(withoutPayload(record(empty), 2).equals(empty)).toBe(true);
+		for (const keep of [-1, Number.NaN])
+			expect(() => withoutPayload(record(frame), keep)).toThrow("`keep`");
 	});
 
 	test("refuses every frame it cannot place whole", () => {
