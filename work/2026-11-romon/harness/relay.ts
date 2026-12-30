@@ -115,6 +115,22 @@ export function isLinkLogout(rec: PumpRecord, link: number): boolean {
 	);
 }
 
+/**
+ * An agent refuses a path through a link that is not this session's at once,
+ * but without the request's id (W2, foreign-link.ts). Only the path tells
+ * which request it answers.
+ */
+export function isRefusalWithoutId(rec: PumpRecord, path: number[]): boolean {
+	return (
+		rec.direction === "rx" &&
+		rec.reqId === null &&
+		rec.cmd === null &&
+		rec.from?.join() === path.join() &&
+		rec.decode.ok &&
+		rec.decode.entries.some((e) => e.key === "0xff0004" && e.value === 2)
+	);
+}
+
 export type ConnectOutcome =
 	| { status: "open"; link: number; ms: number; outcome: PumpOutcome }
 	| {
@@ -216,6 +232,7 @@ export class AgentSession {
 			reqId,
 			o.timeoutMs ?? this.timeoutMs,
 			o.note,
+			(r) => isRefusalWithoutId(r, path),
 		);
 	}
 

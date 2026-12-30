@@ -155,6 +155,33 @@ describe("relay client", () => {
 	});
 });
 
+describe("a refusal without a request id", () => {
+	const refusal = (from: number[]) => [
+		encU32Array(0xff0002, from),
+		encU32(0xff0008, 0xfe0002),
+		encU32(0xff0004, 2),
+	];
+	test("answers the request for the same path", async () => {
+		const { s } = session(new FakeRouter(() => [refusal([2, 9, 24, 1])]));
+		expect(await s.request([2, 9, 24, 1], 7)).toMatchObject({
+			status: "router-error",
+			errno: 0xfe0002,
+			rx: { reqId: null },
+		});
+	});
+	test("does not answer another path, and a push is not a refusal", async () => {
+		const { s } = session(
+			new FakeRouter(() => [
+				refusal([2, 8, 24, 1]),
+				[encU32Array(0xff0002, [2, 9, 24, 1]), encU32(0xff0007, 0xfe000b)],
+			]),
+		);
+		const r = await s.request([2, 9, 24, 1], 7, [], { timeoutMs: 30 });
+		expect(r.status).toBe("timeout");
+		expect(s.take(() => true).length).toBe(2);
+	});
+});
+
 describe("terminal", () => {
 	const DATA = 0x0a0067;
 	const output = (id: number, s: string, path = [2, 5, 76]) => [

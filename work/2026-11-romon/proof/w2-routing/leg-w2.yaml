@@ -1,0 +1,44 @@
+# cspell:ignore pcaps reqid
+# W2, routing. Plan: package E, first batch; issue #24 question 2.
+id: W2-routing
+kind: write-leg
+status: complete
+question: "Do requests, writes, multi-part reads and pushes work through [2, link, ...] as they do on a direct session, whose rights count, and what keeps two links apart?"
+vm:
+  agent: { name: romon-agent, routeros: 7.25.3, arch: x86 }
+  target: { name: romon-target, routeros: 7.25.3, arch: x86 }
+  ownership: "name + createdAt in handoff.yaml lab.machines, checked live before every block of writes"
+  ports: "resolved live from quickchr"
+tooling:
+  script: w2.ts
+  control: "REST with quickchr's managed login; centrs explain on each command first (explain.json)"
+  capture: "socket link pcaps in LAB_DIR (outside the repo)"
+  transcript: "step-w2.jsonl, decoded and redacted"
+counting_rule: "each accepted add, set or remove = 1w, native or REST; a refused one = 0w; a relay open is a session"
+budget:
+  counted_writes: 620
+  reboots: 0
+  sessions: 15
+  itemized: "4 REST (a read-only group and user on each router); up to 5 rows added and removed for attribution and rights; 300 rows added through one link and removed again; 1 REST add and remove for the pushes. All rows are in the target's /ip/firewall/address-list, list m2ir-w2"
+baseline_snapshot: "/ip/firewall/address-list and /user on both routers (control-w2.json, before)"
+steps:
+  - { id: S1, do: "13 requests direct, direct again, then through a link: gets, lists, a paged list, and errors", writes: 0, expect: "same reply apart from the envelope and values that also differ between the two direct runs" }
+  - { id: S2, do: "add a row through the link (agent user lab-agent, target user lab-target), and one directly", writes: 2, expect: "the target's history names the user whose rights were used" }
+  - { id: S3, do: "add a row through a link whose target user is read-only; then through an agent user who is read-only with a full target user", writes: 1, expect: "the target user's rights count, not the agent user's" }
+  - { id: S4, do: "subscribe to the list on two links, change it over REST, unsubscribe one, change it again", writes: 2, expect: "each link gets its own push, from [2, link, 20, 35]" }
+  - { id: S5, do: "300 adds in flight 20 at a time through one link, read the list back paged, remove the rows", writes: 600, expect: "every add answered once; the paged list equals the direct one" }
+  - { id: S6, do: "the same SYS_REQID on two links and on the agent at once", writes: 0, expect: "three replies told apart by SYS_FROM" }
+  - { id: S7, do: "use a link id from another agent session, of the same and of another user, and a link id that does not exist", writes: 0, expect: "unknown: this decides whether a link belongs to its session" }
+  - { id: S8, do: "send four requests down a plaintext link (key 4 only) and read what the agent forwards from the capture; two carry forged SYS_USER, SYS_POLICY and SYS_RADDR6", writes: 0, expect: "the agent sets those keys itself" }
+  - { id: S9, do: "open a link through a link, back to the agent, and read an identity", writes: 0, expect: "0xff001c grows by one router" }
+stop_conditions:
+  - "15 connects sent"
+  - "ownership does not match"
+  - "the rows of list m2ir-w2 are not gone at the end"
+  - "check-redaction.ts finds a credential in anything this leg wrote"
+restore: "every m2ir-w2 row removed in the leg; users and groups go with lab.ts down"
+outcomes:
+  - "S3 refused, then accepted: the target decides by its own user, and the agent user's write policy is not needed"
+  - "S7 answered: any session on the agent can use an open link, so a client must treat link ids as shared"
+spend_log:
+  - "2026-12-29: w2.ts 612w, 6 connects; forwarded.ts 0w, 1; forged-trace.ts 4w, 1; foreign-link.ts 0w, 3 (one of them refused), after 3 refused ones that led to the changed RoMON id"

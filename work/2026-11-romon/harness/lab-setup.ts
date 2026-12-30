@@ -102,7 +102,7 @@ function commandText(w: Write): string {
 	return `${w.path}${verb} ${args.join(" ")}`;
 }
 
-function explain(command: string): Json {
+export function explain(command: string): Json {
 	const r = Bun.spawnSync(["centrs", "explain", command, "--json"]);
 	const { ok, data } = JSON.parse(r.stdout.toString()) as {
 		ok: boolean;

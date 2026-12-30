@@ -11,6 +11,8 @@ decodes it is a hypothesis too.
 | `lab-machines.ts` | the write gate: live name and `createdAt` must both match `handoff.yaml` |
 | `lab-secrets.ts` | throwaway credentials, in `~/.local/state/m2ir-romon/` with the captures |
 | `pcap.ts`, `overlay.ts` | read quickchr's per-NIC capture; decode a RoMON frame into fields that cover every byte |
+| `auth.ts` | names the secret a hashed frame was made with, and hashes frames of our own (R3) |
+| `inject.py` | writes frames to one router's end of the socket link |
 | `decode-pcap.ts` | the two together, as JSON lines or a summary |
 | `relay.ts` | WinBox session to an agent, command 2001, routed requests, redacted transcript |
 | `terminal.ts` | the WinBox terminal, direct or through a link |

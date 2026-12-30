@@ -1,0 +1,156 @@
+{
+	"writes": 2,
+	"cases": [
+		{
+			"sent": "valid, 1000",
+			"arrived": 1,
+			"answers": [
+				{
+					"type": 2,
+					"to": "ours",
+					"bytes": 165,
+					"key": "S1"
+				}
+			]
+		},
+		{
+			"sent": "the same bytes again",
+			"arrived": 1,
+			"answers": [
+				{
+					"type": 4,
+					"to": "ours",
+					"bytes": 50,
+					"key": "S1",
+					"lastAccepted": "1000"
+				}
+			]
+		},
+		{
+			"sent": "valid, 999",
+			"arrived": 1,
+			"answers": [
+				{
+					"type": 4,
+					"to": "ours",
+					"bytes": 50,
+					"key": "S1",
+					"lastAccepted": "1000"
+				}
+			]
+		},
+		{
+			"sent": "1001, last byte changed after hashing",
+			"arrived": 1,
+			"answers": []
+		},
+		{
+			"sent": "1001, source MAC changed after hashing",
+			"arrived": 1,
+			"answers": []
+		},
+		{
+			"sent": "1001, destination MAC changed after hashing",
+			"arrived": 1,
+			"answers": []
+		},
+		{
+			"sent": "1001, flag cleared after hashing",
+			"arrived": 1,
+			"answers": []
+		},
+		{
+			"sent": "1001, hashed with S2",
+			"arrived": 1,
+			"answers": []
+		},
+		{
+			"sent": "not hashed at all",
+			"arrived": 1,
+			"answers": []
+		},
+		{
+			"sent": "valid, 1001",
+			"arrived": 1,
+			"answers": [
+				{
+					"type": 2,
+					"to": "ours",
+					"bytes": 165,
+					"key": "S1"
+				}
+			]
+		},
+		{
+			"sent": "valid, 2^40",
+			"arrived": 1,
+			"answers": [
+				{
+					"type": 2,
+					"to": "ours",
+					"bytes": 165,
+					"key": "S1"
+				}
+			]
+		},
+		{
+			"sent": "valid, 1002",
+			"arrived": 1,
+			"answers": [
+				{
+					"type": 4,
+					"to": "ours",
+					"bytes": 50,
+					"key": "S1",
+					"lastAccepted": "1099511627776"
+				}
+			]
+		},
+		{
+			"sent": "valid, 1003 five times at once",
+			"arrived": 5,
+			"answers": [
+				{
+					"type": 4,
+					"to": "ours",
+					"bytes": 50,
+					"key": "S1",
+					"lastAccepted": "1099511627776"
+				}
+			]
+		},
+		{
+			"sent": "a real frame of the agent, again",
+			"arrived": 1,
+			"answers": [
+				{
+					"type": 4,
+					"to": "agent",
+					"bytes": 50,
+					"key": "S1",
+					"lastAccepted": "5000124"
+				}
+			]
+		}
+	],
+	"start": "5000124",
+	"far": "6000124",
+	"counters": [
+		{
+			"sent": "type 4, not hashed, last far ahead",
+			"agent's next sequences reach": "5000133"
+		},
+		{
+			"sent": "type 4, hashed with S2, last far ahead",
+			"agent's next sequences reach": "5000137"
+		},
+		{
+			"sent": "type 4, hashed with S1, last far ahead",
+			"agent's next sequences reach": "6000130"
+		},
+		{
+			"sent": "type 4, hashed with S1, last 10",
+			"agent's next sequences reach": "6000134"
+		}
+	]
+}

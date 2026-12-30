@@ -1,0 +1,89 @@
+{
+	"reboots": 1,
+	"writes": 2,
+	"backMs": 14050,
+	"target's uptime at the end": "23s",
+	"target's last sequence before": "511",
+	"beforeReboot": {
+		"valid, 4000": [
+			{
+				"type": 2
+			}
+		],
+		"valid, 5000": [
+			{
+				"type": 2
+			}
+		],
+		"the 4000 frame again": [
+			{
+				"type": 4,
+				"lastAccepted": "5000"
+			}
+		]
+	},
+	"afterReboot": {
+		"the 4000 frame again": [
+			{
+				"type": 2
+			}
+		]
+	},
+	"frames": [
+		{
+			"s": 0,
+			"from": "agent",
+			"type": 5,
+			"sequence": "6000153"
+		},
+		{
+			"s": 5,
+			"from": "agent",
+			"type": 5,
+			"sequence": "6000155"
+		},
+		{
+			"s": 9.18,
+			"from": "target",
+			"type": 5,
+			"sequence": "2"
+		},
+		{
+			"s": 9.18,
+			"from": "agent",
+			"type": 4,
+			"sequence": "6000157",
+			"lastAccepted": "511"
+		},
+		{
+			"s": 10,
+			"from": "agent",
+			"type": 5,
+			"sequence": "6000158"
+		},
+		{
+			"s": 14.19,
+			"from": "target",
+			"type": 5,
+			"sequence": "513"
+		},
+		{
+			"s": 15.01,
+			"from": "agent",
+			"type": 5,
+			"sequence": "6000160"
+		},
+		{
+			"s": 19.2,
+			"from": "target",
+			"type": 5,
+			"sequence": "515"
+		},
+		{
+			"s": 20.02,
+			"from": "agent",
+			"type": 5,
+			"sequence": "6000162"
+		}
+	]
+}
