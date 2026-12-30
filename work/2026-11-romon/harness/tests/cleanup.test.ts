@@ -176,7 +176,7 @@ describe("rows that were not there before", () => {
 		);
 	});
 
-	const forbid = { interface: "ether1", forbid: "yes" };
+	const forbid = { interface: "ether1", forbid: "true" };
 	const row = (id: string, flag: string) => ({
 		".id": id,
 		interface: "ether1",

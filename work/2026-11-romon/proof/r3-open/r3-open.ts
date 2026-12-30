@@ -72,8 +72,22 @@ const added = new Map([
 	[target, new AddedRows()],
 ]);
 const addedTo = (m: Machine) => added.get(m) ?? new AddedRows();
-const addPort = (m: Machine, body: Json) =>
-	addedTo(m).add(body, () => call(m, "PUT", PORTS, body));
+interface Port {
+	interface: string;
+	forbid?: "yes";
+	secrets?: string;
+}
+const addPort = (m: Machine, body: Port) =>
+	addedTo(m).add(
+		{
+			interface: body.interface,
+			forbid: body.forbid ? "true" : "false",
+			secrets: body.secrets ?? "",
+			cost: "100",
+			disabled: "false",
+		},
+		() => call(m, "PUT", PORTS, { ...body }),
+	);
 async function removePort(m: Machine, id: string): Promise<void> {
 	await call(m, "DELETE", `${PORTS}/${id}`);
 	addedTo(m).removed(id);

@@ -384,10 +384,29 @@ describe("a login that does not finish", () => {
 	});
 
 	test("nothing is connected once the limit has passed", async () => {
-		const gone = AbortSignal.abort(new Error("too late"));
-		// Port 1: a connect would fail with another error.
-		await expect(ChunkConn.open("127.0.0.1", 1, 1000, gone)).rejects.toThrow(
-			"too late",
-		);
+		let connects = 0;
+		const server = Bun.listen({
+			hostname: "127.0.0.1",
+			port: 0,
+			socket: {
+				open() {
+					connects++;
+				},
+				data() {},
+			},
+		});
+		try {
+			const open = (signal?: AbortSignal) =>
+				ChunkConn.open("127.0.0.1", server.port, 1000, signal);
+			await expect(
+				open(AbortSignal.abort(new Error("too late"))),
+			).rejects.toThrow("too late");
+			// One that does connect, later: the server has seen all before it.
+			(await open()).close();
+			await Bun.sleep(50);
+			expect(connects).toBe(1);
+		} finally {
+			server.stop(true);
+		}
 	});
 });

@@ -198,9 +198,13 @@ describe("romon-relay lost links", () => {
 		const id = get(b.request, sys("SYS_REQID"));
 		expect(id).toBeNumber();
 		expect(get(b.reply, sys("SYS_REQID"))).toBe(id as number);
-		expect(get(b.reply, sys("SYS_FROM"))).toEqual(
-			get(b.request, sys("SYS_TO")) as number[],
-		);
+		const [to, from] = [sys("SYS_TO"), sys("SYS_FROM")];
+		const path = get(b.request, to) as number[];
+		expect(path).toEqual([2, expect.any(Number), 24, 1]);
+		expect(get(b.reply, from)).toEqual(path);
+		const client = get(b.request, from) as number[];
+		expect(client).toEqual([0, expect.any(Number)]);
+		expect(get(b.reply, to)).toEqual(client);
 		// The target's identity, which the request asked for.
 		expect(get(b.reply, "0x00000c")).toBe("romon-target");
 		expect(b.logouts).toEqual([]);

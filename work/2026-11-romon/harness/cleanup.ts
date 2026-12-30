@@ -55,20 +55,17 @@ type Row = Record<string, string>;
 /**
  * The rows a leg added to one menu. A row is ours by the id its reply gave, and
  * no longer once we removed it. Only for an add whose reply was lost do the
- * settings it asked for decide.
+ * settings decide, all of them, defaults too.
  */
 export class AddedRows {
 	private readonly ids = new Set<string>();
-	private readonly unanswered = new Set<Record<string, unknown>>();
+	private readonly unanswered = new Set<Row>();
 
-	/** `put` sends `body` and returns the router's reply. */
-	async add(
-		body: Record<string, unknown>,
-		put: () => Promise<unknown>,
-	): Promise<string> {
-		this.unanswered.add(body);
+	/** `row` is what the new row will read back as; `put` returns the reply. */
+	async add(row: Row, put: () => Promise<unknown>): Promise<string> {
+		this.unanswered.add(row);
 		const id = String(((await put()) as Row)[".id"]);
-		this.unanswered.delete(body);
+		this.unanswered.delete(row);
 		this.ids.add(id);
 		return id;
 	}
@@ -77,13 +74,10 @@ export class AddedRows {
 	}
 	readonly ours = (row: Row): boolean =>
 		this.ids.has(row[".id"] ?? "") ||
-		[...this.unanswered].some((body) =>
-			Object.entries(body).every(([k, v]) => row[k] === asRead(v)),
+		[...this.unanswered].some((asked) =>
+			Object.entries(asked).every(([k, v]) => row[k] === v),
 		);
 }
-/** REST reads a flag back as true or false. */
-const asRead = (v: unknown) =>
-	v === "yes" ? "true" : v === "no" ? "false" : String(v);
 
 /**
  * Remove the static rows of `path` that the leg made: `ours` tells them by what
