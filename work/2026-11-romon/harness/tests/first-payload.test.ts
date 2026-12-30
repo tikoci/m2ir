@@ -67,6 +67,7 @@ describe("maskFirstPayload", () => {
 			[rawPlain, { agentUser: "CANARY-0011" }],
 			[sentBy(plain, "a", bom), { agentUser: "CANARY-1" }],
 			[rawLogin, { targetUser: "CANARY" }],
+			[sentBy(login, "u", "CAN\0NAME10"), { targetUser: "CAN\0NAME10" }],
 		];
 		for (const [p, other] of refused) {
 			let message = "accepted";

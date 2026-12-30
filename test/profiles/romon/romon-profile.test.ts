@@ -137,6 +137,20 @@ describe("romon schema shape", () => {
 		}
 	});
 
+	test("a declared size that its fields do not add up to is refused", () => {
+		const { hop } = physical.structure;
+		if (!hop?.size) throw new Error("hop has no size");
+		const { size } = hop;
+		const withHop = streams.records[0]?.frameHex ?? "";
+		try {
+			hop.size = size + 1;
+			expect(() => decodeFrame(withHop)).toThrow("hop took 10 B, not 11");
+		} finally {
+			hop.size = size;
+		}
+		expect(decodeFrame(withHop).body["hop-count"]).toBe(1);
+	});
+
 	test("bytes nobody has explained are named after their offset only", () => {
 		for (const { seq } of Object.values(physical.structure))
 			for (const item of seq)

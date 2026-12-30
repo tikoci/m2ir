@@ -55,11 +55,14 @@ export function maskFirstPayload(
 		const user = Buffer.from(names[name.of]);
 		const placeholder = name.of === "agentUser" ? "a" : "u";
 		if (p.length !== masked.length / 2 || user.length !== name.size) continue;
+		// A NUL would end the name early in a login message.
+		if (user.includes(0)) continue;
 		if (!name.at.every((at) => p.subarray(at, at + name.size).equals(user)))
 			continue;
 		for (const at of name.at) p.fill(placeholder, at, at + name.size);
 		if (key) p.fill(0, ...key);
-		if (p.toString("hex") === masked) return { replaced, payloadHex: masked };
+		if (p.toString("hex") === masked)
+			return { replaced: [...replaced], payloadHex: masked };
 	}
 	throw new Error("maskFirstPayload: not one of the captured messages");
 }

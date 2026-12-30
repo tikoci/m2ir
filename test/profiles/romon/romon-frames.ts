@@ -167,6 +167,8 @@ export function decodeStruct(
 				throw new Error(`${name}.${item.name} ${out[item.name]} not supported`);
 		}
 	}
+	if (def.size !== undefined && pos - at !== def.size)
+		throw new Error(`${name} took ${pos - at} B, not ${def.size}`);
 	return { value: out, end: pos };
 }
 

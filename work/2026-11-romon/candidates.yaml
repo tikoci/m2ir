@@ -290,8 +290,8 @@ relay:
   - id: W-target-session
     claim: "in the target's [13,4] rows key 0x0a is true for a relayed session and 0x0b is the agent's RoMON id"
     sources: ["proof/w1-open-link", "7.25.3 .jg, By RoMON = rb"]
-    status: promoted
-    promoted_to: "profiles/winbox-ipc/mproxy.yaml romon-relay target-view"
+    status: observed
+    promoted_part: "profiles/winbox-ipc/mproxy.yaml romon-relay target-view: by-romon and 0x0a; whose address 0x0b holds is open"
     tested_by: W1
     result: "by-romon and 0x0a appear only for links that logged in. RoMON id and ether2 MAC were equal, so 0x0b is not told apart"
 
