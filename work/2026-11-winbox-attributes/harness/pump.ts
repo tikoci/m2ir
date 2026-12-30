@@ -145,12 +145,17 @@ export class MessagePump {
 		reqId: number,
 		timeoutMs: number,
 		note?: string,
+		/** Another rx that answers this request, for replies without its id. */
+		alsoMatch: (rec: PumpRecord) => boolean = () => false,
 	): Promise<PumpOutcome> {
 		let waiter: Waiter | null = null;
 		// Register before sending so a fast reply still matches; the
 		// timeout covers the send too (a stalled write has no own deadline).
 		const got = new Promise<PumpRecord | null>((resolve) => {
-			waiter = { match: (r) => r.reqId === reqId, resolve };
+			waiter = {
+				match: (r) => r.reqId === reqId || alsoMatch(r),
+				resolve,
+			};
 			this.waiters.push(waiter);
 		});
 		const timeout = sleep(timeoutMs).then(() => null);

@@ -1,0 +1,32 @@
+[
+	{
+		"command": "/user/group/add name=lab-ro policy=read,winbox,romon",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/user/add name=romon-agent-ro group=lab-ro password=PLACEHOLDER",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/user/group/add name=lab-ro policy=read,winbox",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/user/add name=romon-target-ro group=lab-ro password=PLACEHOLDER",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/ip/firewall/address-list/add list=m2ir-w2 address=198.51.100.200",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/ip/firewall/address-list/remove numbers=*1",
+		"ok": true,
+		"verdict": "pass"
+	}
+]

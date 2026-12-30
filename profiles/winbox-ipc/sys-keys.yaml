@@ -250,9 +250,9 @@ keys:
     canonical-name: SYS_PROXY_BANNER
     physical: { tcodes: [0xa0] }
     semantic: string-array
-    role: "v7 proxy version stamp on every reply"
+    role: "v7 proxy version stamps: one string on a direct reply, more through a RoMON relay"
     confidence: observed-only
-    notes: "Live: every 7.25 reply carries ['msg-proxy-7.25']; every 7.16.2/mipsbe reply carries ['msg-proxy-7.16.2'] (first pre-7.25 + non-CHR sighting, real hardware); 6.49.23 replies lack the key entirely (v6 envelopes are slimmer). Project-named; no documented label. Do NOT confuse with row field 0xfe001c (tags, different namespace)."
+    notes: "Live, on direct sessions: every 7.25 reply carries ['msg-proxy-7.25']; every 7.16.2/mipsbe reply carries ['msg-proxy-7.16.2'] (first pre-7.25 + non-CHR sighting, real hardware); 6.49.23 replies lack the key entirely (v6 envelopes are slimmer). Project-named; no documented label. Do NOT confuse with row field 0xfe001c (tags, different namespace). In a request a client can write it: see romon-relay trace in profiles/winbox-ipc/mproxy.yaml."
     evidence:
       - source: sample
         ref: "live CHR interrogation (WS-3C prober, 6.49.23 + 7.25); see work/2026-10-chr-extraction/ws3c-prober-findings.md §3"

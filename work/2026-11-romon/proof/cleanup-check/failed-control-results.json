@@ -1,0 +1,748 @@
+{
+	"S1-same-request": [
+		{
+			"name": "identity",
+			"path": [
+				24,
+				1
+			],
+			"direct": {
+				"status": "ok",
+				"ms": 16,
+				"from": [
+					24,
+					1
+				]
+			},
+			"relayed": {
+				"status": "ok",
+				"ms": 30,
+				"from": [
+					2,
+					1542,
+					24,
+					1
+				]
+			},
+			"differs-between-direct-runs": [],
+			"differs-relayed": [
+				"0xff000b/9",
+				"0xff001b/9",
+				"0xff0013/18"
+			],
+			"traces": {
+				"direct": [
+					"msg-proxy-7.25.3"
+				],
+				"relayed": [
+					"msg-proxy-7.25.3",
+					"tcp-msg(winbox):@::",
+					"msg-proxy-7.25.3"
+				]
+			}
+		},
+		{
+			"name": "resource",
+			"path": [
+				24,
+				2
+			],
+			"direct": {
+				"status": "ok",
+				"ms": 17,
+				"from": [
+					24,
+					2
+				]
+			},
+			"relayed": {
+				"status": "ok",
+				"ms": 32,
+				"from": [
+					2,
+					1542,
+					24,
+					2
+				]
+			},
+			"differs-between-direct-runs": [
+				"0x2e/8"
+			],
+			"differs-relayed": [
+				"0x2e/8",
+				"0xff000b/9",
+				"0xff001b/9",
+				"0xff0013/18"
+			],
+			"traces": {
+				"direct": [
+					"msg-proxy-7.25.3"
+				],
+				"relayed": [
+					"msg-proxy-7.25.3",
+					"tcp-msg(winbox):@::",
+					"msg-proxy-7.25.3"
+				]
+			}
+		},
+		{
+			"name": "interfaces",
+			"path": [
+				20,
+				0
+			],
+			"direct": {
+				"status": "ok",
+				"ms": 28,
+				"from": [
+					20,
+					0
+				]
+			},
+			"relayed": {
+				"status": "ok",
+				"ms": 34,
+				"from": [
+					2,
+					1542,
+					20,
+					0
+				]
+			},
+			"differs-between-direct-runs": [],
+			"differs-relayed": [
+				"0xff000b/9",
+				"0xff001b/9",
+				"0xff0013/18"
+			],
+			"traces": {
+				"direct": [
+					"msg-proxy-7.25.3"
+				],
+				"relayed": [
+					"msg-proxy-7.25.3",
+					"tcp-msg(winbox):@::",
+					"msg-proxy-7.25.3"
+				]
+			}
+		},
+		{
+			"name": "interfaces, config only",
+			"path": [
+				20,
+				0
+			],
+			"direct": {
+				"status": "ok",
+				"ms": 15,
+				"from": [
+					20,
+					0
+				]
+			},
+			"relayed": {
+				"status": "ok",
+				"ms": 18,
+				"from": [
+					2,
+					1542,
+					20,
+					0
+				]
+			},
+			"differs-between-direct-runs": [],
+			"differs-relayed": [
+				"0xff000b/9",
+				"0xff001b/9",
+				"0xff0013/18"
+			],
+			"traces": {
+				"direct": [
+					"msg-proxy-7.25.3"
+				],
+				"relayed": [
+					"msg-proxy-7.25.3",
+					"tcp-msg(winbox):@::",
+					"msg-proxy-7.25.3"
+				]
+			}
+		},
+		{
+			"name": "interfaces, first row",
+			"path": [
+				20,
+				0
+			],
+			"direct": {
+				"status": "ok",
+				"ms": 4,
+				"from": [
+					20,
+					0
+				]
+			},
+			"relayed": {
+				"status": "ok",
+				"ms": 31,
+				"from": [
+					2,
+					1542,
+					20,
+					0
+				]
+			},
+			"differs-between-direct-runs": [],
+			"differs-relayed": [
+				"0xff000b/9",
+				"0xff001b/9",
+				"0xff0013/18"
+			],
+			"traces": {
+				"direct": [
+					"msg-proxy-7.25.3"
+				],
+				"relayed": [
+					"msg-proxy-7.25.3",
+					"tcp-msg(winbox):@::",
+					"msg-proxy-7.25.3"
+				]
+			}
+		},
+		{
+			"name": "addresses",
+			"path": [
+				20,
+				1
+			],
+			"direct": {
+				"status": "ok",
+				"ms": 15,
+				"from": [
+					20,
+					1
+				]
+			},
+			"relayed": {
+				"status": "ok",
+				"ms": 19,
+				"from": [
+					2,
+					1542,
+					20,
+					1
+				]
+			},
+			"differs-between-direct-runs": [],
+			"differs-relayed": [
+				"0xff000b/9",
+				"0xff001b/9",
+				"0xff0013/18"
+			],
+			"traces": {
+				"direct": [
+					"msg-proxy-7.25.3"
+				],
+				"relayed": [
+					"msg-proxy-7.25.3",
+					"tcp-msg(winbox):@::",
+					"msg-proxy-7.25.3"
+				]
+			}
+		},
+		{
+			"name": "one interface",
+			"path": [
+				20,
+				0
+			],
+			"direct": {
+				"status": "ok",
+				"ms": 14,
+				"from": [
+					20,
+					0
+				]
+			},
+			"relayed": {
+				"status": "ok",
+				"ms": 31,
+				"from": [
+					2,
+					1542,
+					20,
+					0
+				]
+			},
+			"differs-between-direct-runs": [],
+			"differs-relayed": [
+				"0xff000b/9",
+				"0xff001b/9",
+				"0xff0013/18"
+			],
+			"traces": {
+				"direct": [
+					"msg-proxy-7.25.3"
+				],
+				"relayed": [
+					"msg-proxy-7.25.3",
+					"tcp-msg(winbox):@::",
+					"msg-proxy-7.25.3"
+				]
+			}
+		},
+		{
+			"name": "policies",
+			"path": [
+				20,
+				0
+			],
+			"direct": {
+				"status": "ok",
+				"ms": 4,
+				"from": [
+					20,
+					0
+				]
+			},
+			"relayed": {
+				"status": "ok",
+				"ms": 30,
+				"from": [
+					2,
+					1542,
+					20,
+					0
+				]
+			},
+			"differs-between-direct-runs": [],
+			"differs-relayed": [
+				"0xff000b/9",
+				"0xff001b/9",
+				"0xff0013/18"
+			],
+			"traces": {
+				"direct": [
+					"msg-proxy-7.25.3"
+				],
+				"relayed": [
+					"msg-proxy-7.25.3",
+					"tcp-msg(winbox):@::",
+					"msg-proxy-7.25.3"
+				]
+			}
+		},
+		{
+			"name": "sessions",
+			"path": [
+				13,
+				4
+			],
+			"direct": {
+				"status": "ok",
+				"ms": 15,
+				"from": [
+					13,
+					4
+				]
+			},
+			"relayed": {
+				"status": "ok",
+				"ms": 30,
+				"from": [
+					2,
+					1542,
+					13,
+					4
+				]
+			},
+			"differs-between-direct-runs": [],
+			"differs-relayed": [
+				"0xff000b/9",
+				"0xff001b/9",
+				"0xff0013/18"
+			],
+			"traces": {
+				"direct": [
+					"msg-proxy-7.25.3"
+				],
+				"relayed": [
+					"msg-proxy-7.25.3",
+					"tcp-msg(winbox):@::",
+					"msg-proxy-7.25.3"
+				]
+			}
+		},
+		{
+			"name": "no such row",
+			"path": [
+				20,
+				1
+			],
+			"direct": {
+				"status": "router-error",
+				"ms": 3,
+				"from": [
+					20,
+					1
+				],
+				"errno": "0xfe0004"
+			},
+			"relayed": {
+				"status": "router-error",
+				"ms": 19,
+				"from": [
+					2,
+					1542,
+					20,
+					1
+				],
+				"errno": "0xfe0004"
+			},
+			"differs-between-direct-runs": [],
+			"differs-relayed": [
+				"0xff000b/9",
+				"0xff001b/9",
+				"0xff0013/18"
+			],
+			"traces": {
+				"direct": [
+					"msg-proxy-7.25.3"
+				],
+				"relayed": [
+					"msg-proxy-7.25.3",
+					"tcp-msg(winbox):@::",
+					"msg-proxy-7.25.3"
+				]
+			}
+		},
+		{
+			"name": "no such command",
+			"path": [
+				24,
+				1
+			],
+			"direct": {
+				"status": "router-error",
+				"ms": 16,
+				"from": [
+					24,
+					1
+				],
+				"errno": "0xfe0009"
+			},
+			"relayed": {
+				"status": "router-error",
+				"ms": 51,
+				"from": [
+					2,
+					1542,
+					24,
+					1
+				],
+				"errno": "0xfe0009"
+			},
+			"differs-between-direct-runs": [],
+			"differs-relayed": [
+				"0xff000b/9",
+				"0xff001b/9",
+				"0xff0013/18"
+			],
+			"traces": {
+				"direct": [
+					"msg-proxy-7.25.3"
+				],
+				"relayed": [
+					"msg-proxy-7.25.3",
+					"tcp-msg(winbox):@::",
+					"msg-proxy-7.25.3"
+				]
+			}
+		},
+		{
+			"name": "no such handler",
+			"path": [
+				20,
+				999
+			],
+			"direct": {
+				"status": "router-error",
+				"ms": 16,
+				"from": [
+					20
+				],
+				"errno": "0xfe0002"
+			},
+			"relayed": {
+				"status": "router-error",
+				"ms": 35,
+				"from": [
+					2,
+					1542,
+					20
+				],
+				"errno": "0xfe0002"
+			},
+			"differs-between-direct-runs": [],
+			"differs-relayed": [
+				"0xff000b/9",
+				"0xff001b/9",
+				"0xff0013/18"
+			],
+			"traces": {
+				"direct": [
+					"msg-proxy-7.25.3"
+				],
+				"relayed": [
+					"msg-proxy-7.25.3",
+					"tcp-msg(winbox):@::",
+					"msg-proxy-7.25.3"
+				]
+			}
+		},
+		{
+			"name": "no such process",
+			"path": [
+				250,
+				1
+			],
+			"direct": {
+				"status": "timeout",
+				"ms": 3000
+			},
+			"relayed": {
+				"status": "timeout",
+				"ms": 3000
+			},
+			"differs-between-direct-runs": [],
+			"differs-relayed": [],
+			"traces": {
+				"direct": null,
+				"relayed": null
+			}
+		}
+	],
+	"S2-attribution": {
+		"relayed": {
+			"status": "ok",
+			"ms": 48,
+			"from": [
+				2,
+				1542,
+				20,
+				35
+			]
+		},
+		"relayed-history": [
+			{
+				".id": "*10",
+				"action": "address list entry added",
+				"by": "lab-target",
+				"policy": "write",
+				"redo": "/ip firewall address-list add address=198.51.100.1 list=m2ir-w2\r\n",
+				"time": "2026-12-30 02:17:16",
+				"trace": "tcp-msg(winbox):lab-agent@10.0.2.2/msg-proxy-7.25.3/romon-msg:lab-target@02:46:80:1E:64:E3",
+				"undo": "/ip firewall address-list remove *3\r\n",
+				"undoable": "true"
+			}
+		],
+		"direct": {
+			"status": "ok",
+			"ms": 4,
+			"from": [
+				20,
+				35
+			]
+		},
+		"direct-history": [
+			{
+				".id": "*11",
+				"action": "address list entry added",
+				"by": "lab-target",
+				"policy": "write",
+				"redo": "/ip firewall address-list add address=198.51.100.2 list=m2ir-w2\r\n",
+				"time": "2026-12-30 02:17:16",
+				"trace": "tcp-msg(winbox):lab-target@10.0.2.2",
+				"undo": "/ip firewall address-list remove *4\r\n",
+				"undoable": "true"
+			}
+		],
+		"log": [
+			{
+				"topics": "system,info",
+				"message": "address list entry removed by tcp-msg(winbox):lab-agent@10.0.2.2/msg-proxy-7.25.3/romon-msg:lab-target@02:46:80:1E:64:E3 (/ip firewall address-list remove *2)"
+			},
+			{
+				"topics": "system,info,account",
+				"message": "user lab-target logged out from 10.0.2.2 via winbox"
+			},
+			{
+				"topics": "system,info",
+				"message": "user romon-target-ro added by api:quickchr@:: (*6 = /user add group=lab-ro name=romon-target-ro)"
+			},
+			{
+				"topics": "system,info,account",
+				"message": "user lab-target logged in from 10.0.2.2 via winbox"
+			},
+			{
+				"topics": "system,info,account",
+				"message": "user lab-target logged in by romon 02:46:80:1E:64:E3 via winbox"
+			},
+			{
+				"topics": "system,info,account",
+				"message": "user lab-target logged in by romon 02:46:80:1E:64:E3 via winbox"
+			},
+			{
+				"topics": "system,info",
+				"message": "address list entry added by tcp-msg(winbox):lab-agent@10.0.2.2/msg-proxy-7.25.3/romon-msg:lab-target@02:46:80:1E:64:E3 (*3 = /ip firewall address-list add address=198.51.100.1 list=m2ir-w2)"
+			},
+			{
+				"topics": "system,info",
+				"message": "address list entry added by tcp-msg(winbox):lab-target@10.0.2.2 (*4 = /ip firewall address-list add address=198.51.100.2 list=m2ir-w2)"
+			}
+		]
+	},
+	"S3-rights": {
+		"agent full, target read-only": {
+			"status": "router-error",
+			"ms": 18,
+			"from": [
+				2,
+				2054,
+				20,
+				35
+			],
+			"errno": "0xfe0009"
+		},
+		"the same link reads": {
+			"status": "ok",
+			"ms": 18,
+			"from": [
+				2,
+				2054,
+				24,
+				1
+			]
+		},
+		"agent read-only, target full": {
+			"status": "ok",
+			"ms": 18,
+			"from": [
+				2,
+				2566,
+				20,
+				35
+			]
+		},
+		"agent read-only, on the agent itself": {
+			"status": "router-error",
+			"ms": 15,
+			"from": [
+				20,
+				35
+			],
+			"errno": "0xfe0009"
+		}
+	},
+	"S4-pushes": {
+		"earlier": [],
+		"subscribe": [
+			{
+				"status": "ok",
+				"ms": 19,
+				"from": [
+					2,
+					1542,
+					20,
+					35
+				]
+			},
+			{
+				"status": "ok",
+				"ms": 18,
+				"from": [
+					2,
+					1798,
+					20,
+					35
+				]
+			}
+		],
+		"after-subscribe": [
+			{
+				"cmd": "0xfe000b",
+				"from": [
+					2,
+					1542,
+					20,
+					35
+				]
+			},
+			{
+				"cmd": "0xfe000b",
+				"from": [
+					2,
+					1798,
+					20,
+					35
+				]
+			}
+		],
+		"after-add": [
+			{
+				"cmd": "0xfe000b",
+				"from": [
+					2,
+					1798,
+					20,
+					35
+				]
+			},
+			{
+				"cmd": "0xfe000b",
+				"from": [
+					2,
+					1542,
+					20,
+					35
+				]
+			}
+		],
+		"unsubscribe-link-1": {
+			"status": "ok",
+			"ms": 18,
+			"from": [
+				2,
+				1542,
+				20,
+				35
+			]
+		},
+		"after-remove": [
+			{
+				"cmd": "0xfe000b",
+				"from": [
+					2,
+					1798,
+					20,
+					35
+				]
+			}
+		],
+		"unsubscribe-link-2": {
+			"status": "ok",
+			"ms": 17,
+			"from": [
+				2,
+				1798,
+				20,
+				35
+			]
+		},
+		"links": {
+			"l1": 1542,
+			"l2": 1798
+		},
+		"NOTIFY": "0xfe000b"
+	},
+	"failure": "Error: w2: S5 add 60 router-error"
+}

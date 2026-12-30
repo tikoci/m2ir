@@ -1,3 +1,4 @@
+# cspell:ignore RMACADDR
 # mproxy seed — winbox-ipc
 #
 # /nova/bin/mproxy is the external WinBox front-end on TCP/8291. Public
@@ -94,13 +95,17 @@ romon-relay:
   confidence: observed-only
   versions-seen: ["7.25.3"]
   scope: |
-    Agent and target both 7.25.3 x86_64 CHRs, one hop, no RoMON secrets, 47
-    connects. Agent logins `name` and `name+r` (WinBox's RoMON form) gave the
-    same connect results.
+    Agent and target both 7.25.3 x86_64 CHRs, one hop. `connect` rests on 47
+    connects without RoMON secrets; one link was opened with a secret set.
+    Agent logins `name` and `name+r` (WinBox's RoMON form) gave the same
+    connect results.
   security: |
     The request carries the target's password to the agent, inside the
     agent's own WinBox session. The agent ends the target's encrypted session,
-    so it holds every relayed message in clear.
+    so it holds every relayed message in clear. The target user's rights
+    decide what a relayed write may do; the agent user needs no write policy.
+    The origin text in the target's log can start with words the client chose,
+    see `trace`.
 
   connect:
     sys-to: [2]
@@ -178,6 +183,10 @@ romon-relay:
       when: |
         The target refused the login: wrong password, unknown user, or a user
         with no password or a raw one.
+    - errno: 0xfe0006
+      name: ERROR_FAILED
+      errstr: "timeout"
+      when: "no router has the RoMON id; the answer took 5.0 s (one try)"
 
   no-user: |
     Without a string user the agent returns a link id within 6 ms, but nothing
@@ -202,8 +211,90 @@ romon-relay:
 
   routing:
     request: "SYS_TO = [2, link, ...path], for example [2, link, 24, 1] for the target's identity"
-    reply: "SYS_FROM is the request's SYS_TO"
-    notes: "Checked with GET [24,1] and GETALL [13,4]. Other handlers and verbs through a link wait for leg W2."
+    reply: |
+      SYS_FROM is [2, link] and then the SYS_FROM the target would give
+      directly. That equals the request's SYS_TO, except for a handler that
+      does not exist: [2, link, 20, 999] is answered from [2, link, 20].
+    # A reply or push through a link has these keys more than a direct one.
+    # 0xff001c has more strings, see `trace`. Status and errno agree, and so
+    # does the content. Values that change with time can differ: 0x13 and 0x14
+    # of [24,2], the counts of written disk sectors in gui-handlers.yaml, were
+    # 1656 relayed and 1640 direct in one run, and equal in a second.
+    added-keys:
+      - { key: 0xff000b, name: SYS_POLICY, value: 0 }
+      - { key: 0xff001b, name: null, value: 1 }
+      - { key: 0xff0013, name: SYS_RADDR6, value: "all zero" }
+    # `link-prefix` compares only the [2, link] that both paths start with, or
+    # that neither has one. Do not compare whole paths: the reply for a handler
+    # that does not exist comes from a shorter one.
+    match-replies-on:
+      - { key: 0xff0006, name: SYS_REQID, compare: equal }
+      - { key: 0xff0002, name: SYS_FROM, compare: link-prefix }
+    notes: |
+      One request id sent to two links and to the agent gave three replies,
+      so the id alone does not say whose reply it is. For a request to a nested
+      link the prefix is still the outer link, so both share its ids. Advice,
+      not router behaviour: use each request id once per session, and leave a
+      reply that matches several pending requests unassigned. The refusal in
+      `link-scope` has no id, see there. GET, GETALL, GETOBJ and
+      GETPOLICIES were compared with a direct session on six paths. ADDOBJ,
+      REMOVEOBJ, SUBSCRIBE, its CMD_NOTIFY pushes, UNSUBSCRIBE and a GETALL of
+      two pages were checked on [20,35], with up to 20 requests in flight.
+    evidence:
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-romon-relay.jsonl"
+      - source: sample
+        ref: "work/2026-11-romon/proof/w2-routing/control-results.json; its S7 timeouts are a fault of the client, see work/2026-11-romon/proof/w2-routing/report.yaml"
+
+  # A link belongs to the WinBox session that opened it.
+  link-scope:
+    refused: "a link id that another session opened, also one of the same user, or that nobody has"
+    errno: 0xfe0002
+    name: ERROR_BRKPATH
+    missing-keys: [0xff0006, 0xff0003]
+    notes: |
+      The agent answers within about 1 ms, but without SYS_REQID. A client
+      that matches on the request id alone sees a timeout. Match this reply on
+      SYS_FROM, which is the request's SYS_TO; several requests in flight to
+      one refused path cannot be told apart.
+    evidence:
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-romon-relay.jsonl, kind link-use: 6 of 6"
+
+  # What the target gets, read from the capture of a plaintext link (01). A
+  # link with a login was not seen this way.
+  forwarding:
+    set-by-agent: [0xff000a, 0xff000b, 0xff0010, 0xff0013]
+    dropped:
+      - { key: 0xff0017, tcode: 0x31, name: SYS_RMACADDR }
+    source: "SYS_FROM becomes [2, session, ...client's own SYS_FROM]; the number is the client's session, not the link"
+    notes: |
+      The user, policy, user id and address are those of the client's session
+      on the agent. A client's own values are replaced. 0xff0017 is dropped
+      as a short raw value, 6 bytes with tcode 0x31, the only raw form tried. As
+      the boolean SYS_SNAPSHOT it works through a link. The other entries
+      tried were passed on as sent. The request id is kept.
+    evidence:
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-romon-relay.jsonl, kind forwarded"
+
+  trace:
+    key: 0xff001c
+    reply: |
+      One msg-proxy-<version> for each router passed: one direct, two through
+      a link, three through a nested one. It names no router.
+    request: |
+      Each router adds the user and address it knows. A client can put any
+      text in front, on a direct session too, and it reaches the target's
+      history and log. Trust only the last entry, which the router that logs
+      it has added.
+    evidence:
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-romon-relay.jsonl; work/2026-11-romon/proof/w2-routing/control-forged-trace.json"
+
+  nested: |
+    Command 2001 to [2, link, 2] opens a link from the target. Address it with
+    [2, link, 2, link2, ...path]. Tried only back to the agent.
 
   link-end:
     command: 0xfe0014
@@ -224,10 +315,16 @@ romon-relay:
     session with by-romon. In its [13,4] row key 0x0a is true and key 0x0b
     (raw, 6 bytes) holds the agent's address; the agent's RoMON id and its
     interface MAC were equal, so which of the two it is stays open.
+    In /system/history a relayed write has the target user in `by`. `trace`,
+    and the log line, name both users:
+    tcp-msg(winbox):<agent user>@<client address>/msg-proxy-<version>/romon-msg:<target user>@<address>.
+    That address is open in the same way.
 
   # W ids are rows and legs of work/2026-11-romon.
   open-questions:
-    - "What an unreachable id and a lost link look like, and how long each takes (W-errors, W-lost-link). Next: W3."
+    - "What a lost link looks like, and how long that takes (W-lost-link). Next: W3."
+    - "Why a link id with 0 in the low byte gets no answer (2 of 2), and whether a target reads a client's raw 0xff0018, which the agent passes on. Next: W3."
+    - "Which string of a reply's 0xff001c is whose (W-trace). Next: a target with another version."
     - "How a client can end a link, when the agent drops dead ones, and how many it holds (W-close, W-session-limit). Next: W4."
     - "Whether the agent's user needs the romon policy (W-agent-policy). Next: W3."
     - "Whether key 6 matters with a user on an older target. Next: the 6.49.23 rerun."

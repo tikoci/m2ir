@@ -53,3 +53,18 @@ export function parsePcap(file: Uint8Array): Pcap {
 	}
 	return { frames, truncatedTail: file.length - o };
 }
+
+/**
+ * Where the next record will start. Take a checkpoint in a growing file with
+ * this and not with its size, which can lie inside a half-written record.
+ */
+export function pcapEnd(file: Uint8Array): number {
+	return file.length - parsePcap(file).truncatedTail;
+}
+
+/** The records from a checkpoint on; `no` counts from there. */
+export function framesFrom(file: Uint8Array, checkpoint: number): PcapFrame[] {
+	return parsePcap(
+		Buffer.concat([file.subarray(0, 24), file.subarray(checkpoint)]),
+	).frames;
+}

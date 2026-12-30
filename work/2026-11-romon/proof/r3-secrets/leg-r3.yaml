@@ -1,0 +1,36 @@
+# cspell:ignore pcaps hmac
+# R3, secrets. Plan: package E; coverage, key provisioning and replay are three claims.
+id: R3-secrets-discrimination
+kind: write-leg
+status: complete
+question: "With secrets set, what do header bytes 15 and 18 to 41 hold, which secret does each router send and accept, and what stops a replay?"
+vm:
+  agent: { name: romon-agent, routeros: 7.25.3, arch: x86 }
+  target: { name: romon-target, routeros: 7.25.3, arch: x86 }
+  ownership: "name + createdAt in handoff.yaml lab.machines, checked live before every write"
+tooling:
+  scripts: [r3.ts, inject.ts, reboot.ts]
+  control: "REST; secrets only in request bodies; centrs explain with a placeholder"
+  capture: "both ends of the link, raw pcaps in LAB_DIR"
+  offline: "harness/auth.ts recomputes the digest of every captured frame with each lab secret and names the one that fits"
+  injection: "harness/inject.py writes frames to the target's end of the socket link"
+counting_rule: "each accepted set = 1w, restores included; an injected frame is not a write"
+budget: { counted_writes: 45, reboots: 1, sessions: 3, itemized: "14 phases with up to 2 secret lists each, 2 port lists and back; restore to no secrets" }
+baseline_snapshot: "/tool/romon, /tool/romon/port on both, with secrets replaced by a count (control-r3.json, before)"
+steps:
+  - { id: S1, do: "step both routers through no secret, a one-sided secret, the manual's rotation, a change of secret, a mismatch, a port list over a global one, and a 100-character secret; one 2 s discovery in each", expect: "discovery works exactly when the receiver's list holds what the sender uses; the sender uses its first entry" }
+  - { id: S2, do: "open a WinBox link with a shared secret", expect: "type 3 frames are hashed too" }
+  - { id: S3, do: "every type 5 of the capture, offline (hellos.ts)", expect: "hellos only with a secret" }
+  - { id: S4, do: "inject.ts: from a MAC of our own, a valid discovery, the same bytes again, a lower sequence, a changed byte, a cleared flag, another secret, then a valid one", expect: "an answer to the first and the last only; type 4 for the replays" }
+  - { id: S5, do: "reboot.ts: restart the target, then discover", expect: "a type 4 brings its sequence past the agent's last value, or the counter starts high" }
+stop_conditions:
+  - "ownership does not match"
+  - "check-redaction.ts finds a secret in anything this leg wrote"
+  - "a digest fits no lab secret in a phase with one shared secret: stop and rework the formula"
+restore: "both secret lists emptied; read back against the baseline"
+outcomes:
+  - "every hashed frame fits HMAC-MD5 with a lab secret: coverage is the whole frame"
+  - "an injected frame we hashed is answered: the formula is complete. The sequence is checked too"
+spend_log:
+  - "2026-12-29: r3.ts 21w, 2 connects over both runs; its first run is not evidence, see report.yaml why_over"
+  - "2026-12-29: r3.ts again 23w; finding how to write an empty entry 9w; inject.ts 6w; reboot.ts 4w+2r. 63w+2r, over budget"

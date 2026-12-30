@@ -32,6 +32,9 @@ export interface CaptureManifest {
 	};
 }
 
+/** `20261230T002946Z` in quickchr's capture file name. */
+const stampOf = (file: string) => file.match(/\d{8}T\d{6}Z/)?.[0] ?? "";
+
 if (import.meta.main) {
 	const out = process.argv[2];
 	if (!out) throw new Error("usage: capture-manifest.ts <out.json>");
@@ -45,6 +48,8 @@ if (import.meta.main) {
 			ether2: link?.mac ?? "",
 			captures: readdirSync(CAPTURE_DIR)
 				.filter((f) => f.startsWith(`${name}-ether2-`))
+				// An earlier lab's captures have the same machine names.
+				.filter((f) => stampOf(f) >= createdAt.replace(/[-:]|\.\d+/g, ""))
 				.sort()
 				.map((file) => {
 					const bytes = readFileSync(join(CAPTURE_DIR, file));

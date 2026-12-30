@@ -1,0 +1,51 @@
+{
+	"romon-agent-ether2-20261230T002946Z.pcap": {
+		"hashed frames": 879,
+		"whole frame, digest field zero, HMAC-MD5": {
+			"type 1, LONG": 17,
+			"type 1, S1": 215,
+			"type 1, S2": 35,
+			"type 2, LONG": 6,
+			"type 2, S1": 195,
+			"type 2, S2": 20,
+			"type 3, S1": 171,
+			"type 3, S2": 19,
+			"type 4, S1": 28,
+			"type 4, S2": 3,
+			"type 5, LONG": 6,
+			"type 5, S1": 147,
+			"type 5, S2": 14,
+			"type 5, made-up value": 3
+		},
+		"without the Ethernet header, or MD5 with the secret before or after": 0,
+		"flag": {
+			"no digest, byte 15 = 0": 3858,
+			"digest, byte 15 = 1": 879
+		}
+	},
+	"romon-target-ether2-20261230T002946Z.pcap": {
+		"hashed frames": 929,
+		"whole frame, digest field zero, HMAC-MD5": {
+			"type 1, LONG": 17,
+			"type 1, NO SECRET FITS": 12,
+			"type 1, S1": 259,
+			"type 1, S2": 38,
+			"type 2, LONG": 6,
+			"type 2, S1": 195,
+			"type 2, S2": 20,
+			"type 3, S1": 171,
+			"type 3, S2": 19,
+			"type 4, S1": 22,
+			"type 5, LONG": 6,
+			"type 5, S1": 147,
+			"type 5, S2": 14,
+			"type 5, made-up value": 3
+		},
+		"without the Ethernet header, or MD5 with the secret before or after": 0,
+		"flag": {
+			"no digest, byte 15 = 0": 3868,
+			"digest, byte 15 = 1": 926,
+			"digest, byte 15 = 0": 3
+		}
+	}
+}

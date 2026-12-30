@@ -10,6 +10,7 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isLinkRefusal } from "./harness/refusal.ts";
 
 const HERE = "work/2026-11-romon/proof";
 const repo = join(import.meta.dir, "../..");
@@ -174,4 +175,147 @@ write(
 		note: "decoded M2 entries, no plaintext hex: a request holds the target's user and password, which were redacted before anything was written. tMs counts from the start of the agent session. session is the form of the agent login. A null reply means no answer within 8 s",
 	},
 	records,
+);
+
+// ── frames of routers with secrets ───────────────────────────────────────
+write(
+	"fixtures/romon/7.25.3-secrets.jsonl",
+	{
+		...lab,
+		lab: "two x86_64 CHRs on one socket link, RoMON secrets set and changed; MACs and ids are throwaway lab values",
+		report: `${HERE}/r3-secrets/report.yaml`,
+		note: "whole Ethernet frames, but the digest (26-41) and the body of a hello are written as zeros. key names the secret that fitted the digest, zero for none. A type 4 also has the first 42 bytes of the frame it answers; sender `ours` never occurs, but it may be the one answered",
+	},
+	jsonl<object>("r3-secrets/step-r3-auth-frames.jsonl"),
+);
+
+// ── requests through a link ──────────────────────────────────────────────
+type Row = Message & { source: string };
+const [SYS_TO, SYS_FROM] = ["0xff0001", "0xff0002"];
+const CMD_NOTIFY = 0xfe000b;
+const path = (m: Message, key: string) => get(m, key) as number[];
+const same = (p: number[], q: number[]) =>
+	p.length === q.length && p.every((x, i) => x === q[i]);
+/** `from` is `to`, or the part of it that exists when a handler does not. */
+const answers = (from: number[], to: number[]) =>
+	same(from, to.slice(0, from.length));
+const part = (m: Row | undefined) =>
+	m ? { entries: m.decode.entries, source: m.source } : null;
+
+function relayRecords(rel: string): object[] {
+	const all = jsonl<Message>(rel) as Row[];
+	const sent = (note: string) =>
+		all.filter((m) => m.direction === "tx" && m.note === note);
+	/** By request id and path; a refused link has only the path. */
+	const reply = (tx: Row) => {
+		const later = all.filter(
+			(m) => m.direction === "rx" && m.session === tx.session && m.seq > tx.seq,
+		);
+		return (
+			later.find(
+				(m) =>
+					get(m, SYS_REQID) === get(tx, SYS_REQID) &&
+					answers(path(m, SYS_FROM), path(tx, SYS_TO)),
+			) ?? later.find((m) => isLinkRefusal(m.decode.entries, path(tx, SYS_TO)))
+		);
+	};
+	const exchange = (tx: Row) => ({ request: part(tx), reply: part(reply(tx)) });
+	const opened = new Map<string, number[]>();
+	for (const tx of all)
+		if (tx.direction === "tx" && get(tx, SYS_CMD) === CMD_ROMON_CONNECT) {
+			const answer = reply(tx);
+			const link = answer && (get(answer, "0xfe0001") as number | undefined);
+			if (link && tx.path.length === 1)
+				opened.set(tx.session, [...(opened.get(tx.session) ?? []), link]);
+		}
+	const out: object[] = [];
+	const notes = new Set(all.map((m) => m.note ?? ""));
+	for (const note of notes) {
+		if (!note.startsWith("S1 ")) continue;
+		const requests = sent(note);
+		out.push({
+			kind: "same-request",
+			case: note.slice(3),
+			direct: requests.filter((m) => m.session === "direct").map(exchange),
+			relayed: requests.filter((m) => m.session !== "direct").map(exchange)[0],
+		});
+	}
+	for (const note of [
+		"S2 add, relayed",
+		"S3 target user read-only",
+		"S3 agent user read-only",
+		"S3 control, on the agent",
+	])
+		for (const tx of sent(note))
+			out.push({ kind: "write", case: note.slice(3), ...exchange(tx) });
+	for (const m of all)
+		if (m.direction === "rx" && get(m, SYS_CMD) === CMD_NOTIFY)
+			out.push({ kind: "push", message: part(m) });
+	// A SUBSCRIBE with the boolean SYS_SNAPSHOT, and the first push it gave.
+	for (const note of ["S4 link 1", "S4 link 2"])
+		for (const tx of sent(note)) {
+			const push = all.find(
+				(m) =>
+					m.seq > tx.seq &&
+					m.session === tx.session &&
+					get(m, SYS_CMD) === CMD_NOTIFY &&
+					same(path(m, SYS_FROM), path(tx, SYS_TO)),
+			);
+			out.push({ kind: "snapshot", request: part(tx), push: part(push) });
+		}
+	const shared = sent("S6 shared id");
+	if (shared.length)
+		out.push({ kind: "shared-id", exchanges: shared.map(exchange) });
+	// Every plain GET of the identity through a link, but for the steps above.
+	for (const tx of all) {
+		const to = get(tx, SYS_TO) as number[];
+		if (
+			tx.direction !== "tx" ||
+			to.length !== 4 ||
+			!endsWith(to, IDENTITY) ||
+			/^S[168] /.test(tx.note ?? "")
+		)
+			continue;
+		out.push({
+			kind: "link-use",
+			session: tx.session,
+			openedBySession: opened.get(tx.session) ?? [],
+			...exchange(tx),
+		});
+	}
+	for (const tx of all) {
+		const answer = tx.direction === "tx" ? reply(tx) : undefined;
+		if (answer && get(answer, "0xff0009") === "timeout")
+			out.push({
+				kind: "connect-timeout",
+				ms: Math.round(answer.tMs - tx.tMs),
+				...exchange(tx),
+			});
+	}
+	for (const tx of sent("S9 nested identity"))
+		out.push({ kind: "nested", ...exchange(tx) });
+	return out;
+}
+write(
+	"fixtures/winbox-ipc/7.25.3-romon-relay.jsonl",
+	{
+		...lab,
+		report: `${HERE}/w2-routing/report.yaml`,
+		note: "decoded M2 entries. same-request: one request sent twice direct to the target and once through a link. link-use: a read of the target's identity through a link id, with the ids that session had opened. forwarded: the extra entries a client sent, and what the agent sent on over a plaintext link, read from the overlay. snapshot: a SUBSCRIBE with SYS_SNAPSHOT and the first push after it. A null reply means no answer",
+	},
+	[
+		...relayRecords("w2-routing/step-w2.jsonl"),
+		...relayRecords("w2-routing/step-w2-foreign-link.jsonl"),
+		...jsonl<{
+			forged: string;
+			sent: Entry[];
+			forwarded: { entries: Entry[] };
+			source: string;
+		}>("w2-routing/step-w2-forwarded-rerun.jsonl").map((r) => ({
+			kind: "forwarded",
+			forged: r.forged,
+			sent: r.sent,
+			message: { entries: r.forwarded.entries, source: r.source },
+		})),
+	],
 );

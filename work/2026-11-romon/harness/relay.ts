@@ -30,6 +30,7 @@ import {
 	type PumpRecord,
 } from "../../2026-11-winbox-attributes/harness/pump.ts";
 import { CMD_ROMON_CONNECT, checkSecrets, redactM2 } from "./redact.ts";
+import { isLinkRefusal } from "./refusal.ts";
 
 export const CMD_LOGOUT = 0xfe0014;
 /** First element of SYS_FROM in the logout that names a link. */
@@ -112,6 +113,15 @@ export function isLinkLogout(rec: PumpRecord, link: number): boolean {
 		rec.from?.length === 2 &&
 		rec.from[0] === LINK_LOGOUT_ORIGIN &&
 		(rec.from[1] === link || rec.from[1] === (link & ~0xff) >>> 0)
+	);
+}
+
+/** See refusal.ts. */
+export function isRefusalWithoutId(rec: PumpRecord, path: number[]): boolean {
+	return (
+		rec.direction === "rx" &&
+		rec.decode.ok &&
+		isLinkRefusal(rec.decode.entries, path)
 	);
 }
 
@@ -216,6 +226,7 @@ export class AgentSession {
 			reqId,
 			o.timeoutMs ?? this.timeoutMs,
 			o.note,
+			(r) => isRefusalWithoutId(r, path),
 		);
 	}
 

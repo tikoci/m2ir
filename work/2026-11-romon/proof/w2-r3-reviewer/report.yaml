@@ -1,0 +1,293 @@
+# cspell:ignore unblinding recomputable
+# cspell:ignore errno errstr hmac seqerr reqid raddr RMACADDR BRKPATH resealed unhashed pcaps nossh
+# Phase 2 of the blind review of W2 and R3. The blind reconstruction is in
+# reconstruction.yaml and was not changed after unblinding.
+# "line N" is a 1-based line of the named jsonl file. Paths without a folder
+# are under proof/w2-routing or proof/r3-secrets.
+---
+reviewer: claude-opus-5-6, blind evidence reviewer
+date: 2026-12-29
+blind-order: "kept; reconstruction.yaml was written before any report, leg sheet or candidates row was opened"
+verdict: >-
+  ACCEPT WITH CORRECTIONS. The main findings of both legs hold for one version
+  and one hop. Four statements are wrong and must not enter the schema: the
+  cleared-flag proof, "one port here", the reason given against
+  O-hello-needs-secret, and the leg-w2.yaml outcome that link ids are shared.
+  W-trace is marked contradicted although its count holds. Several others are
+  broader than the evidence.
+
+scores:
+  # ── W2 ─────────────────────────────────────────────────────────────────
+  - id: P-w2-same-reply
+    score: discrepancy-too-broad
+    basis: >-
+      12 of 13 requests were answered. [250,1] was silent both ways after 3 s
+      (step-w2.jsonl lines 77 to 79), so it shows no content. For the 12, I
+      recomputed the same three added keys and only 0x13 and 0x14 of [24,2]
+      apart (lines 5 to 76). The text leaves out two differences: 0xff001c has
+      three strings, not one, and SYS_FROM has [2, link] in front. The S5 page
+      sizes agree: 80 bytes more per page, exactly the envelope when encoded.
+  - id: P-w2-latency
+    score: discrepancy-too-broad
+    basis: "Relayed 0.8 to 1.8 ms fits. Direct was 0.3 to 2.6 ms: line 43 to 44 took 2.6. control-results.json holds only the first of the two direct runs. Not schema material"
+  - id: P-w2-rights
+    score: agree-honest-scope
+    basis: "step-w2.jsonl lines 88 to 95: 0xfe0009 on link 1030, ok on 1542, 0xfe0009 on the agent. One ADDOBJ per combination; the agent user had the romon policy"
+  - id: P-w2-attribution
+    score: discrepancy-too-broad
+    basis: "The trace and the log text are right (control-results.json S2). The last address is not shown to be the agent's RoMON id: 02:46:80:1E:64:E3 is also its ether2 MAC (control-r3.json before, control-captures.json). mproxy.yaml target-view keeps the same point open"
+  - id: P-w2-pushes
+    score: agree
+    basis: "lines 96 to 108. No change was made after the second UNSUBSCRIBE, so its effect is not shown"
+  - id: P-w2-pipeline
+    score: agree-honest-scope
+    basis: "300 ok and 142 ms from the S5 tally. Session a's seq 50 to 649 is 600 records, so one reply each. Pages 240 + 63 rows, lines 109 to 116; sameRowIds true. One link, one handler"
+  - id: P-w2-request-ids
+    score: agree
+    basis: "lines 117 to 122, SYS_REQID 60000 three times"
+  - id: P-w2-link-scope
+    score: agree-honest-scope
+    basis: "step-w2-foreign-link.jsonl lines 9 to 12 and 15 to 16, and step-w2.jsonl lines 123 to 129: six refusals, 0.5 to 1.2 ms. GET [24,1] only"
+  - id: P-w2-no-request-id
+    score: agree
+    basis: "Same lines. Add that SYS_TYPE 0xff0003 is missing too. A missing SYS_CMD is normal for a reply and tells nothing"
+  - id: P-w2-forwarded
+    score: discrepancy-too-broad
+    basis: >-
+      Right for what was captured (step-w2-forwarded.jsonl lines 1 to 10), and
+      <session> is right: 2566 = 0xa06 cannot be a plaintext link's id. But it
+      was one plaintext link without a user, where the target answers nothing;
+      the claim does not say so. "0xff0010 = 3" is not a constant: it is
+      SYS_USER_ID in sys-keys.yaml and lab-agent is *3 in
+      lab/control-setup.json. "drops SYS_RMACADDR" holds for a raw 0xff0017
+      only: the boolean 0xff0017 (SYS_SNAPSHOT) worked through a link, lines 96
+      to 101.
+  - id: P-w2-trace-prefix
+    score: discrepancy-too-broad
+    basis: "The prefix finding is right (control-forged-trace.json, step-w2-forwarded.jsonl line 6). The conclusion is not: a client can copy any entry, a router's too, so nothing before the last entry can be trusted. Only what the logging router adds at the end is its own"
+  - id: P-w2-nested
+    score: agree-honest-scope
+    basis: "lines 138 to 141. The far end was the agent itself, back over the same link. The nested id 1798 comes from the target's counter"
+  - id: P-w2-old-id
+    score: agree-honest-scope
+    basis: "step-w2-foreign-link.jsonl lines 5 and 6: 5014 ms, 0xfe0006, errstr timeout. One try. No file has the id just before and just after the restart, so the restart as cause is likely, not shown"
+  - id: "W2 disproven: W-trace"
+    score: discrepancy-too-broad
+    basis: "It is true that a reply names no router. But the row says the key lists every router a reply passed, and the count does: 1 msg-proxy string direct, 2 through a link, 3 nested (lines 6, 10, 141)"
+  - id: "W2 correction: S7 timeouts"
+    score: agree
+    basis: "step-w2.jsonl lines 124, 126 and 129 hold the refusals; relay.ts isRefusalWithoutId fixes it. control-results.json still says timeout with no mark in the file"
+  - id: "W2 correction: S8 trace type"
+    score: agree
+    basis: "step-w2-forwarded.jsonl line 5 against line 6"
+  - id: "W2 tiers"
+    score: discrepancy-wrong
+    basis: "It says trim.ts dropped the S5 list messages. They are there with rows-in-reply 240 and 63: step-w2.jsonl lines 110, 112, 114, 116"
+  - id: "leg-w2.yaml outcomes, S7"
+    score: discrepancy-wrong
+    basis: "It says any session on the agent can use an open link and ids must be treated as shared. All six tries were refused; see P-w2-link-scope. A leftover that contradicts the report"
+  - id: "W2 spend"
+    score: agree
+    basis: "612 recomputed: 4 + 2 + 1 + 2 + 300 + 303. With forged-trace 616. Connects 6 + 1 + 1 + 3 + 3 = 14, of which the last three are only stated"
+
+  # ── R3 ─────────────────────────────────────────────────────────────────
+  - id: P-r3-digest
+    score: agree-honest-scope
+    basis: "control-hellos.json: 4403 frames, 879 hashed, none without a matching secret; the sum is right. 870 + 9 fits three inject.ts runs, which put 3 plain and 9 hashed type 4 on the agent's side. Not recomputable: digests redacted, secrets local. auth.ts equals Python's hmac on the test frame"
+  - id: P-r3-complete
+    score: agree-honest-scope
+    basis: "control-inject.json cases 1, 4 to 7 and 10; valid 1001 is a good control. Weak spot: the changed destination makes a unicast request without hops, a shape no router sent, and the changed source or last byte leaves a body that does not match. None was resealed. The tally carries the coverage, not these cases"
+  - id: "leg-r3.yaml outcomes: 'nothing else is checked'"
+    score: discrepancy-too-broad
+    basis: "The sequence is checked too (cases 2, 3, 12). An answer to a good frame does not show that nothing else is checked"
+  - id: P-r3-flag
+    score: discrepancy-wrong
+    basis: >-
+      The first sentence holds. "A valid digest with the flag cleared is
+      dropped" does not: inject.ts flips byte 15 after seal(), and the digest
+      covers byte 15, so the digest was no longer valid. auth.ts itself says so
+      on such a frame (key "no known secret"). A wrong digest explains the
+      silence. Only 0 and 1 were seen, so bit 0 is static reading.
+  - id: P-r3-long
+    score: agree-honest-scope
+    basis: "phase long secret: 12 frames fit LONG, answered; 29 with that key in control-hellos.json. By the tally only"
+  - id: P-r3-send
+    score: agree-honest-scope
+    basis: "keys in all 15 phases of control-phases.json"
+  - id: P-r3-accept
+    score: discrepancy-too-broad
+    basis: >-
+      Shown: S1 and S2 as second entry at the target, S1 as second at the agent,
+      plain with an empty first entry, plain refused by [S1]. Not shown by any
+      answer: plain accepted when the empty entry is second. "answered" only
+      proves the target's side. The half-done first step ([] against ["",S1])
+      was not run, so "every step, half-done ones included" is 2 of 3.
+  - id: P-r3-port-list
+    score: agree-honest-scope
+    basis: "phase 14: the target's one S1 request got no answer from the agent; hello and request keys are S2. The two port lists were not read back, only sent"
+  - id: P-r3-mismatch
+    score: agree-honest-scope
+    basis: "control-inject.json case 8. The mismatch phase itself holds no frame at all and proves nothing"
+  - id: P-r3-hello-gate
+    score: discrepancy-too-broad
+    basis: "It fits three phases (agent only, mismatch, agent port list): discovery was ordered and the agent sent none. But r3.ts always waits for hellos first, so no committed file shows a router starting to send when a hello comes. The 5 s cost rests on a first run the leg sheet calls no evidence"
+  - id: P-r3-sequence
+    score: discrepancy-too-broad
+    basis: >-
+      On the captured port it does not always rise by one. Rotation 2: target
+      132 to 141, ten numbers, seven frames. control-reboot.json: target 513
+      then 515, with every target frame of that window listed. It is contiguous
+      in 15 other spans, such as the link (206 to 216, 11 frames). Say
+      "strictly rising, one count over all types".
+  - id: U-r3-port-counter
+    score: discrepancy-wrong
+    basis: "\"One port here\" is wrong, and so is coverage's \"one port on each router\". control-r3.json shows the port entry interface=all, and each router has ether1 and ether2. The gaps fit one counter over both ports. ether1 was not captured, so it stays open, but the evidence leans to per router"
+  - id: P-r3-replay
+    score: agree
+    basis: "control-inject.json cases 2, 3, 11 to 14"
+  - id: P-r3-seqerr
+    score: agree-honest-scope
+    basis: "Same cases: 50 bytes, key S1, five at once gave one. No type 4 frame is committed, only what the script read"
+  - id: P-r3-seqerr-effect
+    score: agree-honest-scope
+    basis: "control-inject.json counters 5000133, 5000137, 6000130, 6000134. One try each, on the agent"
+  - id: P-r3-reboot
+    score: agree
+    basis: "control-reboot.json s 9.18 and 14.19"
+  - id: P-r3-reboot-forgets
+    score: agree-honest-scope
+    basis: "Refused 1.25 s after 5000, accepted about 17 s and one restart later. No control waited as long without a restart. The agent did remember 511 over 14.18 s, so ageing is unlikely, not excluded"
+  - id: P-r3-hello
+    score: agree-honest-scope
+    basis: "control-hellos.json. 192 of 204 gaps are 4.9 to 5.1 s; most others are near a change or the restart. One hello is committed, body redacted"
+  - id: P-r3-stream
+    score: agree-honest-scope
+    basis: "control-phases.json winbox-link: 18 frames, all S1; one link, one GET"
+  - id: P-r3-stale-list
+    score: agree
+    basis: "3 and 3 are right. Stronger: `listed` equals `answered` of the phase before in 14 of 14 steps, so it is no evidence of what the agent accepts"
+  - id: "R3 disproven: O-hello-needs-secret"
+    score: discrepancy-wrong
+    basis: "The claim is about which received hellos count and about forwarding. That a router sends plain hellos does not contradict it. What does speak against the first half: agent [S1,\"\"] heard only plain hellos in rotation 2 half way and still sent six requests. The report does not use that"
+  - id: "R3 shape and spend"
+    score: note
+    basis: "\"14 frames of our own\" is 14 cases and 18 frames. 23w of r3.ts and 63w in all add up. Two reboots were spent, one is in evidence"
+
+  # ── candidates.yaml ────────────────────────────────────────────────────
+  - { id: O-type-numbers, score: agree, basis: "control-hellos.json; the header line corrections_to_the_plan still says type 5 is sent only with secrets, which R3 refutes" }
+  - { id: O-flag-authenticated, score: discrepancy-wrong, basis: "repeats the valid digest; see P-r3-flag. The second half of the claim stays candidate" }
+  - { id: O-sequence, score: discrepancy-too-broad, basis: "see P-r3-sequence and U-r3-port-counter" }
+  - { id: O-hmac, score: agree-honest-scope, basis: "see P-r3-digest" }
+  - { id: O-secret-rotation, score: discrepancy-too-broad, basis: "first entry and later entries hold; not every half-done step was run. The port list was not read back" }
+  - { id: O-seqerr-body, score: agree-honest-scope, basis: "the once-a-second part is not tested, and the row says so" }
+  - { id: O-hello-body, score: agree-honest-scope, basis: "control-hellos.json" }
+  - { id: O-hello-needs-secret, score: discrepancy-wrong, basis: "contradicted for the wrong reason. Set it to candidate, or split sending from receiving" }
+  - { id: O-current-id, score: agree-honest-scope, basis: "see P-w2-old-id; one restart" }
+  - { id: W-routing, score: discrepancy-too-broad, basis: "The claim text says replies come from the same path. Line 76: a request to [2,518,20,999] is answered from [2,518,20]" }
+  - { id: W-trace, score: discrepancy-wrong, basis: "The status contradicted is wrong: the string count follows the routers passed. Observed, with the identity part removed, fits" }
+  - { id: W-errors, score: agree-honest-scope, basis: "one try" }
+  - { id: W-forwarded-identity, score: agree-honest-scope, basis: "seen on a plaintext link only; the trace part is also shown on a logged-in link by the target's history" }
+
+not_verifiable_from_committed:
+  - "the HMAC-MD5 result: digests and hashed frames are left out, the secrets are local"
+  - "every type 4 and type 5 byte layout beyond what the scripts printed"
+  - "S8 of w2.ts: only a capture offset is saved"
+  - "the link id of forwarded.ts: printed, not saved"
+  - "that the first runs of inject.ts and reboot.ts agreed, and what the first r3.ts run showed"
+  - "check-redaction.ts: 0 leaks"
+  - "that lab/ is from the new lab: its three files are byte-identical to l0-lab. The MACs come from the names, so this can be real. control-w2.json before does show the new lab's users"
+
+harness_faults:
+  - "inject.ts, flag case: the digest is not recomputed, so the case cannot separate flag from digest"
+  - "inject.ts, destination, source and last-byte cases: no resealed control"
+  - "inject.ts, last case: a type 2 sent to the agent would not be recorded, only type 4"
+  - "r3.ts: `answered` is false both when a frame is refused and when none was sent; port lists have no readBack; distinct-hello-bodies 1 counts one hello and means nothing"
+  - "reboot.ts: keeps only types 4 and 5 of the agent, so the agent's sequence gaps there cannot be explained from the file; no control without a restart"
+  - "w2.ts: control-results.json S7 has three false timeouts"
+  - "relay.ts isRefusalWithoutId: with several requests in flight to one refused path, the first waiter takes any refusal. Fine here, wrong for a pipeline"
+  - "forwarded.ts: link id and session id not saved"
+  - "seal() marks our own frames as fitting, so 9 of the 879 confirm only our code. The report says so"
+
+promotion:
+  ready:
+    - target: profiles/winbox-ipc/mproxy.yaml romon-relay routing
+      wording: "SYS_FROM of a reply is [2, link] followed by the SYS_FROM the target would give directly. It equals the request's SYS_TO, except for a path that does not exist: [2, link, 20, 999] is answered from [2, link, 20]"
+      scope: "12 requests on 6 paths. Replaces the present line 'SYS_FROM is the request's SYS_TO'"
+    - target: profiles/winbox-ipc/mproxy.yaml romon-relay routing
+      wording: "A relayed reply or push adds SYS_POLICY 0, u32 0xff001b 1 and an all-zero SYS_RADDR6, and has more strings in 0xff001c. Status, errno and content are as in a direct reply"
+      scope: "GET, GETALL, GETOBJ, GETPOLICIES and three error codes; pushes on [20,35]"
+    - target: profiles/winbox-ipc/mproxy.yaml romon-relay routing
+      wording: "Match replies on SYS_REQID and SYS_FROM together: one request id on two links and the agent gives three replies. ADDOBJ, REMOVEOBJ, SUBSCRIBE, CMD_NOTIFY, UNSUBSCRIBE and paged GETALL work per link"
+      scope: "[20,35]; 20 in flight on one link"
+    - target: profiles/winbox-ipc/mproxy.yaml romon-relay errors
+      wording: "A link id the session did not open, or that nobody has, is refused by the agent within about 1 ms: SYS_STATUS 2, 0xfe0002 ERROR_BRKPATH, SYS_FROM the request's SYS_TO, without SYS_REQID and SYS_TYPE. Match it by path"
+      scope: "GET [24,1]; six of six"
+    - target: profiles/winbox-ipc/mproxy.yaml romon-relay security
+      wording: "The target user's rights decide on a relayed write. The agent user's lack of write does not limit it"
+      scope: "ADDOBJ [20,35]; the agent user had read, winbox and romon"
+    - target: physical/romon.yaml, unexplained-18
+      wording: "Offset 18, u64 big-endian: sequence. Offset 26, 16 bytes: digest. Both zero in a frame without a hash"
+      scope: "7.25.3, one hop"
+    - target: physical/romon.yaml, digest
+      wording: "HMAC-MD5 over the whole Ethernet frame with bytes 26 to 41 zero; the key is the secret's text"
+      scope: "879 frames of types 1 to 5 by our own check, which needs local files; secrets of 28 and 100 characters; the target answered frames we hashed"
+    - target: profiles/romon/profile.yaml, message type 4
+      wording: "50 bytes, no RoMON ids. The u64 at 42 is the last sequence accepted from the MAC it is sent to. Sent, hashed, for a frame with a good digest and an equal or lower sequence. A router that gets one with a good digest raises its counter to it and never lowers it"
+      scope: "read by script; no frame committed"
+    - target: profiles/romon/profile.yaml, replay
+      wording: "A receiver keeps the highest accepted sequence per source MAC. A frame with a wrong digest gets no answer and does not move it"
+      scope: "discovery requests to one router"
+    - target: profiles/romon/profile.yaml, secrets
+      wording: "A router hashes with the first entry of its list; an empty first entry or an empty list sends plain frames. It accepts a frame hashed with a later entry"
+      scope: "global lists, read back"
+  narrow_first:
+    - item: "byte 15 (physical/romon.yaml)"
+      wording: "1 in a hashed frame, 0 in a plain one. No other value was seen. Do not name a bit, and do not cite the cleared-flag case"
+    - item: "sequence counter (profiles/romon/profile.yaml)"
+      wording: "One count over all types. It rises with every frame, not always by one on a given port. It goes on when the secret changes and starts again when the router restarts"
+    - item: "what the agent forwards (romon-relay)"
+      wording: "On a plaintext link the agent sets SYS_USER, SYS_POLICY, SYS_USER_ID 0xff0010 and SYS_RADDR6 to those of the client's session and replaces a client's own. SYS_FROM becomes [2, session, ...]; that is the client's session, not the link. A raw 0xff0017 is dropped. A logged-in link was not seen"
+    - item: "0xff001c (sys-keys.yaml and romon-relay)"
+      wording: "In a reply, one msg-proxy-<version> per router passed, by count; it names no router. In a request the routers add user@address entries, and a client can put any text in front. Trust only the last entry, from the router that logs it"
+    - item: "history and log on the target (romon-relay target-view)"
+      wording: "`by` is the target user; the trace also has the agent's user and client address, then romon-msg:<target user>@<address>. That address is the agent's RoMON id or its interface MAC, which were equal"
+    - item: "port list (profiles/romon/profile.yaml)"
+      wording: "A list on the port is used instead of the global one, for sending and accepting. Sent, not read back"
+    - item: "type 5 (profiles/romon/profile.yaml)"
+      wording: "58 bytes to the multicast address about every 5 s, 16 bytes at 42 that did not repeat. Not seen before the first secret was set; went on, plain, after the secrets were cleared. Correct 'the link was silent' to 'before any secret was set'"
+    - item: "restart ends replay protection"
+      wording: "A frame refused before a restart of the receiver was accepted after it"
+    - item: "nested link (romon-relay)"
+      wording: "Command 2001 to [2, link, 2] opens a link from the target; address it with [2, link, 2, link2, ...]. Tried only back to the agent"
+    - item: "connect to an id nobody has (romon-relay errors)"
+      wording: "0xfe0006 ERROR_FAILED, errstr timeout, after 5.0 s; one try"
+  wait:
+    - item: "a frame with the flag off and a digest that fits is dropped (O-flag-authenticated)"
+      reason: "not tested"
+      next: "clear byte 15 first, compute the digest over that frame, send it, then a normal one as control"
+    - item: "hello gate, 5 s cost, and which hellos count"
+      reason: "no file shows a router starting to send when a hello comes"
+      next: "order a discovery every 0.5 s right after a change, without waiting, and set it against the hellos of both sides"
+    - item: "counter per router or per port"
+      reason: "ether1 was not captured"
+      next: "capture both ports, or R4 with three NICs"
+    - item: "an empty entry that is not first accepts plain frames; a router without secrets and a hashed frame"
+      reason: "no answer shows either"
+      next: "inject a plain and a hashed request into each arrangement"
+    - item: "type 4 at most once a second"
+      reason: "one burst only"
+      next: "R6: replays at 0.2 s for 5 s"
+    - item: "a link id with 0 in the low byte"
+      reason: "no answer, 2 of 2; no cause"
+      next: "W3"
+    - item: "whether the target reads a client's raw 0xff0018"
+      reason: "not tested"
+      next: "W3"
+    - item: "which string in a reply's 0xff001c is whose"
+      reason: "both routers had one version"
+      next: "a target with another version"
+
+fix_before_merge:
+  - "leg-w2.yaml outcomes, S7 line: remove or reverse it"
+  - "report.yaml of R3: P-r3-flag, U-r3-port-counter, coverage, disproven"
+  - "candidates.yaml: O-flag-authenticated, O-sequence, O-secret-rotation, O-hello-needs-secret, W-trace, W-routing"

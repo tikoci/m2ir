@@ -1,0 +1,714 @@
+{
+	"phases": [
+		{
+			"phase": "no secret",
+			"set": {
+				"romon-agent": [],
+				"romon-target": []
+			},
+			"readBack": {
+				"romon-agent": [],
+				"romon-target": []
+			},
+			"settledMs": null,
+			"answered": true,
+			"listed": true,
+			"frames": {
+				"agent type 1": {
+					"frames": 6,
+					"hashed": 0,
+					"keys": {
+						"zero": 6
+					},
+					"sequence": {
+						"first": "0",
+						"last": "0",
+						"rises": true
+					}
+				},
+				"target type 2": {
+					"frames": 6,
+					"hashed": 0,
+					"keys": {
+						"zero": 6
+					},
+					"sequence": {
+						"first": "0",
+						"last": "0",
+						"rises": true
+					}
+				},
+				"agent type 5": {
+					"frames": 1,
+					"hashed": 0,
+					"keys": {
+						"zero": 1
+					},
+					"sequence": {
+						"first": "0",
+						"last": "0",
+						"rises": true
+					}
+				}
+			}
+		},
+		{
+			"phase": "agent only",
+			"set": {
+				"romon-agent": [
+					"S1"
+				],
+				"romon-target": []
+			},
+			"readBack": {
+				"romon-agent": [
+					"S1"
+				],
+				"romon-target": []
+			},
+			"settledMs": null,
+			"answered": false,
+			"listed": true,
+			"frames": {
+				"target type 1": {
+					"frames": 2,
+					"hashed": 0,
+					"keys": {
+						"zero": 2
+					},
+					"sequence": {
+						"first": "0",
+						"last": "0",
+						"rises": true
+					}
+				}
+			}
+		},
+		{
+			"phase": "target only",
+			"set": {
+				"romon-agent": [],
+				"romon-target": [
+					"S1"
+				]
+			},
+			"readBack": {
+				"romon-agent": [],
+				"romon-target": [
+					"S1"
+				]
+			},
+			"settledMs": 5050,
+			"answered": false,
+			"listed": false,
+			"frames": {
+				"agent type 1": {
+					"frames": 3,
+					"hashed": 0,
+					"keys": {
+						"zero": 3
+					},
+					"sequence": {
+						"first": "0",
+						"last": "0",
+						"rises": true
+					}
+				}
+			}
+		},
+		{
+			"phase": "rotation 1: both send plain, accept S1",
+			"set": {
+				"romon-agent": [
+					"",
+					"S1"
+				],
+				"romon-target": [
+					"",
+					"S1"
+				]
+			},
+			"readBack": {
+				"romon-agent": [
+					"",
+					"S1"
+				],
+				"romon-target": [
+					"",
+					"S1"
+				]
+			},
+			"settledMs": 3634,
+			"answered": true,
+			"listed": true,
+			"frames": {
+				"agent type 1": {
+					"frames": 6,
+					"hashed": 0,
+					"keys": {
+						"zero": 6
+					},
+					"sequence": {
+						"first": "0",
+						"last": "0",
+						"rises": true
+					}
+				},
+				"target type 2": {
+					"frames": 6,
+					"hashed": 0,
+					"keys": {
+						"zero": 6
+					},
+					"sequence": {
+						"first": "0",
+						"last": "0",
+						"rises": true
+					}
+				}
+			}
+		},
+		{
+			"phase": "rotation 2, half way",
+			"set": {
+				"romon-agent": [
+					"S1",
+					""
+				],
+				"romon-target": [
+					"",
+					"S1"
+				]
+			},
+			"readBack": {
+				"romon-agent": [
+					"S1",
+					""
+				],
+				"romon-target": [
+					"",
+					"S1"
+				]
+			},
+			"settledMs": 5044,
+			"answered": true,
+			"listed": true,
+			"frames": {
+				"agent type 1": {
+					"frames": 6,
+					"hashed": 6,
+					"keys": {
+						"S1": 6
+					},
+					"sequence": {
+						"first": "14",
+						"last": "22",
+						"rises": true
+					}
+				},
+				"target type 2": {
+					"frames": 6,
+					"hashed": 0,
+					"keys": {
+						"zero": 6
+					},
+					"sequence": {
+						"first": "0",
+						"last": "0",
+						"rises": true
+					}
+				},
+				"agent type 3": {
+					"frames": 1,
+					"hashed": 1,
+					"keys": {
+						"S1": 1
+					},
+					"sequence": {
+						"first": "19",
+						"last": "19",
+						"rises": true
+					}
+				},
+				"target type 3": {
+					"frames": 1,
+					"hashed": 0,
+					"keys": {
+						"zero": 1
+					},
+					"sequence": {
+						"first": "0",
+						"last": "0",
+						"rises": true
+					}
+				}
+			}
+		},
+		{
+			"phase": "rotation 2",
+			"set": {
+				"romon-agent": [
+					"S1",
+					""
+				],
+				"romon-target": [
+					"S1",
+					""
+				]
+			},
+			"readBack": {
+				"romon-agent": [
+					"S1",
+					""
+				],
+				"romon-target": [
+					"S1",
+					""
+				]
+			},
+			"settledMs": 5051,
+			"answered": true,
+			"listed": true,
+			"frames": {
+				"agent type 1": {
+					"frames": 6,
+					"hashed": 6,
+					"keys": {
+						"S1": 6
+					},
+					"sequence": {
+						"first": "26",
+						"last": "33",
+						"rises": true
+					}
+				},
+				"target type 2": {
+					"frames": 6,
+					"hashed": 6,
+					"keys": {
+						"S1": 6
+					},
+					"sequence": {
+						"first": "9",
+						"last": "17",
+						"rises": true
+					}
+				}
+			}
+		},
+		{
+			"phase": "rotation 3, half way",
+			"set": {
+				"romon-agent": [
+					"S1"
+				],
+				"romon-target": [
+					"S1",
+					""
+				]
+			},
+			"readBack": {
+				"romon-agent": [
+					"S1"
+				],
+				"romon-target": [
+					"S1",
+					""
+				]
+			},
+			"settledMs": 5048,
+			"answered": true,
+			"listed": true,
+			"frames": {
+				"agent type 1": {
+					"frames": 6,
+					"hashed": 6,
+					"keys": {
+						"S1": 6
+					},
+					"sequence": {
+						"first": "39",
+						"last": "46",
+						"rises": true
+					}
+				},
+				"target type 2": {
+					"frames": 6,
+					"hashed": 6,
+					"keys": {
+						"S1": 6
+					},
+					"sequence": {
+						"first": "23",
+						"last": "35",
+						"rises": true
+					}
+				},
+				"target type 1": {
+					"frames": 2,
+					"hashed": 2,
+					"keys": {
+						"S1": 2
+					},
+					"sequence": {
+						"first": "27",
+						"last": "32",
+						"rises": true
+					}
+				},
+				"agent type 2": {
+					"frames": 2,
+					"hashed": 2,
+					"keys": {
+						"S1": 2
+					},
+					"sequence": {
+						"first": "41",
+						"last": "44",
+						"rises": true
+					}
+				}
+			}
+		},
+		{
+			"phase": "rotation 3",
+			"set": {
+				"romon-agent": [
+					"S1"
+				],
+				"romon-target": [
+					"S1"
+				]
+			},
+			"readBack": {
+				"romon-agent": [
+					"S1"
+				],
+				"romon-target": [
+					"S1"
+				]
+			},
+			"settledMs": 5046,
+			"answered": true,
+			"listed": true,
+			"frames": {
+				"agent type 1": {
+					"frames": 6,
+					"hashed": 6,
+					"keys": {
+						"S1": 6
+					},
+					"sequence": {
+						"first": "49",
+						"last": "54",
+						"rises": true
+					}
+				},
+				"target type 2": {
+					"frames": 6,
+					"hashed": 6,
+					"keys": {
+						"S1": 6
+					},
+					"sequence": {
+						"first": "40",
+						"last": "45",
+						"rises": true
+					}
+				}
+			}
+		},
+		{
+			"phase": "change, target ready",
+			"set": {
+				"romon-agent": [
+					"S1"
+				],
+				"romon-target": [
+					"S1",
+					"S2"
+				]
+			},
+			"readBack": {
+				"romon-agent": [
+					"S1"
+				],
+				"romon-target": [
+					"S1",
+					"S2"
+				]
+			},
+			"settledMs": 5050,
+			"answered": true,
+			"listed": true,
+			"frames": {
+				"agent type 1": {
+					"frames": 6,
+					"hashed": 6,
+					"keys": {
+						"S1": 6
+					},
+					"sequence": {
+						"first": "68",
+						"last": "73",
+						"rises": true
+					}
+				},
+				"target type 2": {
+					"frames": 6,
+					"hashed": 6,
+					"keys": {
+						"S1": 6
+					},
+					"sequence": {
+						"first": "59",
+						"last": "64",
+						"rises": true
+					}
+				}
+			}
+		},
+		{
+			"phase": "change, agent sends S2",
+			"set": {
+				"romon-agent": [
+					"S2",
+					"S1"
+				],
+				"romon-target": [
+					"S1",
+					"S2"
+				]
+			},
+			"readBack": {
+				"romon-agent": [
+					"S2",
+					"S1"
+				],
+				"romon-target": [
+					"S1",
+					"S2"
+				]
+			},
+			"settledMs": 5051,
+			"answered": true,
+			"listed": true,
+			"frames": {
+				"agent type 1": {
+					"frames": 6,
+					"hashed": 6,
+					"keys": {
+						"S2": 6
+					},
+					"sequence": {
+						"first": "79",
+						"last": "84",
+						"rises": true
+					}
+				},
+				"target type 2": {
+					"frames": 6,
+					"hashed": 6,
+					"keys": {
+						"S1": 6
+					},
+					"sequence": {
+						"first": "69",
+						"last": "74",
+						"rises": true
+					}
+				}
+			}
+		},
+		{
+			"phase": "mismatch",
+			"set": {
+				"romon-agent": [
+					"S2"
+				],
+				"romon-target": [
+					"S1"
+				]
+			},
+			"readBack": {
+				"romon-agent": [
+					"S2"
+				],
+				"romon-target": [
+					"S1"
+				]
+			},
+			"settledMs": 5042,
+			"answered": false,
+			"listed": true,
+			"frames": {}
+		},
+		{
+			"phase": "long secret",
+			"set": {
+				"romon-agent": [
+					"LONG"
+				],
+				"romon-target": [
+					"LONG"
+				]
+			},
+			"readBack": {
+				"romon-agent": [
+					"LONG"
+				],
+				"romon-target": [
+					"LONG"
+				]
+			},
+			"settledMs": 5048,
+			"answered": true,
+			"listed": false,
+			"frames": {
+				"agent type 1": {
+					"frames": 6,
+					"hashed": 6,
+					"keys": {
+						"LONG": 6
+					},
+					"sequence": {
+						"first": "96",
+						"last": "101",
+						"rises": true
+					}
+				},
+				"target type 2": {
+					"frames": 6,
+					"hashed": 6,
+					"keys": {
+						"LONG": 6
+					},
+					"sequence": {
+						"first": "83",
+						"last": "88",
+						"rises": true
+					}
+				}
+			}
+		},
+		{
+			"phase": "before port lists",
+			"set": {
+				"romon-agent": [
+					"S1"
+				],
+				"romon-target": [
+					"S1"
+				]
+			},
+			"readBack": {
+				"romon-agent": [
+					"S1"
+				],
+				"romon-target": [
+					"S1"
+				]
+			},
+			"settledMs": 5049,
+			"answered": true,
+			"listed": true,
+			"frames": {
+				"agent type 1": {
+					"frames": 6,
+					"hashed": 6,
+					"keys": {
+						"S1": 6
+					},
+					"sequence": {
+						"first": "109",
+						"last": "114",
+						"rises": true
+					}
+				},
+				"target type 2": {
+					"frames": 6,
+					"hashed": 6,
+					"keys": {
+						"S1": 6
+					},
+					"sequence": {
+						"first": "96",
+						"last": "101",
+						"rises": true
+					}
+				}
+			}
+		},
+		{
+			"phase": "agent port list S2 over global S1",
+			"settledMs": 5052,
+			"answered": false,
+			"listed": true,
+			"frames": {}
+		},
+		{
+			"phase": "both port lists S2 over global S1",
+			"settledMs": 5049,
+			"answered": true,
+			"listed": false,
+			"frames": {
+				"agent type 1": {
+					"frames": 6,
+					"hashed": 6,
+					"keys": {
+						"S2": 6
+					},
+					"sequence": {
+						"first": "124",
+						"last": "129",
+						"rises": true
+					}
+				},
+				"target type 2": {
+					"frames": 6,
+					"hashed": 6,
+					"keys": {
+						"S2": 6
+					},
+					"sequence": {
+						"first": "108",
+						"last": "113",
+						"rises": true
+					}
+				}
+			}
+		}
+	],
+	"distinct-hello-bodies": 1,
+	"winbox-link": {
+		"connect": "open",
+		"ms": 323,
+		"read": "ok",
+		"frames": {
+			"agent type 3": {
+				"frames": 9,
+				"hashed": 9,
+				"keys": {
+					"S1": 9
+				},
+				"sequence": {
+					"first": "55",
+					"last": "63",
+					"rises": true
+				}
+			},
+			"target type 3": {
+				"frames": 7,
+				"hashed": 7,
+				"keys": {
+					"S1": 7
+				},
+				"sequence": {
+					"first": "46",
+					"last": "52",
+					"rises": true
+				}
+			}
+		}
+	}
+}

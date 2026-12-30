@@ -1,0 +1,71 @@
+# cspell:ignore pcaps centrs hmac seqerr
+complete: true
+date: 2026-12-29
+worker: coordinator
+leg: R3-secrets-discrimination
+verdict: "COMPLETE 63w+2r, over the budget of 45w+1r: byte 15, bytes 18 to 25 and 26 to 41 are a hashed flag, a sequence and an HMAC-MD5 of the whole frame; frames we hashed ourselves are accepted"
+spend:
+  approved: "45w+1r, 3 sessions"
+  spent: "63w+2r, 2 connects"
+  machines: [romon-agent, romon-target]
+  itemized: "r3.ts 21w and 23w, looking for how to write an empty entry 9w, inject.ts 3 x 2w, reboot.ts 2 x (2w+1r)"
+  why_over: "the first r3.ts run measured the wait for a hello, not the settled state, and REST dropped its empty entries; inject.ts and reboot.ts each ran again after a fault in the script. All on this track's own CHRs"
+tooling:
+  script: "r3.ts, inject.ts, reboot.ts, lab-r3.ts; offline: hellos.ts, second-check.py, auth-frames.ts; harness/auth.ts and harness/inject.py"
+  shape: "15 arrangements of secret lists, each after a hello from both routers; 14 frames of our own to the target and 4 to the agent; one reboot"
+  validation: "the digest code is checked against Python's hmac (tests/auth.test.ts); check-redaction.ts: 0 leaks here and in the raw pcaps"
+coverage: "ether2 of each router, one hop (the port entry is interface=all and ether1 was not captured), secrets of 28 and 100 characters. Message types 1 to 5 were seen hashed"
+claims: # the plan asks for these three apart
+  coverage:
+    - "P-r3-digest: bytes 26-41 are HMAC-MD5 of the whole Ethernet frame with those 16 bytes zero, keyed by the secret's text. It fits all 879 hashed frames of the agent's capture, types 1 to 5, and none is left over; 870 came from the routers and 9 were our own type 4s (control-hellos.json frames). A second program, in Python, agrees, and three other formulas fit none (control-second-check.json)"
+    - "P-r3-complete: a discovery we built and hashed, from a MAC neither router has, is answered. With the last byte, the source MAC or the destination MAC changed after hashing it gets nothing (control-inject.json)"
+    - "P-r3-flag: byte 15 is 1 in a hashed frame and 0 otherwise. Whether a receiver checks it is not tested: the digest covers byte 15, so clearing it after hashing also broke the digest"
+    - "P-r3-long: a 100-character secret works as HMAC uses it, not cut"
+  key_provisioning:
+    - "P-r3-send: a router hashes with the first entry of its list; an empty first entry, or an empty list, sends plain frames (control-phases.json)"
+    - "P-r3-accept: it accepts a frame hashed with a later entry of its list, and with no empty entry it does not answer a plain one. Discovery was answered at each step tried of the manual's rotation; the first step was not tried half done, and no answer shows plain frames accepted through an empty entry that is second"
+    - "P-r3-port-list: a router sends with the list on its port, not the global one. With it on both sides discovery is answered; with it on one side only, the one request hashed with the global secret was not. Whether the global list ever counts for accepting there is open"
+    - "P-r3-mismatch: a wrong secret is silent. No reply, no type 4"
+    - "P-r3-hello-gate, NOT SHOWN: in 3 phases a router with a secret sent no discovery, which fits waiting for a hello it accepts. No committed file shows it starting on one"
+  replay:
+    - "P-r3-sequence: bytes 18-25 are a u64 that rises with every hashed frame, over all types, but not always by one on ether2 (132 to 141 in 7 frames); plain frames hold 0"
+    - "P-r3-replay: a receiver keeps the last sequence per source MAC. The same or a lower one is refused: single ones each got a type 4 naming the last accepted value, five at once got one between them. A jump to 2^40 is accepted, after which 1002 is refused"
+    - "P-r3-seqerr: type 4 is 50 bytes, hashed, with the u64 at 42 and no RoMON ids. Five replays at once got one"
+    - "P-r3-seqerr-effect: a router that gets a type 4 hashed with its secret raises its counter to that value, and never lowers it. One that is plain or hashed with another secret is ignored"
+    - "P-r3-reboot: a restarted router counts from the start again. The peer answered its hello, sequence 2, with a type 4 naming 511, and its next hello had 513 (control-reboot.json). The first run went the same way: sequence 1, then a type 4 naming 420 (step-r3-auth-frames.jsonl)"
+    - "P-r3-reboot-forgets: a restart also clears what it remembers. A frame refused as a replay before the reboot was accepted after it, so replay protection lasts only as long as the receiver is up (control-reboot.json). One committed run, without an equally long wait and no restart next to it"
+proven:
+  - "P-r3-hello: type 5 is 58 bytes to 01:80:c2:00:88:bf, 5 s apart, with 16 bytes at 42 that never repeated in 242 frames. None was sent before the first secret; after the secrets were cleared they went on, plain (control-hellos.json)"
+  - "P-r3-stream: a WinBox link opens and answers with a secret set; its type 3 frames are hashed like the rest"
+  - "P-r3-stale-list: the result of a 1 s /tool/romon/discover lagged the wire both ways: it listed a target that no longer answered in 3 arrangements, and missed one that did in 3 (control-phases.json, listed and answered). In 14 of 14 steps it showed the phase before"
+disproven: []
+unresolved:
+  - "U-r3-hello-stop: whether a restart without secrets stops the plain hellos. Next: any lab with a reboot"
+  - "U-r3-hello-body: what the 16 bytes are. Never repeated; redacted in the committed frames because they might derive from the secret. Next: static reading"
+  - "U-r3-seqerr-rate: the binary says once a second; five replays at once got one, no longer series was tried. Next: R6"
+  - "U-r3-port-counter: whether the counter is per router or per port. Only ether2 was captured; its gaps fit one counter over both ports. Next: capture both ports, or R4"
+  - "U-r3-flag: whether a frame with byte 15 cleared and a digest that fits is dropped. Next: clear it first, then hash, then a normal frame as control"
+  - "U-r3-hello-gate: whether a router waits for a hello, and which ones count. Next: a discovery every 0.5 s right after a change, set against both sides' hellos"
+corrections:
+  - "codex (Sol 6.2, high) on PR 29: P-r3-replay and P-r3-port-list narrowed. r3.ts now refuses to start on routers with secrets, restores also after a failure, and takes its checkpoints at record boundaries; the committed evidence is from the version in commit 804e1c4."
+  - "codex's second review: an absent secret list counted as empty, one unreadable router hid the state of the other, and a failed run overwrote the evidence of a complete one. Fixed. The reruns are from a fresh lab, one after the other. r3.ts in full (control-rerun.json, 23w): `answered` and the lists read back are the same in all 15 phases. Not the same: the CLI's `listed` in rotation 1 (false, then true), and which frames fell inside each phase. The one-sided port list has no S1 request in its capture this time, so P-r3-port-list rests on the one request of the first run there. r3.ts with a phase made to fail: both routers restored (proof/cleanup-check/failed-control-r3.json, 5w). inject.ts: same answer types in all 14 cases (control-inject-rerun.json, 2w)"
+  - "The blind review (work/2026-11-romon/proof/w2-r3-reviewer/report.yaml) found P-r3-flag, U-r3-port-counter and the disproven item wrong, and P-r3-accept, P-r3-hello-gate and P-r3-sequence too broad. They are corrected above; the review quotes the old wording"
+notes:
+  - "inject.ts and reboot.ts ran again after a script fault and overwrote their first output, which agreed where the two can be compared. Their type 4 frames are in the raw capture and in step-r3-auth-frames.jsonl"
+  - "REST drops an empty secret from \",x\" and from [\"\",\"x\"]. `\"\",x` keeps it, as the CLI's (\"\",\"x\") does"
+  - "RouterOS 7.25.3 has no romon logging topic, so the log cannot say why a frame was dropped. centrs explain passed `/system/logging/add topics=romon`, which the router refuses"
+evidence_paths:
+  - work/2026-11-romon/proof/r3-secrets/control-phases.json
+  - work/2026-11-romon/proof/r3-secrets/step-r3-frames.jsonl
+  - work/2026-11-romon/proof/r3-secrets/step-r3-auth-frames.jsonl
+  - work/2026-11-romon/proof/r3-secrets/control-hellos.json
+  - work/2026-11-romon/proof/r3-secrets/control-second-check.json
+  - work/2026-11-romon/proof/r3-secrets/control-inject.json
+  - work/2026-11-romon/proof/r3-secrets/control-rerun.json
+  - work/2026-11-romon/proof/r3-secrets/control-inject-rerun.json
+  - work/2026-11-romon/proof/cleanup-check/failed-control-r3.json
+  - work/2026-11-romon/proof/r3-secrets/control-reboot.json
+  - work/2026-11-romon/proof/r3-secrets/control-r3.json
+  - work/2026-11-romon/proof/r3-secrets/control-captures.json
+restore: "both secret lists empty and no port list (control-r3.json restored: true; reboot.ts cleared the last one); the machines were removed with lab.ts down"
+tiers: "TIER 1: one frame per phase, sender and type, digest redacted. The digest results come from the raw pcaps in LAB_DIR and cannot be recomputed from committed files, because that needs the secrets"

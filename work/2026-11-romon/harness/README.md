@@ -11,9 +11,13 @@ decodes it is a hypothesis too.
 | `lab-machines.ts` | the write gate: live name and `createdAt` must both match `handoff.yaml` |
 | `lab-secrets.ts` | throwaway credentials, in `~/.local/state/m2ir-romon/` with the captures |
 | `pcap.ts`, `overlay.ts` | read quickchr's per-NIC capture; decode a RoMON frame into fields that cover every byte |
+| `auth.ts` | names the secret a hashed frame was made with, and hashes frames of our own (R3) |
+| `inject.py` | writes frames to one router's end of the socket link |
 | `decode-pcap.ts` | the two together, as JSON lines or a summary |
 | `relay.ts` | WinBox session to an agent, command 2001, routed requests, redacted transcript |
 | `terminal.ts` | the WinBox terminal, direct or through a link |
+| `refusal.ts` | tells a link refusal without a request id; shared by `relay.ts` and `make-fixtures.ts` |
+| `cleanup.ts` | removes a leg's rows by their list name and closes up, also after a failure; a failed run writes `failed-*` files |
 | `redact.ts` | what may be written about an M2 message; the leak search |
 | `capture-manifest.ts` | what a leg captured, by name, size and frame count; run it before `lab.ts down` |
 | `check-redaction.ts` | run on everything a leg wrote, before staging |

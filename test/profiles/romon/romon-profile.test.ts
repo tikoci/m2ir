@@ -1,6 +1,7 @@
 // RoMON canonical YAML: replay of the pilot's frames.
 //
 // Schema under test: physical/romon.yaml and profiles/romon/profile.yaml.
+// Secrets: leg R3, frames with their digests blanked.
 // Bytes: fixtures/romon/, built by work/2026-11-romon/make-fixtures.ts.
 //
 // The decoder (./romon-frames.ts) takes offsets and names from the YAML. What
@@ -8,10 +9,12 @@
 // row the router printed in the same step, and the arithmetic of the stream.
 
 import { describe, expect, test } from "bun:test";
+import { createHmac } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { decodeFixtureEntries, findEntry } from "../winbox-ipc/m2-replay";
 import {
 	decodeFrame,
+	decodeValue,
 	decodeWhole,
 	type Frame,
 	type NamedRecord,
@@ -470,6 +473,129 @@ describe("romon streams", () => {
 	});
 });
 
+describe("romon frames with secrets", () => {
+	interface SecretRecord {
+		sender: "agent" | "target";
+		key: string;
+		frameHex: string;
+		answersHeaderHex?: string;
+		answersKey?: string;
+	}
+	const secrets = readFixture<SecretRecord>(
+		"fixtures/romon/7.25.3-secrets.jsonl",
+	);
+	const rows = secrets.records.map((r) => ({
+		...r,
+		frame: decodeFrame(r.frameHex),
+	}));
+	/** Where a fixed field of the frame lies, from the schema. */
+	const span = (name: string) => {
+		const item = physical.structure["frame"]?.seq.find((i) => i.name === name);
+		if (item?.offset === undefined) throw new Error(`no field ${name}`);
+		const own = physical["value-encodings"][item.encoding ?? ""]?.size;
+		const size = own ?? Number(item.size);
+		return { encoding: item.encoding ?? "", at: item.offset, size };
+	};
+	/** A field of a frame whose body is not in the fixture. */
+	const headerField = (hex: string, name: string) => {
+		const { encoding, at, size } = span(name);
+		return decodeValue(
+			encoding,
+			new Uint8Array(Buffer.from(hex, "hex").subarray(at, at + size)),
+		);
+	};
+
+	test("every type decodes, with a secret and without", () => {
+		expect(rows.length).toBe(38);
+		const seen = new Set(rows.map((r) => `${r.frame.type} ${r.frame.hashed}`));
+		expect([...seen].sort()).toEqual(
+			["1 0", "1 1", "2 0", "2 1", "3 0", "3 1", "4 1", "5 0", "5 1"].sort(),
+		);
+	});
+
+	test("hashed is 1 exactly when a secret fits, and only then is there a sequence", () => {
+		for (const { frame, key } of rows) {
+			expect(frame.hashed).toBe(key === "zero" ? 0 : 1);
+			expect(frame.sequence > 0n).toBe(frame.hashed === 1);
+		}
+		for (const { frameHex } of [...discovery.records, ...streams.records]) {
+			const { hashed, sequence, digest } = decodeFrame(frameHex);
+			expect([hashed, sequence, digest]).toEqual([0, 0n, "00".repeat(16)]);
+		}
+	});
+
+	test("a sender's sequence rises, also into another type", () => {
+		for (const sender of ["agent", "target"]) {
+			const all = rows
+				.filter((r) => r.sender === sender && r.frame.hashed)
+				.map((r) => r.frame.sequence);
+			// The target restarted twice, but the low values are not in the fixture.
+			const drops = all.filter((s, i) => s <= (all[i - 1] ?? 0n)).length;
+			expect(all.length).toBeGreaterThan(5);
+			expect(drops).toBe(0);
+		}
+	});
+
+	test("a sequence-error answers a good digest with a sequence not above the last", () => {
+		const errors = rows.filter(
+			(r) => r.frame.type === typeNamed("sequence-error"),
+		);
+		expect(errors.length).toBe(22);
+		for (const e of errors) {
+			const last = e.frame.body["last-accepted"] as bigint;
+			const header = e.answersHeaderHex ?? "";
+			const answered = { sequence: headerField(header, "sequence") as bigint };
+			expect([e.answersKey, headerField(header, "hashed")]).toEqual([e.key, 1]);
+			expect(answered.sequence <= last).toBe(true);
+			expect(e.frame.length).toBe(50);
+			// It goes to the MAC the answered frame came from.
+			expect((e.answersHeaderHex ?? "").slice(12, 24)).toBe(
+				e.frame.destination.replaceAll(":", ""),
+			);
+		}
+	});
+
+	test("a hello goes to the multicast address", () => {
+		const hellos = rows.filter((r) => r.frame.type === typeNamed("hello"));
+		expect(hellos.length).toBe(4);
+		for (const { frame } of hellos)
+			expect([frame.destination, frame.length]).toEqual([
+				profile.transport.multicast,
+				58,
+			]);
+	});
+
+	test("the digest rule of the schema gives a known answer", () => {
+		// Made up, not captured. The digest was computed with Python's hmac over
+		// the frame with bytes 26 to 41 zero; the field itself holds ff here.
+		const { algorithm, over, "zeroed-field": zeroed } = physical.digest;
+		const frame = Buffer.from(rows[0]?.frameHex ?? "", "hex");
+		const field = span("digest");
+		frame.fill(0xff, field.at, field.at + field.size);
+		const covered = Buffer.from(frame);
+		expect(over).toBe("frame");
+		expect(physical.structure[over]?.seq[0]?.offset).toBe(0);
+		const { at, size } = span(zeroed);
+		covered.fill(0, at, at + size);
+		const [kind, hash] = algorithm.split("-");
+		expect(kind).toBe("HMAC");
+		const digest = (b: Buffer) =>
+			createHmac(hash ?? "", "m2ir example")
+				.update(b)
+				.digest("hex");
+		expect(digest(covered)).toBe("a30002449dbb598415966a3a21824e3e");
+		expect(digest(frame)).not.toBe("a30002449dbb598415966a3a21824e3e");
+	});
+
+	test("a sequence keeps all 64 bits", () => {
+		for (const n of [0n, 2n ** 40n, 2n ** 53n + 1n, 2n ** 64n - 1n]) {
+			const bytes = Buffer.alloc(8);
+			bytes.writeBigUInt64BE(n);
+			expect(decodeValue("u64be", new Uint8Array(bytes))).toBe(n);
+		}
+	});
+});
+
 describe("romon consumer check", () => {
 	/** What a consumer may say about one record of a frame from `version`. */
 	function explain(r: NamedRecord, version: string) {
@@ -524,8 +650,8 @@ describe("romon consumer check", () => {
 		expect(() => decodeFrame(reply.slice(0, -2))).toThrow("runs past the end");
 		expect(() => decodeFrame(`${reply}00`)).toThrow("runs past the end");
 		expect(() =>
-			decodeFrame(`${reply.slice(0, 28)}04${reply.slice(30)}`),
-		).toThrow("no body for type 4");
+			decodeFrame(`${reply.slice(0, 28)}06${reply.slice(30)}`),
+		).toThrow("no body for type 6");
 		// A data frame that claims no hop, or two.
 		const data = streams.records[0]?.frameHex ?? "";
 		for (const count of ["00", "02"])

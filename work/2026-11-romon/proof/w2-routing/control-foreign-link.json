@@ -1,0 +1,92 @@
+{
+	"target": {
+		"ether1": "02:3c:e6:da:55:ac",
+		"ether2": "02:49:e8:47:2c:dd",
+		"current-id": "02:3c:e6:da:55:ac"
+	},
+	"connect to the target's ether2 MAC, its id before the reboot": {
+		"status": "refused",
+		"ms": 5015,
+		"errno": 16646150,
+		"errstr": "timeout"
+	},
+	"links": {
+		"a": 6662,
+		"b": 6918
+	},
+	"a, its own link": {
+		"status": "ok",
+		"errno": null,
+		"from": [
+			2,
+			6662,
+			24,
+			1
+		],
+		"has request id": true,
+		"ms": 2
+	},
+	"c, the same user, the link of a": {
+		"status": "router-error",
+		"errno": 16646146,
+		"from": [
+			2,
+			6662,
+			24,
+			1
+		],
+		"has request id": false,
+		"ms": 1
+	},
+	"b, another user with a link of its own, the link of a": {
+		"status": "router-error",
+		"errno": 16646146,
+		"from": [
+			2,
+			6662,
+			24,
+			1
+		],
+		"has request id": false,
+		"ms": 1
+	},
+	"b, its own link": {
+		"status": "ok",
+		"errno": null,
+		"from": [
+			2,
+			6918,
+			24,
+			1
+		],
+		"has request id": true,
+		"ms": 2
+	},
+	"a, a link id nobody has": {
+		"status": "router-error",
+		"errno": 16646146,
+		"from": [
+			2,
+			8323078,
+			24,
+			1
+		],
+		"has request id": false,
+		"ms": 1
+	},
+	"a, its own link with 0 in the low byte": {
+		"status": "timeout"
+	},
+	"a, its own link, last": {
+		"status": "ok",
+		"errno": null,
+		"from": [
+			2,
+			6662,
+			24,
+			1
+		],
+		"has request id": true,
+		"ms": 3
+	}
+}
