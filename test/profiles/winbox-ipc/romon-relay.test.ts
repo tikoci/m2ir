@@ -83,7 +83,7 @@ const trace = (m: Message) => get(m, TRACE) as string[];
 const proxies = (m: Message) =>
 	trace(m).filter((s) => s.startsWith("msg-proxy-")).length;
 const added = relay.routing["added-keys"].map((a) => fmtKey(a.key));
-/** Free memory and CPU load of [24,2]: they move between two direct reads. */
+/** Written disk sectors, the exception that the YAML names. */
 const VOLATILE: Record<string, string[]> = {
 	resource: ["0x000013", "0x000014"],
 };

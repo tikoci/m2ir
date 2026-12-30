@@ -28,6 +28,11 @@ import type {
 	PumpOutcome,
 	PumpRecord,
 } from "../../../2026-11-winbox-attributes/harness/pump.ts";
+import {
+	removeRows,
+	requireNoRows,
+	withCleanup,
+} from "../../harness/cleanup.ts";
 import { AGENT, TARGET } from "../../harness/lab.ts";
 import {
 	liveMachines,
@@ -134,8 +139,9 @@ for (const w of setup) {
 
 // ── sessions ────────────────────────────────────────────────────────────
 const secrets = Object.values(readSecrets());
+const sessions: AgentSession[] = [];
 async function open(label: string, router: string, user: string) {
-	return AgentSession.open(
+	const s = await AgentSession.open(
 		{
 			host: "127.0.0.1",
 			port: winboxPort(router),
@@ -144,6 +150,8 @@ async function open(label: string, router: string, user: string) {
 		},
 		{ label, secrets, onRecord: (r) => records.push(r) },
 	);
+	sessions.push(s);
+	return s;
 }
 async function link(
 	s: AgentSession,
@@ -171,6 +179,7 @@ async function link(
 	return r.link;
 }
 
+async function leg() {
 const direct = await open("direct", TARGET, "lab-target");
 const a = await open("a", AGENT, "lab-agent");
 const l1 = await link(a, "lab-target");
@@ -379,7 +388,7 @@ const [relayedPages, directPages] = [
 	await pagesOf(direct, ROWS),
 ];
 const ids = (rows: M2Message[]) => rows.map((r) => findEntry(r, ROW_ID)?.value);
-const removes = await inFlight(added.splice(0), (id) =>
+const removes = await inFlight(added, (id) =>
 	a.request(via(l1), REMOVEOBJ, [encU32(ROW_ID, id)], { note: "S5 remove" }),
 );
 writes += removes.filter((o) => o.status === "ok").length;
@@ -401,6 +410,9 @@ results["S5-bulk"] = {
 		JSON.stringify(ids(relayedPages.r.rows)) ===
 		JSON.stringify(ids(directPages.r.rows)),
 };
+
+// The rest of the leg runs only on a clean list.
+await requireNoRows(onTarget, LIST);
 
 // ── S6: one request id, three destinations ──────────────────────────────
 const SHARED_ID = 60_000;
@@ -483,15 +495,32 @@ const active = (await onTarget.rest("GET", "/user/active")) as Json[];
 results["target-sessions"] = active
 	.filter((r) => r["via"] === "winbox")
 	.map(({ when: _w, ".id": _i, ...r }) => r);
-await Promise.all([a, b, c, direct].map((s) => s.close()));
-const after = await snapshot();
-save("control-w2.json", { before, after, writes, connects });
-save("control-results.json", results);
-writeFileSync(
+}
+
+await withCleanup(leg, [
+	async () => {
+		owned(TARGET);
+		writes += await removeRows(onTarget, LIST);
+	},
+	() => Promise.all(sessions.map((s) => s.close())),
+	(failure) =>
+		save("control-results.json", {
+			...results,
+			...(failure ? { failure: String(failure) } : {}),
+		}),
+	() => writeFileSync(
 	join(import.meta.dir, "step-w2.jsonl"),
 	records
 		.filter((r) => !/^S5 (add|remove)/.test(r.note ?? ""))
 		.map((r) => `${JSON.stringify(r)}\n`)
 		.join(""),
-);
+),
+	async () =>
+		save("control-w2.json", {
+			before,
+			after: await snapshot(),
+			writes,
+			connects,
+		}),
+]);
 console.log(`${writes}w, ${connects} connects`);

@@ -60,13 +60,13 @@ addressing:
   confidence: observed-only
   versions-seen: ["7.25.3"]
   notes: |
-    Only discovery requests without hops go to the multicast address; every
-    other frame is unicast to the next router's interface MAC. A router's own
+    Discovery requests without hops and hellos go to the multicast address;
+    every other frame is unicast to the next router's interface MAC. A router's own
     sniffer shows the RoMON frames it sends and none it receives, so capture
     on the link or at both ends.
   evidence:
     - source: sample
-      ref: "work/2026-11-romon/proof/r1-r2-header-discovery/control-census.json (destinations); work/2026-11-romon/proof/l0-lab/control-sniffer.json (sniffer)"
+      ref: "work/2026-11-romon/proof/r1-r2-header-discovery/control-census.json (destinations); work/2026-11-romon/proof/r3-secrets/control-hellos.json (hellos); work/2026-11-romon/proof/l0-lab/control-sniffer.json (sniffer)"
 
 router-id:
   encoding: mac48

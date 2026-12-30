@@ -35,7 +35,7 @@ def others(key, frame):
 
 
 out = {}
-for path in sorted(glob.glob(f"{LAB}/captures/*20261230T*.pcap")):
+for path in sorted(glob.glob(f"{LAB}/captures/*-20261230T002946Z.pcap")):
     data = open(path, "rb").read()
     at, fits, byte15, other = 24, collections.Counter(), collections.Counter(), 0
     while at + 16 <= len(data):

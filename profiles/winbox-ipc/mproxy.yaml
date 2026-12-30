@@ -216,7 +216,10 @@ romon-relay:
       directly. That equals the request's SYS_TO, except for a handler that
       does not exist: [2, link, 20, 999] is answered from [2, link, 20].
     # A reply or push through a link has these keys more than a direct one.
-    # 0xff001c has more strings, see `trace`. Status, errno and content agree.
+    # 0xff001c has more strings, see `trace`. Status and errno agree, and so
+    # does the content. Values that change with time can differ: 0x13 and 0x14
+    # of [24,2], the counts of written disk sectors in gui-handlers.yaml, were
+    # 1656 relayed and 1640 direct in one run, and equal in a second.
     added-keys:
       - { key: 0xff000b, name: SYS_POLICY, value: 0 }
       - { key: 0xff001b, name: null, value: 1 }

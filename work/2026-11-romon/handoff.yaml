@@ -61,12 +61,13 @@ budgets_approved_vs_spent:
   W2-R3-lab: {approved: "10w+0r", spent: "10w+0r", result: "same setup as L0; proof/w2-routing/lab"}
   W2-routing: {approved: "620w+0r, 15 sessions", spent: "616w+0r, 14 sessions", result: "a link acts like a direct session; proof/w2-routing/report.yaml"}
   R3-secrets-discrimination: {approved: "45w+1r, 3 sessions", spent: "63w+2r, 2 sessions", result: "OVER BUDGET, reruns after script faults, own CHRs only; header auth fields grounded; proof/r3-secrets/report.yaml"}
-  TOTAL: {approved: "695w+1r", spent: "709w+2r"}
+  W2-cleanup-rerun: {approved: "none set, own CHRs", spent: "about 1540w+0r, 11 sessions, on a lab of its own", result: "the scripts fixed after CodeRabbit's review work, also when a step fails; proof/w2-routing/control-rerun.json"}
+  TOTAL: {approved: "695w+1r", spent: "709w+2r", note: "without W2-cleanup-rerun"}
 counts_now:
   profiles: "profiles/romon (new), physical/romon.yaml (new), romon-relay in profiles/winbox-ipc/mproxy.yaml"
   fields: "message types 3, discovery records 5, segment types 5, ports 1; command 2001 with 4 arguments and 2 errors"
   evidence: "L0, W1, R1, R2 and D-pilot under proof/; fixtures/romon/ and fixtures/winbox-ipc/7.25.3-romon-connect.jsonl"
-  tests: "785 pass / 0 fail, 86 files (bun run test), plus 53 pass in work/2026-11-romon/harness"
+  tests: "790 pass / 0 fail, 87 files (bun run test), plus 58 pass in work/2026-11-romon/harness"
   lint: "bun run lint:ci green at the W2/R3 promotion"
 vm_state:
   all_stopped: true
@@ -90,6 +91,7 @@ since_r0:
 since_d_pilot:
   - "W2 and R3 were blind-reviewed (ACCEPT WITH CORRECTIONS, proof/w2-r3-reviewer) and promoted: physical/romon.yaml, profiles/romon and romon-relay in mproxy.yaml, with fixtures and tests. Its corrections are in both reports and the ledger."
   - "R3-open-cases, cheap on the next lab: (1) clear byte 15, then hash, then a normal frame; (2) a discovery every 0.5 s right after a secret change, against both sides' hellos; (3) a plain and a hashed request into each list arrangement; (4) capture ether1 too."
+  - "W3 should use harness/cleanup.ts: withCleanup around the leg, removeRows by list name, requireNoRows before going on."
   - "inject.ts clears the flag after hashing, so its flag case shows nothing. Do not reuse it as it is."
   - "A refused link path is answered without a request id. relay.ts now matches it by path; before that fix it looked like a timeout. W3 depends on it."
   - "A target's automatic RoMON id can change at a reboot, so a leg that reboots must read current-id again."

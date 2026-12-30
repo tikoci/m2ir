@@ -16,6 +16,7 @@ decodes it is a hypothesis too.
 | `decode-pcap.ts` | the two together, as JSON lines or a summary |
 | `relay.ts` | WinBox session to an agent, command 2001, routed requests, redacted transcript |
 | `terminal.ts` | the WinBox terminal, direct or through a link |
+| `cleanup.ts` | removes a leg's rows by their list name and closes up, also after a failure |
 | `redact.ts` | what may be written about an M2 message; the leak search |
 | `capture-manifest.ts` | what a leg captured, by name, size and frame count; run it before `lab.ts down` |
 | `check-redaction.ts` | run on everything a leg wrote, before staging |
