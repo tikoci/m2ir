@@ -37,7 +37,7 @@ overlay:
     claim: "byte 15 bit 0 is set when the frame is authenticated; the receiver drops an unset one ('not hashed') unless the port accepts it"
     sources: ["static: 0x8050786, 0x8050bdf; sender 0x804f392"]
     status: discriminated
-    promoted_part: "physical/romon.yaml hashed: the values 1 and 0"
+    promoted_part: "physical/romon.yaml hashed: the values 1 and 0; profiles/romon/profile.yaml authentication rules, that a receiver reads it"
     tested_by: R1, R3
     result: "1 in every frame with a digest, 0 in every other; no other value seen, so no single bit is shown. A receiver reads it: a frame with 0 and a digest that fits is taken as plain (R3-open, control-lists.json)"
   - id: O-length
@@ -53,7 +53,7 @@ overlay:
     status: discriminated
     promoted_part: "profiles/romon/profile.yaml authentication sequence and replay"
     tested_by: R1, R3
-    result: "rises with every hashed frame over all types; the same or a lower value from one MAC is refused, and single ones got a type 4 (five at once got one); zero without secrets. One counter for all ports: hellos on ether2 step by 2 with RoMON on two ports, by 1 with the other forbidden (R3-open, control-counter.json)"
+    result: "rises with every hashed frame over all types; the same or a lower value from one MAC is refused, and single ones got a type 4 (five at once got one); zero without secrets. One counter for all ports: hellos on ether2 step by 2 with RoMON on two ports, by 1 with the other forbidden (R3-open, control-counter.json). It starts again when RoMON is switched off and on (W3, control-stream-ends.json)"
   - id: O-hmac
     claim: "bytes 26-41 are HMAC-MD5 over the whole frame, Ethernet header included, with this field zero. The key is the secret's bytes. Zero without secrets."
     sources: ["static: imports HMAC and MD5; 0x8050790-0x8050860", "S1 says MD5"]
@@ -86,8 +86,9 @@ overlay:
     claim: "a hello counts only when authenticated and on a port with secrets; a port without one for 2 s stops forwarding"
     sources: ["static: 0x805258b, timer 0x7d0", "strings 'first hello', 'hello timeout'"]
     status: observed
+    promoted_part: "profiles/romon/profile.yaml authentication hello-gate, without the timeout"
     tested_by: R3
-    result: "after a secret change a router neither asks nor answers on a port until it gets a hello its list accepts, from any MAC. With an empty entry a plain one does. The 2 s timeout is not shown (R3-open, control-hello.json and control-lists.json)"
+    result: "with a list without an empty entry a router neither asks nor answers on a port, after a change of that list, until it gets a hello hashed with an entry, from any MAC. With an empty entry it does not wait. A port still answered 8.4 s after its last hello, so 2 s do not stop answers; forwarding was not tried (R3-open, control-hello.json and control-lists.json)"
   - id: O-ids
     claim: "types 1, 2 and 3 have the source RoMON id at 42 and the destination id at 48; ff:ff:ff:ff:ff:ff for a flood"
     sources: [S4, "static: 0x8050cad, 0x80520da"]
@@ -175,14 +176,14 @@ overlay:
     status: corroborated
     promoted_part: "profiles/romon/profile.yaml stream, on port 4"
     tested_by: R6
-    result: "port 4 only, port 3 not captured. sequence and acknowledgement count payload bytes. A bare ACK has sequence 0, except the one that ends the opening, which has the first number of its sender, as does CLOSE. The unknown byte is always 0"
+    result: "port 4 only, port 3 not captured. sequence and acknowledgement count payload bytes. A bare ACK has sequence 0, except the one that ends the opening, which has the first number of its sender, as does CLOSE. The unknown byte is always 0. A data frame can also end after the ports, without this header (W3, port-gone)"
   - id: O-stream-types
     claim: "stream types: 0 CONNECT, 1 ACCEPT, 3 ACK, 5 RESET, and by elimination 2 DATA, 4 CLOSE"
     sources: ["static: 0x80585ec, 0x80586e1", S4]
-    status: corroborated
-    promoted_part: "profiles/romon/profile.yaml segment-types 0 to 4"
+    status: promoted
+    promoted_to: "profiles/romon/profile.yaml segment-types 0 to 5"
     tested_by: R6
-    result: "0 to 4 seen in their roles, including DATA and CLOSE; 5 RESET not seen"
+    result: "all seen in their roles; 5 RESET from a target whose RoMON had been off (W3)"
   - id: O-winbox-stream
     claim: "the port 4 stream starts with the TCP 8291 login frame"
     sources: ["proof/w1-open-link", "proof/r1-r2-header-discovery"]
@@ -234,7 +235,8 @@ relay:
   - id: W-agent-policy
     claim: "the agent's user needs the `romon` policy for command 2001"
     sources: ["static_recon_r01: mask 0x10000"]
-    status: discriminated
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/mproxy.yaml romon-relay failures"
     tested_by: W3
     result: "0xfe0009 in 1 ms, without a RoMON frame, for a user whose group lacks only romon (W3, control-refuse.json)"
   - id: W-routing
@@ -254,17 +256,17 @@ relay:
   - id: W-errors
     claim: "an unreachable id answers 0xfe0006 `timeout` after about 5 s; a refused target login 0xfe0009; a missing id 0xfe0006 `bad destination or port`"
     sources: [S11]
-    status: discriminated
-    promoted_part: "profiles/winbox-ipc/mproxy.yaml romon-relay errors"
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/mproxy.yaml romon-relay errors and failures"
     tested_by: W3
-    result: "0xfe0009 for a bad login, a target user without winbox (217 to 219 ms) and an agent user without romon (1 ms); `bad destination or port` for a missing id; `timeout` after 5.0 s for an id nobody has, RoMON off on either router, a secret on one side only, and a link that is down (W1, W2, W3)"
+    result: "0xfe0009 for a bad login, a target user without winbox (217 ms) and an agent user without romon (1 ms); `bad destination or port` for a missing id; `timeout` after 5.0 s for an id nobody has, RoMON off on either router, a secret on one side only, and a link that is down (W1, W2, W3)"
   - id: W-lost-link
     claim: "a lost link answers nothing; about 5.5 s later the agent pushes logout 0xfe0014 from [0xff0003, link]"
     sources: [S11]
-    status: discriminated
-    promoted_part: "profiles/winbox-ipc/mproxy.yaml romon-relay link-end, refused and timed-out links"
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/mproxy.yaml romon-relay link-end; profiles/romon/profile.yaml stream lost-peer"
     tested_by: W3
-    result: "only after a request: that gets no answer, and the logout comes 5.7 s after it, to every session. An idle link had not ended after 20 s and worked again. A dead link id gets ERROR_BRKPATH (W3, control-lost.json)"
+    result: "a message without an ack, also one of the agent, ends the link 5.7 s after it was sent; an idle link ends 30 s after its first ack without an answer, so it outlived a break of 24 s. The logout goes to every session. A dead link id gets ERROR_BRKPATH (W3, control-lost.json)"
   - id: W-close
     claim: "nothing the client sends ends a link; the agent reaps dead ones after 30 s to minutes, or when its slots fill"
     sources: [S11]

@@ -163,9 +163,9 @@ async function lists(): Promise<void> {
 		);
 	}
 	async function round(arrangement: string): Promise<void> {
-		// Longer than a hello period, so the agent's own hellos have come.
+		// Longer than a hello period, so hellos of the agent have come if it sends any.
 		await Bun.sleep(6500);
-		const answers: Json = { "agent's hellos only": await pass() };
+		const answers: Json = { "no hello of ours": await pass() };
 		for (const [name, secret] of [["S1", S1], ["S2", S2]] as const) {
 			send(target, [helloFrom(newMac(), secret)]);
 			await Bun.sleep(100);

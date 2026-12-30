@@ -1,0 +1,294 @@
+# cspell:ignore errno errstr noromon nowinbox nossh BRKPATH unacked seqerr reqid RMACADDR coderabbit
+# Phase 2 of the blind review of W3-failures and R3-open-cases. The blind
+# reconstruction is in reconstruction.yaml and was not changed after the reports were opened.
+# "step L7" is line 7 of the step-*.jsonl of that part. "raw 841.4" is seconds
+# from the first RoMON frame of romon-agent-ether2-20261230T023513Z.pcap; the
+# lists are read from the target's file of the same time.
+---
+reviewer: claude-opus-5-6, blind evidence reviewer
+date: 2026-12-29
+blind-order: "kept; reconstruction.yaml was finished before any report, ledger row, handoff, commit message or diff of this branch was opened"
+verdict: >-
+  ACCEPT WITH CORRECTIONS. The refusal codes, the hello gate, byte 15, the port
+  list and the shared counter hold for one version and one hop. Three things
+  are wrong and must not enter the schema: that an idle link does not end (it
+  does, 30 s after its first unanswered ack, in the leg's own transcript); the
+  note on why the other links ended in `target RoMON off`; and the ledger's
+  "with an empty entry a plain hello does" (no hello at all was needed or
+  heard). The 5.7 s run from the oldest unacknowledged message, not from the
+  client's request.
+
+scores:
+  # ── W3 ─────────────────────────────────────────────────────────────────
+  - id: "W3 verdict line"
+    score: discrepancy-wrong
+    basis: "\"not at all while idle\" is contradicted by step lost L18 and L60, see P-w3-idle-link. The rest of the line holds with the limits below"
+  - id: P-w3-agent-policy
+    score: agree
+    basis: "step refuse L11, L12; the group is full minus romon (lab/control-setup.json); the same target user opens from lab-agent. Raw: one connect segment, the witness's, in that case in all three runs (24.789, 306.495, 703.312)"
+  - id: P-w3-target-policy
+    score: agree-honest-scope
+    basis: >-
+      step refuse L17, L18 and the logout of 19718 at L20 to L30. 217 ms is in
+      the file; 219 is from a run not kept. No login with the password of
+      lab-target-nowinbox ever worked in this lab, so a wrong password is not
+      excluded by a control. The sibling user lab-target-nossh, made by the
+      same code, logs in, which makes that unlikely.
+  - id: P-w3-unreachable
+    score: agree
+    basis: "control-refuse.json: 5027, 5013, 5007, 5023, 5016 ms, same errno and text. Add the wire: 5 connect segments 1 s apart for the three causes at the target, no stream frame at all for RoMON off or a secret on the agent. The raw runs at 26 to 62 and 308 to 343 s agree"
+  - id: P-w3-winbox-service
+    score: agree-honest-scope
+    basis: "control-refuse.json and control-lost.json, service cases. `failed` is any login error, but every other case shows `open`. 13 ms in the file, 11 is from a run not kept. Only `disabled` was tried"
+  - id: P-w3-lost-link
+    score: discrepancy-too-broad
+    basis: >-
+      The numbers hold for a link where the client's read is the oldest waiting
+      message: 5748, 5690, 5741 and 5820 ms (21510). They do not hold for link
+      21766 in `secret on the agent only`: logout 3078 ms after its read (step
+      refuse L217, L218), but 5809 ms after the agent sent the logout of 21510
+      into that link (L213). So the time runs from the oldest message the
+      target has not acknowledged, the agent's own included. Wire: 11 sends in
+      4.7 s, then 1 s; 10 such ends in the raw capture. In nine the forwarded
+      logout shows the time too, 5.68 to 5.75 s, which confirms "3 of 3 runs".
+  - id: P-w3-idle-link
+    score: discrepancy-too-narrow
+    basis: >-
+      True as worded: 20 s, no logout, link good afterwards. But an idle link
+      on a dead path does end. Link 24582 of the live session b: last reply
+      8247, logout 40796 (step lost L18, L60 to L64); raw first unanswered ack
+      851.359, end 881.37. Links 23302 and 23558 (L52 to L59): 849.994 to
+      879.997 and 850.086 to 880.116. An older run: 429.18 to 459.19. Four
+      times 30.0 s.
+  - id: P-w3-short-break
+    score: agree
+    basis: "2691 ms in the file; raw 873.641 to 876.329, and 129.821 and 448.558 in the older runs, 2.69 to 2.74 s. It is the next resend after the path is back"
+  - id: P-w3-agent-off
+    score: agree
+    basis: "First logout after 1 ms, the last after 6 (control-refuse.json); 0xfe0002 without id 5 ms after the request (step lost L119, L129). Nothing goes over the wire"
+  - id: P-w3-dead-link
+    score: agree-honest-scope
+    basis: "step lost L14, L16, L71, L110, L132, L134, L150, L152. \"Does not come back\" was watched for 1 to 2 s after the undo"
+  - id: P-w3-logout-audience
+    score: agree
+    basis: "29 agent links tallied over refuse and lost: owner 3, any other session 2, no exception; also the session without the romon policy. Add: the owner's first message alone has 0xff001c, and links of closed sessions are announced too (22022, 22534, 22790)"
+  - id: P-w3-low-byte
+    score: discrepancy-too-broad
+    basis: >-
+      The result holds (step odd L5 to L22; an unknown id in
+      w2-routing/control-foreign-link.json). The last sentence does not:
+      silence also means a lost path, up to 5.7 s (P-w3-lost-link), or a
+      link opened without a user. Missed: 01 and 05 do go out, in
+      that framing (raw 0.346 171 B tag 01, 0.374 250 B tag 05, same at 3.354
+      and 3.385), the 01 one as M2 in clear; 00, 07 and ff send nothing.
+  - id: P-w3-romon-key
+    score: agree-honest-scope
+    basis: "control-odd.json, last two cases, with a plain add as control. One value, raw, one read and one add each way"
+  - id: "W3 disproven: disabled winbox service closes the target"
+    score: discrepancy-too-broad
+    basis: "The first half is right. \"The relay does not use that service\" is more than `disabled` shows; the report's own U-w3-refused-logins leaves its address list open"
+  - id: U-w3-idle-end
+    score: discrepancy-wrong
+    basis: "Not open: 30.0 s after the first unanswered ack, see P-w3-idle-link. \"The bare ack every 10 s did not end it\" has it backwards: the missing answers to those acks are what ends it"
+  - id: U-w3-refused-logins
+    score: agree
+    basis: "nothing in the evidence touches an address list"
+  - id: "W3 note: logouts of earlier cases"
+    score: agree-honest-scope
+    basis: "21510 is right, 5820 ms. The other logout of that case, at 8.1 s, is left unexplained; it is this case's own witness, ended by the agent's message"
+  - id: "W3 note: other links in target RoMON off"
+    score: discrepancy-wrong
+    basis: >-
+      Three causes, none is "traffic of its own" alone. 23302 and 23558 (2.05
+      and 2.17 s) and 24582 (3.4 s) ended by the 30 s rule; their end is what
+      started the traffic. The rest, at 6385 to 6396 ms, ended after the undo
+      (after 6223 ms): the target, on again, answered the waiting data
+      with segment type 5 (raw 884.331 to 884.334, 9 frames).
+  - id: "W3 note: clocks"
+    score: agree
+    basis: "It does not say that control-odd.json is from an older w3.ts: its stream times start at -534, the committed script starts at 0"
+  - id: "W3 tooling shape"
+    score: discrepancy-too-broad
+    basis: "\"A normal connect after each undo\" is not so for the last case of each part: no connect follows `target link down` in refuse, nor the last case of lost, whose links answer reads instead"
+  - id: "W3 spend"
+    score: agree
+    basis: "8 + 12 + 14 = 34 from the control files. The 52w of runs not kept cannot be checked"
+
+  # ── R3-open ────────────────────────────────────────────────────────────
+  - id: P-r3o-hello-gate
+    score: discrepancy-too-broad
+    basis: >-
+      Holds for a list of secrets only: 22 of 22 openings in the raw capture,
+      621 hashed frames all after such a hello, 95 to 112 ms recomputed. It
+      does not hold for a list with an empty entry. In an older run (raw
+      189.905) the target answered with "",S1 although no hello of anybody had
+      come for 40 s, over several list changes: the agent sent none between
+      149.3 and 209.2 and none was injected. In the committed run 53 hashed
+      frames with S1,"" (534.94 to 540.80) also came before the first hello
+      after that change (541.55). Not only discovery is
+      held back: no data segment goes out either.
+  - id: P-r3o-hello-any-sender
+    score: agree-honest-scope
+    basis: >-
+      The first part is right (raw 513.299 to 514.208). The last sentence cites
+      the wrong round: in `global S1` the S2 hello came after S1 had opened the
+      port, so it shows nothing. The round that shows it is `global S1, port
+      S2`: silent after the S1 hello (550.94), answered after S2 (551.84).
+  - id: P-r3o-flag
+    score: agree-honest-scope
+    basis: "27 of 27 passes equal to the plain frame. Type 1 frames only, values 0 and 1 only"
+  - id: P-r3o-empty-entry
+    score: agree
+    basis: "control-lists.json rounds 4 and 5; the same in the older run, raw 189.9 to 194.7"
+  - id: P-r3o-no-secrets
+    score: agree-honest-scope
+    basis: "round 1, S1 and S2, three passes. Discovery only"
+  - id: P-r3o-port-list
+    score: agree
+    basis: "rounds 6 to 8, lists read back in each row"
+  - id: P-r3o-counter
+    score: agree-honest-scope
+    basis: >-
+      7 of 8 and 4 of 4 recomputed. ether1 was not captured, so its frames are
+      inferred. The odd step (106 to 107) is not explained in the report: the
+      two ports send in the same moment, and a change of their order gives 1
+      once and 2 after it. The target did it in the same round (202 to 203).
+      One hello of ether1 left out would look the same.
+  - id: "R3-open disproven: fixed 5 s"
+    score: agree
+    basis: "control-hello.json: the router changed first opens on the hello the other sends at its own change, after 1.1 s; the one changed second waits 3.9 s for the next. Each router did both"
+  - id: U-r3o-hello-timeout
+    score: discrepancy-too-narrow
+    basis: "Half answered: the port with list S2 still answered 8.4 s after the last hello it accepted (raw 551.688 and 560.077; the S1 hello in between does not count, and the agent sent none). So 2 s without a hello does not silence it"
+  - id: U-r3o-hello-replay
+    score: agree
+    basis: "every injected hello had a new MAC"
+  - id: U-r3o-seqerr-rate
+    score: agree
+    basis: "no type 4 frame in this capture"
+  - id: "R3-open coverage"
+    score: discrepancy-wrong
+    basis: "\"14 hello steps\": the file has 12, 4 in each of three rows. The rest is right"
+  - id: "control-lists.json column `agent's hellos only`"
+    score: discrepancy-wrong
+    basis: "The agent sent no hello from raw 460.8 to 571.06, so in eight of nine rounds the column means \"no hello\". r3-open.ts says \"so the agent's own hellos have come\", which was not the case. Results stand, the label does not"
+  - id: "R3-open spend"
+    score: agree
+    basis: "14 + 10 + 6 = 30"
+
+  # ── ledger, handoff, other changes ─────────────────────────────────────
+  - id: O-flag-authenticated
+    score: agree-honest-scope
+    basis: "The result is right and says that no single bit is shown. The claim still says bit 0"
+  - id: O-sequence
+    score: agree
+    basis: "Add the reset: the count also starts again when RoMON is switched off and on (raw 209, 330, 571, 728 agent; 151, 465, 719, 887 target), and goes on when only the secret is cleared (583, 801, 816)"
+  - id: O-secret-rotation
+    score: agree
+    basis: "control-lists.json rounds 3 to 8"
+  - id: O-hello-needs-secret
+    score: discrepancy-wrong
+    basis: "\"With an empty entry a plain one does\": none was needed and none was heard, see P-r3o-hello-gate. The claim's second half, silent after 2 s, is contradicted for answering, see U-r3o-hello-timeout"
+  - id: W-agent-policy
+    score: agree
+    basis: "see P-w3-agent-policy. The mask 0x10000 is static reading"
+  - id: W-errors
+    score: agree
+    basis: "every value found again, but 219 ms, which is from a run not kept"
+  - id: W-lost-link
+    score: discrepancy-wrong
+    basis: "\"Only after a request\" and \"an idle link had not ended after 20 s\": see P-w3-idle-link. \"5.7 s after it\": see P-w3-lost-link. \"To every session\" is right"
+  - id: "handoff since_w3"
+    score: note-one-missing
+    basis: "The five notes hold. Missing: the 30 s, and that a RoMON off and on clears the counter and stops hellos until the next secret, so an earlier part changes a later one"
+  - id: "sys-keys.yaml 0xff001c role"
+    score: agree
+    basis: "36 relayed replies have msg-proxy, tcp-msg(winbox):@::, msg-proxy; the 12 relayed ones with one string are refusals by the agent. Logouts to other sessions have none"
+  - id: "r3.ts and w2.ts"
+    score: agree-honest-scope
+    basis: >-
+      Read, not run. withCleanup hands the first failure to every later step,
+      so a failed read-back now renames all files. w2.ts still does not compare
+      `after` with `before`, only that it can be read. The 14w of
+      PR29-coderabbit-order have no file.
+  - id: "r3-secrets/report.yaml, the added sentence"
+    score: agree
+    basis: "control-rerun.json: settledMs is null in `no secret` and `agent only` and in no other phase"
+
+numbers-that-differ:
+  - "R3-open coverage: 14 hello steps, 12 in control-counter.json"
+  - "W3 219 ms and 11 ms: the committed files have 217 and 13; the others are from runs not kept. 5.68 s is not in the files either (5.69), but the raw capture has it"
+  - "W3 idle: 20 s is the wait; the link was down for about 24 s (last answer raw 848.8, next 873.1)"
+  - "My own: reconstruction.yaml q7 `lasts` says 9.3 s; a hello the port accepts at 560.830 lies in that span, so 8.4 s is right"
+
+canonical-statements:
+  contradicted:
+    - "profiles/romon/profile.yaml ports 4, `payload: segment`, with physical/romon.yaml 126: 221 data frames to port 4 have no payload at all and so are no segment, see missed-findings"
+  to-sharpen:
+    - "profiles/romon/profile.yaml 192: the count starts again when the router restarts. Also when RoMON is switched off and on"
+    - "profiles/romon/profile.yaml 163 to 165: after the secrets were cleared hellos went on. Only until RoMON is switched off and on; then none until a secret is set again"
+    - "profiles/winbox-ipc/mproxy.yaml 302: three messages end a link. Three for the session that opened it, two for any other, which the text does not say"
+    - "profiles/winbox-ipc/mproxy.yaml 153: 309 to 325 ms right after a refused login. 368 ms after one a login took 14 ms (step refuse L18, L32, L33), so the delay is short-lived"
+    - "profiles/romon/profile.yaml 165, 178 to 192, 414 to 417: hello gate, byte 15, empty entry, port list, counter"
+    - "profiles/romon/profile.yaml 399 keepalive: an end whose acks go unanswered closes the stream 30.0 s after the first one, 4 of 4"
+    - "profiles/romon/profile.yaml 383 and 424: a reset segment is now captured, type 5, see missed-findings"
+    - "physical/romon.yaml 67: add that a receiver reads the byte"
+    - "profiles/winbox-ipc/mproxy.yaml 184 and 189: add the missing policies and the path causes. 251: a dead link id is refused the same way. 325, 326, 329: answered, 325 for this version and one hop"
+
+missed-findings:
+  - "An idle link ends 30.0 s after its first unanswered ack (4 observations), so without a request a client learns of a dead path after 30 to 40 s"
+  - "The agent's own forwarded logout counts as waiting data and starts the 5.7 s on links their clients do not use. One dead link thus ends others on the same dead path"
+  - "When the target's RoMON comes back it resets the links it no longer knows with segment type 5: 25 frames at raw 142.47, 462.27 and 884.33. The agent logs them out at once"
+  - "The agent answers a segment for a port it no longer has with a type 3 frame without payload whose source port has 0x8000 added: 221 of 221, within 4 ms. The target goes on sending"
+  - "A list with an empty entry needs no hello"
+  - "A valid hashed discovery does not open a port, only a hello does (raw 182.754, 183.996, 186.329, 187.577, 513.299)"
+  - "A change to a list that starts with a secret sends a hello at once; without an empty entry it also shuts the port again, even from S1 to S1,S2. Clearing the global secret under a port list does neither"
+  - "The low byte of a link id picks the framing of each message the agent sends. With 01 a message on a logged-in link goes over the overlay in clear"
+  - "Two refusals with 0xfe0009 differ in more than time: only the target's comes with a logout, of a link id no reply gave"
+
+ready_to_promote:
+  - P-w3-agent-policy
+  - P-w3-target-policy
+  - P-w3-unreachable
+  - P-w3-short-break
+  - P-w3-agent-off
+  - P-w3-dead-link
+  - P-w3-logout-audience
+  - P-w3-romon-key
+  - P-r3o-flag
+  - P-r3o-empty-entry
+  - P-r3o-no-secrets
+  - P-r3o-port-list
+  - P-r3o-counter
+
+narrow_first:
+  P-w3-winbox-service: "`/ip/service winbox disabled=yes` on the target does not stop a login through an agent. Its address list was not tried"
+  P-w3-lost-link: "A message the target does not acknowledge ends the link about 5.7 s after it was sent; the request gets no answer. The message can be the agent's own, a logout it passes on, so the logout can come sooner after a client's request"
+  P-w3-idle-link: "Without a request a link outlives a break of 24 s. It is logged out 30 s after the first ack that gets no answer; acks go out every 10 s"
+  P-w3-low-byte: "A link id with another low byte than the one it was opened with gets no answer, where an unknown id is refused at once. Never change the byte: 01 sends the message in clear"
+  P-r3o-hello-gate: "With a list of secrets and no empty entry, a router sends only hellos on a port, and answers nothing, from a change of the list in force until it gets a hello hashed with one of them. With an empty entry it does not wait"
+  P-r3o-hello-any-sender: "Any MAC will do. Cite `global S1, port S2` for the hello with the wrong secret"
+
+do_not_promote:
+  - "that an idle link does not end, in the W3 verdict, U-w3-idle-end and W-lost-link"
+  - "the W3 note on the other links in `target RoMON off`"
+  - "\"the relay does not use that service\""
+  - "\"silence means: the link is there, the low byte is not its own\""
+  - "O-hello-needs-secret: \"with an empty entry a plain one does\", and the 2 s"
+
+not_verifiable_from_raw:
+  - "anything on ether1: the direct logins and the other port's hellos"
+  - "client-side times of the runs whose files were not kept (219 ms, 11 ms, 3 of 3 for replies). Their segments are in the raw capture and fit"
+  - "why the first runs of lost and refuse were thrown away"
+  - "the state of the routers beyond what the snapshots read; before and after are equal in all six files"
+
+checks:
+  redaction: "check-redaction.ts: 0 leaks over work/2026-11-romon. My own scan of the two legs, and of r3-secrets and w2-routing, for every secret, digest and hello body of both captures: 0 hits"
+  writes: "none outside this directory; no router, network or git change"
+attestation: >-
+  The blind order was kept. The file lists of phase 1 showed the names and sizes
+  of the two report.yaml files, not their contents. The harness instructions
+  carried the subjects of the last five commits in the session's git status
+  ("W3 link failures and open secrets cases measured"); I did not ask for them
+  and they hold no finding. One figure of the reconstruction is wrong and is
+  corrected under numbers-that-differ, not there.

@@ -1,0 +1,169 @@
+{
+	"data frames": 3756,
+	"without payload": {
+		"frames": 221,
+		"all from the agent": true,
+		"source port is 0x8000 more than the port last asked for": 221,
+		"longest ms after that segment": 3
+	},
+	"segment type 5": {
+		"frames": 25,
+		"all from the target": true,
+		"sequence and acknowledgement are those of a segment up to 0.1 s before": 25
+	},
+	"streams that ended on unanswered acks alone": [
+		{
+			"port": 31451,
+			"last answer s": 848.045,
+			"unanswered acks s": [
+				849.994,
+				859.994,
+				869.993
+			],
+			"next forwarded logout s": 879.997
+		}
+	],
+	"streams that ended on unanswered data alone": [
+		{
+			"port": 7316,
+			"sends": 9,
+			"first s": 31.797,
+			"last after s": 2.81
+		},
+		{
+			"port": 5045,
+			"sends": 11,
+			"first s": 116.46,
+			"last after s": 4.743
+		},
+		{
+			"port": 19275,
+			"sends": 11,
+			"first s": 133.166,
+			"last after s": 4.683
+		},
+		{
+			"port": 20784,
+			"sends": 9,
+			"first s": 313.28,
+			"last after s": 2.812
+		},
+		{
+			"port": 27850,
+			"sends": 11,
+			"first s": 452.908,
+			"last after s": 4.687
+		},
+		{
+			"port": 24511,
+			"sends": 9,
+			"first s": 710.324,
+			"last after s": 2.817
+		},
+		{
+			"port": 31641,
+			"sends": 11,
+			"first s": 841.438,
+			"last after s": 4.741
+		},
+		{
+			"port": 7998,
+			"sends": 55,
+			"first s": 877.949,
+			"last after s": 5.103
+		}
+	],
+	"sequence starts again": {
+		"agent": [
+			{
+				"s": 209.2,
+				"from": "4",
+				"to": "2"
+			},
+			{
+				"s": 330.7,
+				"from": "287",
+				"to": "2"
+			},
+			{
+				"s": 571.1,
+				"from": "4",
+				"to": "2"
+			},
+			{
+				"s": 728,
+				"from": "131",
+				"to": "2"
+			}
+		],
+		"target": [
+			{
+				"s": 151.2,
+				"from": "4",
+				"to": "2"
+			},
+			{
+				"s": 322.2,
+				"from": "267",
+				"to": "2"
+			},
+			{
+				"s": 465,
+				"from": "4",
+				"to": "2"
+			},
+			{
+				"s": 719.4,
+				"from": "231",
+				"to": "2"
+			},
+			{
+				"s": 887,
+				"from": "4",
+				"to": "2"
+			}
+		]
+	},
+	"hello gaps over 8 s": {
+		"agent": [
+			[
+				149.294,
+				209.156
+			],
+			[
+				314.034,
+				330.722
+			],
+			[
+				460.808,
+				571.057
+			],
+			[
+				710.465,
+				727.981
+			]
+		],
+		"target": [
+			[
+				55.751,
+				151.223
+			],
+			[
+				304.056,
+				322.228
+			],
+			[
+				337.245,
+				465.014
+			],
+			[
+				700.485,
+				719.444
+			],
+			[
+				734.436,
+				887.041
+			]
+		]
+	}
+}

@@ -1,0 +1,186 @@
+# cspell:ignore noromon nowinbox nossh BRKPATH REPLYFLAG
+# Phase 1, written before any report, ledger row, handoff, commit message or
+# diff of this branch was opened. Not changed afterwards.
+#
+# "step L7" is line 7 of the step-*.jsonl of that part. "raw 841.4" is seconds
+# from the first RoMON frame of romon-agent-ether2-20261230T023513Z.pcap
+# (02:36:01.274Z). A = agent, T = target. S1, S2 = the two lab secrets.
+phase: 1-blind
+raw-capture:
+  frames: "agent end 5620, 5205 of them RoMON; target end 5810, 5395 RoMON; both complete, 942 s"
+  runs-found:
+    refuse: [ "24 to 66", "306 to 345", "702.9 to 746, the committed one" ]
+    lost: [ "116 to 160", "413 to 478", "841.3 to 895, the committed one" ]
+    lists: [ "179 to 206, an older form without injected hellos", "504 to 580, the committed one" ]
+    hello: [ "209 to 304, both routers changed 0.07 s apart", "582 to 620, the committed one" ]
+    counter: "620.4 to 701, the committed one"
+  clock: "the capture runs 534 ms behind the host (control-hello.json, first row)"
+
+w3:
+  q1-refused-connects:
+    cases:
+      - { case: control, reply: "open, 10 ms", wire: "connect, accept, ack, login, read; 19 segments" }
+      - { case: "agent user without romon", reply: "0xfe0009, no text, 1 ms (step L11 to L12)", wire: "nothing for this connect; the 4 segments are the witness link's read" }
+      - { case: "target user without winbox", reply: "0xfe0009, no text, 217 ms (step L17, L18)", wire: "whole login exchange, a 30 B answer after 207 ms, then close from both ends", extra: "logout of link 19718, which no reply ever named, 0 to 4 ms after the reply (step L20 to L30)" }
+      - { case: "target user without ssh", reply: "open, 13 ms", wire: "like the control" }
+      - { case: "target winbox service off", reply: "open, 13 ms, a read works", wire: "like the control" }
+      - { case: "target RoMON off", reply: "0xfe0006 \"timeout\", 5027 ms", wire: "5 connect segments, 1 s apart, no answer" }
+      - { case: "agent RoMON off", reply: "0xfe0006 \"timeout\", 5013 ms", wire: "no stream frame at all" }
+      - { case: "secret on the target only", reply: "0xfe0006 \"timeout\", 5007 ms", wire: "5 connect segments, no answer" }
+      - { case: "secret on the agent only", reply: "0xfe0006 \"timeout\", 5023 ms", wire: "no stream frame from the agent at all; it holds everything but hellos back, see q7" }
+      - { case: "target link down", reply: "0xfe0006 \"timeout\", 5016 ms", wire: "5 connect segments, no answer" }
+    can-tell-apart: |
+      Three groups. 0xfe0009 at once and no logout: the agent refused its own
+      user. 0xfe0009 after about 0.2 s, with a logout of an unknown link id:
+      the target refused the login. 0xfe0006 "timeout" after 5.0 s: no way to
+      the target.
+    cannot-tell-apart: |
+      The first two have the same code and no text; only time and the logout
+      differ. The five path causes give one reply. Missing winbox policy and a
+      wrong password look the same here (compare W1).
+    observations: "one per case in the file; the raw capture has two more runs with 5 connect segments over 4.0 s for the target-side causes (26.8, 40.8, 57.7, 308.3, 322.2, 339.2)"
+  q2-was-the-condition-real:
+    agent-user-without-romon: "yes: group lab-noromon is full minus romon (lab/control-setup.json); same target user and password open from lab-agent"
+    target-user-without-winbox: "the group lacks winbox (lab/control-setup.json), but no login with this user's password ever worked in this lab. A wrong password would look the same. The sibling user lab-target-nossh, made by the same code, logs in"
+    target-user-without-ssh: "yes; it shows only that ssh policy is not needed"
+    service-off: |
+      A direct TCP login failed while the service was off and worked in every
+      other case. `failed` is any error of login(), not its kind. So: a
+      connect opened, and an open link kept working, while `/ip/service
+      winbox disabled=yes` stopped TCP logins. Not shown: the service's
+      `address` limit, other versions, and whether the RoMON listener has a
+      switch of its own.
+    romon-off-secret-link-down: "read of a witness link times out or is refused in each, and a normal connect works after each undo (the next witness). No case reads the setting back while it is on"
+    fresh-each-time: "links are never closed, so from the third case on every session also gets logouts of other cases' links"
+  q3-lost-links:
+    pending-request: "gets no reply, not even at the logout (step lost L7, L51, L143). Exception, agent RoMON off: BRKPATH without a request id after 5 ms (L119, L129)"
+    logout-with-data-waiting: |
+      5.69 to 5.75 s after the oldest message on the link that the target has
+      not acknowledged: 5748, 5690, 5741 ms (lost), 5820 ms (refuse, 21510).
+      On the wire 11 sends of the segment over 4.7 s, then 1 s more. The raw
+      capture has 10 such ends.
+    counted-from: |
+      From the oldest unacknowledged message, and that can be the agent's own.
+      Refuse, link 21766: logout at 33946, 3078 ms after the client's read
+      (30868) but 5809 ms after the agent forwarded the logout of 21510
+      (28137) into this link. "Counted from the last request" is wrong there.
+    no-traffic: |
+      An idle link does end. Agent acks go out every 10 s; 30.0 s after the
+      first one without an answer the link is logged out. Link 24582 of the
+      live session b: last reply 8247, logout 40796 (step lost L18, L60); raw
+      ack 851.359, end 881.368. Links 23302 and 23558: raw 849.994 to 879.997
+      and 850.086 to 880.116. An older run: raw 429.18 to 459.19. So 4
+      observations, 30.00 to 30.03 s, or 32 to 33 s after the last answer.
+      The case "link down, idle" waited 20 s and undid the change after about
+      24 s, so its "no logout" only says that 24 s is not enough.
+    short-outage: "2 s: the pending request is answered at 2691 ms, by the next resend. 24 s idle: the link goes on; a read sent at 19.5 s was answered 3698 ms later, after the undo (L25, L26), although the file says timeout"
+    agent-romon-off: "every link logged out within 1 to 6 ms, all sessions told; nothing on the wire"
+    target-romon-off: |
+      The agent learns nothing at the change. The used link ends after 5690
+      ms. The other links end at 6385 to 6396 ms, about 0.16 s AFTER the undo:
+      the restarted target answers the agent's waiting data with segment type
+      5 (raw 884.331 to 884.334, 9 frames) and the agent logs those links out.
+      The case's "other session's link after the undo: BRKPATH" is that, not
+      an effect of the 5.7 s.
+    secret-on-target: "like a dead path; the unused link of the other session lived on (outage of about 7 s)"
+    dead-id: "0xfe0002 BRKPATH in 1 to 2 ms, no request id, no SYS_REPLYFLAG, SYS_FROM = SYS_TO"
+    comes-back: "no logged-out id came back in the 1 to 2 s it was tried after the undo (4 links). A link that was not logged out goes on by itself"
+  q4-logouts:
+    keys: "0xfe0014, no request id. Owner: from [2, link] with 0xff001c [msg-proxy-7.25.3]; every session, owner included: from [0xff0003, link]; every session: from [2, link] with 0xff000b 0xffffffff. So the owner gets 3, any other session 2"
+    told: "every session on the agent, also another user's and one without the romon policy (session no-romon, refuse L25, L30)"
+    also-forwarded: "the agent sends each logout into its other links as well (84 B segments, raw 847.185 on); a direct session on the target then gets logouts that name the TARGET's own link numbers (refuse, session direct)"
+    foreign-in-a-case:
+      - "refuse, secret on the agent only: 21510 belongs to the case before, read at 22315"
+      - "refuse, target link down: T:19206, a number of the target"
+      - "refuse, target RoMON off: 9 target-side links of earlier cases, all at once"
+      - "lost, target RoMON off: 23302, 23558 (opened at raw 840.0 by a run whose files were not kept, ended by the 30 s rule); 24582, 24838, 25094, 25350, 25606 of earlier cases; 22022, 22534, 22790 of older runs"
+    totals: "refuse 13 agent links and 11 target numbers; lost 16 agent links; odd none"
+    outlive-the-session: "links of closed sessions stay and are logged out to whoever is connected"
+    timeouts: "a connect that times out gives no logout at all"
+  q5-low-byte:
+    result: "00, 01, 05, 07, ff: no answer in 3 s, on 2 links; 06 answered. An id nobody has: BRKPATH in 1 ms (w2-routing/control-foreign-link.json). So the agent looks up link >> 8 and does not refuse"
+    wire: |
+      Of the five, only 01 and 05 put a segment on the link, 171 B and 250 B,
+      and those start with tag 01 and 05 (raw 0.346, 0.374; 3.354, 3.385); the
+      01 one holds an M2 message in clear. 00, 07 and ff send nothing. So the
+      low byte picks the framing of the message the agent sends.
+    after: "the link itself still answers"
+    risk: "a client that changes the byte to 01 makes the agent send that message unencrypted over the overlay"
+  q6-raw-0xff0018:
+    result: "nothing seen: same GET content, and the log line of an add names the agent's real address with and without it, relayed and direct"
+    observations: "one read and one add each way; one value, raw 6 bytes; the plain add is the control"
+
+r3-open:
+  q7-when-after-a-change:
+    answer: |
+      An event. On a port whose list holds only secrets, a router sends
+      nothing but hellos, and answers nothing, until it has got a hello from
+      another MAC hashed with a secret of its own new list. Its own hello goes
+      out at once at the change and restarts its 5 s cycle.
+    evidence: |
+      Raw, target end: 680 hashed frames other than hellos from the two
+      routers; 621 come after such a hello. 22 of 22 openings fit: 18 in the
+      209 to 304 and 582 to 620 windows, 4 with injected hellos.
+      The wait was 1.08 s or 3.9 to 4.9 s for the same router, depending on
+      who changed first, so it is no fixed time. Eleven times (49.2, 330.7,
+      728.0, 800.9, 816.4 agent; 40.8, 151.2, 322.2, 465.0, 719.5, 887.0
+      target) a router alone on a secret sent hellos only, for 5 to 10 s.
+    exceptions: |
+      The other 59 are all from the target with the list S1,"" (193.5, 194.7,
+      534.9 to 540.8). A list with an empty entry needs no hello: with "",S1
+      it answered at 189.906 in a run where no hello of anybody had come.
+      So R3-open's hello rule is for lists without an empty entry.
+    from-whom: "any MAC: a hello from an invented address opened the port for frames of other addresses. A valid hashed discovery did not open it (182.8 to 187.6, 4 frames; 513.299)"
+    lasts: "at least 9.3 s without another hello (551.688 to 560.983)"
+    not-told: "per port or per router; whether it ever ends; whether receiving is held back too or only the answer"
+    no-secret: "with an empty list a router sends plain frames at once"
+  q8-lists:
+    frames-answered: |
+      none: plain, and a hashed frame with byte 15 at 0. S1: S1. S1,S2: S1 and
+      S2. "",S1 and S1,"": plain and S1. Port S2 with global S1 or none: S2
+      only. Port without a list: the global list.
+    answer-made-with: "the first entry of the list in force, whatever the request had: S2 answered with S1, S1 answered plain under \"\",S1, plain answered with S1 under S1,\"\""
+    roles: "a port list replaces the global one, for both directions; an empty entry stands for plain frames; its place decides only what is sent"
+    left-over: |
+      In "global none, port S2" the target answered before any new hello:
+      the open state of the round before, because the list in force did not
+      change (no extra hello either, raw 548.5, 553.5, 558.5). In every round
+      where it changed the state was gone, also S1 to S1,S2.
+    label-wrong: |
+      "agent's hellos only" is no such thing in eight of the nine rounds: the
+      agent sent no hello at all from raw 460.8 to 571.06. Its RoMON had been
+      switched off and on in the run before, and a router sends no hellos
+      from then until a secret is set again. The column means "no hello". Only
+      the last round (agent S1) had hellos of the agent.
+    not-separated: "a hello hashed with S2 always came after one with S1, so under S1,S2 it is open whether S2 alone opens"
+    observations: "one round each; an older run without hellos (179 to 206) agrees in every arrangement it had"
+  q9-byte-15: "0: the frame counts as plain, whatever is in sequence and digest; answered exactly where a plain one is, 27 of 27 passes. 1: the digest must fit. Other values were not tried. Only type 1 was tried"
+  q10-counter:
+    answer: "per router: one count for its ports. With ether1 forbidden ether2 steps by 1, else by 2"
+    steps: |
+      620.4 to 640.4: 104, 106, 107, 109, 111. The 1 is a change of order: the
+      two ports send within the same moment every 5 s, and once ether2 went
+      before ether1. The target did the same in the same round (200, 202, 203,
+      205). A step of 1 right after a change also shows at 151, 196, 506, 801,
+      816 and 887. One hello of ether1 left out would look the same.
+    limit: "ether1 was not captured, so its frames are inferred"
+    reset: |
+      The count starts again at 2 on ether2 after RoMON is switched off and
+      on (agent 209, 330, 571, 728; target 151, 465, 719, 887), not only
+      after a restart of the router. It does not start again when the secret
+      is cleared and set (801, 816, 583).
+
+checks:
+  restored: "yes in all six files, before equals after for what the snapshots read. The logs, the counters and the open links are not in them"
+  matching: "sound: the refusal without id is matched on the path, and the later reads use another path"
+  waits: "20 s for the idle case is shorter than the 30 s after which such a link ends"
+  clocks: |
+    control-odd.json has stream times from -534 on: it came from a version of
+    w3.ts that did not yet count from the first frame. The committed script
+    cannot give that file as it is. Times of `pushes` and `stream` do not
+    compare, as the script says.
+  carried-over: "links pile up over cases and runs, RoMON off/on clears counters and hellos for later parts"
+  redaction: "check-redaction.ts: 143 files, 0 leaks. A scan of my own for each secret, every digest and every hello body of both captures, over the files of the two legs: 0 hits"
+  seen-besides:
+    - "segment type 5 from the target for a port it does not know: 25 frames, raw 142.47, 462.27, 884.33"
+    - "the agent answers a segment for a port it no longer has with a data frame without payload whose source port has 0x8000 added: 221 of 221, within 4 ms. The target goes on sending to it"
