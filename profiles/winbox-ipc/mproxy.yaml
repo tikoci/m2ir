@@ -102,7 +102,8 @@ romon-relay:
   security: |
     The request carries the target's password to the agent, inside the
     agent's own WinBox session. The agent ends the target's encrypted session,
-    so it holds every relayed message in clear. The target user's rights
+    so it holds every relayed message in clear. Disabling the target's
+    winbox service does not stop a login through an agent. The target user's rights
     decide what a relayed write may do; the agent user needs no write policy.
     The origin text in the target's log can start with words the client chose,
     see `trace`.
@@ -150,10 +151,13 @@ romon-relay:
           True when the login to the target worked, absent when it did not. A
           reply with a link id but without this key is a dead link.
     timing: |
-      A login took 11 to 17 ms, or 309 to 325 ms right after a refused login
-      and for the first login after boot. Do not read a slow open as a
-      failure.
+      A login took 9 to 17 ms, or 309 to 325 ms right after a refused login
+      and for the first login after boot. Two of three took 214 and 221 ms
+      0.4 s after a refused one, though one in between took 12 or 14 ms. Do not
+      read a slow open as a failure.
     evidence:
+      - source: sample
+        ref: "work/2026-11-romon/proof/w3-failures/control-rerun.json, both lists of connects (214 and 221 ms); step-w3-refuse.jsonl beside it (9 ms)"
       - source: sample
         ref: "fixtures/winbox-ipc/7.25.3-romon-connect.jsonl"
       - source: sample
@@ -181,12 +185,34 @@ romon-relay:
       name: ERROR_NOTALLOWED
       errstr: null
       when: |
-        The target refused the login: wrong password, unknown user, or a user
-        with no password or a raw one.
+        The target refused the login: wrong password, unknown user, a user
+        with no password or a raw one, or one without the winbox policy. Or
+        the agent did, for its own user without the romon policy.
     - errno: 0xfe0006
       name: ERROR_FAILED
       errstr: "timeout"
-      when: "no router has the RoMON id; the answer took 5.0 s (one try)"
+      when: "the target cannot be reached; every cause gives this after 5.0 s, see `failures`"
+
+  # What a client sees for each cause. `logout`: the agent also announces the
+  # end of a link id that no reply gave. That tells the two 0xfe0009 apart
+  # better than `after-ms`, which is about what one run took.
+  failures:
+    rows:
+      - { cause: agent-user-without-romon-policy, errno: 0xfe0009, errstr: null, after-ms: 1, logout: false }
+      - { cause: target-user-without-winbox-policy, errno: 0xfe0009, errstr: null, after-ms: 220, logout: true }
+      - { cause: target-romon-off, errno: 0xfe0006, errstr: timeout, after-ms: 5000, logout: false }
+      - { cause: agent-romon-off, errno: 0xfe0006, errstr: timeout, after-ms: 5000, logout: false }
+      - { cause: secret-on-target-only, errno: 0xfe0006, errstr: timeout, after-ms: 5000, logout: false }
+      - { cause: secret-on-agent-only, errno: 0xfe0006, errstr: timeout, after-ms: 5000, logout: false }
+      - { cause: target-link-down, errno: 0xfe0006, errstr: timeout, after-ms: 5000, logout: false }
+    no-failure: [target-user-without-ssh-policy, target-winbox-service-disabled]
+    notes: |
+      A direct login to the target failed while its winbox service was
+      disabled, and one through the agent worked, as did links already open.
+      Only `disabled` was tried, not the address list of the service.
+    evidence:
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-romon-failures.jsonl, kind connect-failure"
 
   no-user: |
     Without a string user the agent returns a link id within 6 ms, but nothing
@@ -248,7 +274,7 @@ romon-relay:
 
   # A link belongs to the WinBox session that opened it.
   link-scope:
-    refused: "a link id that another session opened, also one of the same user, or that nobody has"
+    refused: "a link id that another session opened, also one of the same user, that nobody has, or whose link has ended"
     errno: 0xfe0002
     name: ERROR_BRKPATH
     missing-keys: [0xff0006, 0xff0003]
@@ -256,10 +282,19 @@ romon-relay:
       The agent answers within about 1 ms, but without SYS_REQID. A client
       that matches on the request id alone sees a timeout. Match this reply on
       SYS_FROM, which is the request's SYS_TO; several requests in flight to
-      one refused path cannot be told apart.
+      one refused path cannot be told apart. A client that gives it to the
+      oldest of them reads the later one as a timeout.
+    low-byte: |
+      Keep the low byte of the link id as the connect gave it. With another one
+      the request gets no answer and no refusal. The agent takes the byte as
+      the framing for that message: 01 sent it to the target as plaintext M2
+      over a link that had logged in, 05 in that framing; 00, 07 and ff sent
+      nothing. The link itself went on working.
     evidence:
       - source: sample
         ref: "fixtures/winbox-ipc/7.25.3-romon-relay.jsonl, kind link-use: 6 of 6"
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-romon-failures.jsonl, kinds dead-link and low-byte; fixtures/romon/7.25.3-stream-ends.jsonl, scene low byte"
 
   # What the target gets, read from the capture of a plaintext link (01). A
   # link with a login was not seen this way.
@@ -273,7 +308,9 @@ romon-relay:
       on the agent. A client's own values are replaced. 0xff0017 is dropped
       as a short raw value, 6 bytes with tcode 0x31, the only raw form tried. As
       the boolean SYS_SNAPSHOT it works through a link. The other entries
-      tried were passed on as sent. The request id is kept.
+      tried were passed on as sent. The request id is kept. A client's raw
+      0xff0018 (SYS_ROMON) is passed on too; the target's reply to [24,1] and
+      its log line for an add were the same with and without it.
     evidence:
       - source: sample
         ref: "fixtures/winbox-ipc/7.25.3-romon-relay.jsonl, kind forwarded"
@@ -300,7 +337,24 @@ romon-relay:
     command: 0xfe0014
     messages: |
       Three messages without a request id: from [2, link], from
-      [0xff0003, link], and from [2, link] with SYS_POLICY 0xffffffff.
+      [0xff0003, link], and from [2, link] with SYS_POLICY 0xffffffff. Every
+      session on the agent hears of every link: the one that opened it gets
+      all three, any other the last two. So compare the link id with your own.
+    messages-to: { opener: 3, other-session: 2 }
+    # From the send of the message, or of the ack, that the target left
+    # unanswered. What the wire shows is in profiles/romon `stream` lost-peer.
+    lost-target:
+      waiting-message-ms: 5700
+      idle-ms: 30000
+      notes: |
+        A pending request gets no answer, only this logout. The message can
+        be the agent's own: it passes the logout of one link on through the
+        others, so a link can end sooner after a client's request. Acks go
+        out every 10 s, so an idle client learns of a dead path after 30 to
+        40 s. A link outlived breaks of 2 s with a request waiting, which was
+        then answered, and of 24 s without one. A link that has ended does
+        not come back with the path; connect again.
+    agent-romon-off: "ends every link at once"
     link-in-message: |
       A refused login is ended by its full link id, which no reply ever gave;
       it can arrive between a later request and its reply. A no-user link that
@@ -309,6 +363,9 @@ romon-relay:
     not-ended-by: |
       Closing the session to the agent. All ten logged-in links still
       exchanged acks minutes later, so each leaves a session on the target.
+    evidence:
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-romon-failures.jsonl, kinds break and idle-end; fixtures/winbox-ipc/7.25.3-romon-connect.jsonl, kind link-ended"
 
   target-view: |
     The target lists each link that logged in, and no other, as a WinBox
@@ -322,11 +379,9 @@ romon-relay:
 
   # W ids are rows and legs of work/2026-11-romon.
   open-questions:
-    - "What a lost link looks like, and how long that takes (W-lost-link). Next: W3."
-    - "Why a link id with 0 in the low byte gets no answer (2 of 2), and whether a target reads a client's raw 0xff0018, which the agent passes on. Next: W3."
     - "Which string of a reply's 0xff001c is whose (W-trace). Next: a target with another version."
+    - "Whether the address list of the target's winbox service, or of its user, holds for a login through an agent. Next: W4."
     - "How a client can end a link, when the agent drops dead ones, and how many it holds (W-close, W-session-limit). Next: W4."
-    - "Whether the agent's user needs the romon policy (W-agent-policy). Next: W3."
     - "Whether key 6 matters with a user on an older target. Next: the 6.49.23 rerun."
 
 session-observations:

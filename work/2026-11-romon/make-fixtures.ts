@@ -319,3 +319,217 @@ write(
 		})),
 	],
 );
+
+// ── how streams end ──────────────────────────────────────────────────────
+write(
+	"fixtures/romon/7.25.3-stream-ends.jsonl",
+	{
+		...lab,
+		report: `${HERE}/w3-failures/report.yaml`,
+		note: "whole Ethernet frames from the agent's end, but every byte after the second of a segment's data is written as 00. In the two `unanswered` scenes the first frame is the last one the target answered with, and the last is on another link: the agent passing on the logout of the one that ended. tMs counts from the first frame of the scene",
+	},
+	jsonl<object>("w3-failures/step-w3-stream-ends.jsonl"),
+);
+
+// ── which frame a list answers ───────────────────────────────────────────
+interface ListRound {
+	arrangement: string;
+	target: {
+		secrets: string;
+		ports: Array<{ interface: string; secrets: string }>;
+	};
+	answers: Record<string, Record<string, string>>;
+}
+const listOf = (names: string) =>
+	names === "none" ? [] : names.split(",").map((n) => (n === "empty" ? "" : n));
+write(
+	"fixtures/romon/7.25.3-secret-lists.jsonl",
+	{
+		...lab,
+		lab: "two x86_64 CHRs on one socket link; S1 and S2 stand for the RoMON secrets",
+		report: `${HERE}/r3-open/report.yaml`,
+		note: "what one router answered to discovery frames of our own, in the order they were sent. global and port are its lists, an empty string in a list is an empty entry. A port with no list, [], uses the global one. hello is the secret of a hello sent just before; the peer router sent none, but in the last arrangement hellos with S1. fits is the secret whose digest the frame holds, hashed its byte 15. answer is the secret of the reply, `zero` for a plain one, null for none",
+	},
+	(
+		JSON.parse(text("r3-open/control-lists.json")) as { rows: ListRound[] }
+	).rows.flatMap(({ arrangement, target, answers }) =>
+		Object.entries(answers).flatMap(([pass, frames]) =>
+			Object.entries(frames).map(([frame, answer]) => ({
+				arrangement,
+				global: listOf(target.secrets),
+				port: listOf(
+					target.ports.find((x) => x.interface === "ether2")?.secrets ?? "none",
+				),
+				hello: /hashed with (S\d)$/.exec(pass)?.[1] ?? null,
+				frame: {
+					fits: /^S\d/.exec(frame)?.[0] ?? null,
+					hashed: frame === "plain" || frame.endsWith("flag 0") ? 0 : 1,
+				},
+				answer: /^type 2 (\w+)$/.exec(answer)?.[1] ?? null,
+			})),
+		),
+	),
+);
+
+// ── how a link through an agent fails ────────────────────────────────────
+type Timed = Row & { at: number };
+const CAUSES: Record<string, string> = {
+	control: "none",
+	"agent user without romon": "agent-user-without-romon-policy",
+	"target user without winbox": "target-user-without-winbox-policy",
+	"target user without ssh": "target-user-without-ssh-policy",
+	"target winbox service off": "target-winbox-service-disabled",
+	"target RoMON off": "target-romon-off",
+	"agent RoMON off": "agent-romon-off",
+	"secret on the target only": "secret-on-target-only",
+	"secret on the agent only": "secret-on-agent-only",
+	"target link down": "target-link-down",
+	"link down": "target-link-down",
+	"link down for 2 s": "target-link-down-for-2-s",
+};
+function failureRecords(): object[] {
+	const out: object[] = [];
+	const load = (part: string) => {
+		const all = jsonl<Message>(`w3-failures/step-w3-${part}.jsonl`) as Timed[];
+		const replyTo = (tx: Timed) => {
+			const later = all.filter(
+				(m) =>
+					m.direction === "rx" && m.session === tx.session && m.seq > tx.seq,
+			);
+			return (
+				later.find((m) => get(m, SYS_REQID) === get(tx, SYS_REQID)) ??
+				later.find((m) => isLinkRefusal(m.decode.entries, path(tx, SYS_TO)))
+			);
+		};
+		const logouts = all.filter(
+			(m) => m.direction === "rx" && get(m, SYS_CMD) === CMD_DISCONNECTED,
+		);
+		/** Links by the session that opened them. */
+		const opener = new Map<number, string>();
+		for (const tx of all) {
+			if (tx.direction !== "tx" || get(tx, SYS_CMD) !== CMD_ROMON_CONNECT)
+				continue;
+			const reply = replyTo(tx);
+			const link = reply && (get(reply, "0xfe0001") as number | undefined);
+			if (link) opener.set(link, tx.session);
+		}
+		const linkOf = (m: Timed) => path(m, SYS_FROM)[1] ?? 0;
+		return { all, replyTo, logouts, opener, linkOf };
+	};
+	const message = (m: Timed, since: number) => ({
+		session: m.session,
+		afterMs: m.at - since,
+		...part(m),
+	});
+
+	const refuse = load("refuse");
+	for (const tx of refuse.all) {
+		const cause = CAUSES[tx.note ?? ""];
+		if (!cause || get(tx, SYS_CMD) !== CMD_ROMON_CONNECT) continue;
+		const reply = refuse.replyTo(tx);
+		const unknown = refuse.logouts.filter(
+			(m) =>
+				reply &&
+				m.at >= tx.at &&
+				m.at <= reply.at + 100 &&
+				// `direct` is logged in to the target, whose link ids are its own.
+				m.session !== "direct" &&
+				!refuse.opener.has(refuse.linkOf(m)),
+		);
+		out.push({
+			kind: "connect-failure",
+			cause,
+			session: tx.session,
+			afterMs: reply ? reply.at - tx.at : null,
+			request: part(tx),
+			reply: part(reply),
+			logouts: unknown.map((m) => message(m, tx.at)),
+		});
+	}
+
+	const lost = load("lost");
+	for (const tx of lost.all) {
+		const step =
+			/^(during|after|after the undo), (.*?)(?:, request sent)?$/.exec(
+				tx.note ?? "",
+			);
+		if (!step || tx.direction !== "tx") continue;
+		const [, when, name] = step;
+		const cause = CAUSES[(name ?? "").replace(/, idle$/, "")];
+		if (!cause) throw new Error(`make-fixtures: ${tx.note}`);
+		const link = path(tx, SYS_TO)[1] ?? 0;
+		const reply = lost.replyTo(tx);
+		// The next case starts with a connect of its own; what follows is not ours.
+		// By place in the transcript: two rows can share a millisecond.
+		const next = lost.all.findIndex(
+			(m, i) =>
+				i > lost.all.indexOf(tx) &&
+				m.direction === "tx" &&
+				(m.note ?? "").startsWith("link for "),
+		);
+		const thisCase = next < 0 ? lost.all : lost.all.slice(0, next);
+		const ended = lost.logouts.filter(
+			(m) => lost.linkOf(m) === link && thisCase.includes(m),
+		);
+		if (when === "during")
+			out.push({
+				kind: "break",
+				cause,
+				openedBy: lost.opener.get(link),
+				answeredAfterMs: reply ? reply.at - tx.at : null,
+				request: part(tx),
+				reply: part(reply),
+				logouts: ended.map((m) => message(m, tx.at)),
+			});
+		else if (ended.some((m) => m.at < tx.at))
+			out.push({
+				kind: "dead-link",
+				cause,
+				afterMs: reply ? reply.at - tx.at : null,
+				request: part(tx),
+				reply: part(reply),
+			});
+	}
+	// Links that nobody used when they ended: the time since the last answer.
+	for (const [link, session] of lost.opener) {
+		const ended = lost.logouts.filter((m) => lost.linkOf(m) === link);
+		const uses = lost.all.filter(
+			(m) => m.direction === "tx" && path(m, SYS_TO)[1] === link,
+		);
+		const last = uses.at(-1);
+		const answer = last && lost.replyTo(last);
+		const end = ended[0];
+		if (!answer || !end || end.at - answer.at < 20_000) continue;
+		out.push({
+			kind: "idle-end",
+			openedBy: session,
+			lastAnswer: part(answer),
+			logouts: ended.map((m) => message(m, answer.at)),
+		});
+	}
+
+	const odd = load("odd");
+	for (const tx of odd.all) {
+		if (!/^low byte |^still open$/.test(tx.note ?? "")) continue;
+		const used = path(tx, SYS_TO)[1] ?? 0;
+		const opened = [...odd.opener.keys()].find((l) => l >> 8 === used >> 8);
+		out.push({
+			kind: "low-byte",
+			opened,
+			used,
+			request: part(tx),
+			reply: part(odd.replyTo(tx)),
+		});
+	}
+	return out;
+}
+write(
+	"fixtures/winbox-ipc/7.25.3-romon-failures.jsonl",
+	{
+		...lab,
+		lab: "two x86_64 CHRs on one socket link; one thing was changed for each cause and undone after it",
+		report: `${HERE}/w3-failures/report.yaml`,
+		note: "decoded M2 entries, credentials redacted. A null reply means none came: for a connect in 12 s, in `break` in 15 s or until the link's logout, in low-byte in 3 s. afterMs counts from the request, in idle-end from the last answer. A logout names the session that got it",
+	},
+	failureRecords(),
+);

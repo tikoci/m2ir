@@ -1,0 +1,17 @@
+[
+	{
+		"command": "/tool/romon/set secrets=PLACEHOLDER",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/tool/romon/port/add interface=ether2 secrets=PLACEHOLDER",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/tool/romon/port/add interface=ether1 forbid=yes",
+		"ok": true,
+		"verdict": "pass"
+	}
+]

@@ -64,7 +64,7 @@ structure:
       - { name: source, offset: 6, encoding: mac48 }
       - { name: ethertype, offset: 12, encoding: u16be, value: 0x88bf }
       - { name: type, offset: 14, encoding: u8, profile-naming: required }
-      - { name: hashed, offset: 15, encoding: u8, role: "1 in a frame with a digest, 0 in one without; no other value was seen" }
+      - { name: hashed, offset: 15, encoding: u8, role: "1 in a frame with a digest, 0 in one without; no other value was seen. A receiver reads it, see profiles/romon authentication" }
       - { name: length, offset: 16, encoding: u16be, role: "bytes in the whole frame, Ethernet header included" }
       - { name: sequence, offset: 18, encoding: u64be, role: "rises with every hashed frame of a sender; 0 without a digest" }
       - { name: digest, offset: 26, encoding: bytes, size: 16, role: "see `digest` below; zero without one" }
@@ -91,6 +91,7 @@ structure:
       # Whether they follow an even number of hops directly is open.
       - { name: source-port, encoding: u16be }
       - { name: destination-port, encoding: u16be }
+      # Can be empty: see port-gone in profiles/romon/profile.yaml.
       - { name: payload, encoding: bytes, size: eos, profile-naming: required }
   # Types 4 and 5 have no RoMON ids, no hops and no records.
   sequence-error:

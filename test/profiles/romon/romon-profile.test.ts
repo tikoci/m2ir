@@ -123,6 +123,8 @@ describe("romon schema shape", () => {
 			...Object.values(profile.ports),
 			...Object.values(profile["segment-types"]),
 			profile.layouts,
+			profile.authentication,
+			profile.stream,
 		];
 		expect(scoped.length).toBeGreaterThanOrEqual(14);
 		for (const s of scoped) {

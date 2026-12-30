@@ -1,0 +1,319 @@
+{
+	"cases": [
+		{
+			"case": "low byte of the first link",
+			"opened with": 6,
+			"answers": {
+				"0x06": {
+					"status": "ok",
+					"ms": 30,
+					"errno": null,
+					"errstr": null,
+					"has request id": true
+				},
+				"0x00": {
+					"status": "timeout",
+					"ms": 3000
+				},
+				"0x01": {
+					"status": "timeout",
+					"ms": 3000
+				},
+				"0x05": {
+					"status": "timeout",
+					"ms": 3000
+				},
+				"0x07": {
+					"status": "timeout",
+					"ms": 3000
+				},
+				"0xff": {
+					"status": "timeout",
+					"ms": 3000
+				}
+			},
+			"the link itself afterwards": {
+				"status": "ok",
+				"ms": 3,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"pushes": [],
+			"stream frames": 12,
+			"stream": [
+				"-534 tx port 8347>4 seg 2 212B",
+				"-533 tx port 8347>4 seg 2 171B",
+				"-533 rx port 4>8347 seg 3 0B",
+				"-533 rx port 4>8347 seg 2 148B",
+				"-533 rx port 4>8347 seg 3 0B",
+				"-533 tx port 8347>4 seg 3 0B",
+				"-506 tx port 8347>4 seg 2 250B",
+				"-505 rx port 4>8347 seg 3 0B",
+				"2468 tx port 8347>4 seg 2 212B",
+				"2469 rx port 4>8347 seg 3 0B",
+				"2469 rx port 4>8347 seg 2 148B",
+				"2469 tx port 8347>4 seg 3 0B"
+			]
+		},
+		{
+			"case": "low byte of the second link",
+			"opened with": 6,
+			"answers": {
+				"0x06": {
+					"status": "ok",
+					"ms": 34,
+					"errno": null,
+					"errstr": null,
+					"has request id": true
+				},
+				"0x00": {
+					"status": "timeout",
+					"ms": 3000
+				},
+				"0x01": {
+					"status": "timeout",
+					"ms": 3000
+				},
+				"0x05": {
+					"status": "timeout",
+					"ms": 3000
+				},
+				"0x07": {
+					"status": "timeout",
+					"ms": 3000
+				},
+				"0xff": {
+					"status": "timeout",
+					"ms": 3000
+				}
+			},
+			"the link itself afterwards": {
+				"status": "ok",
+				"ms": 3,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"pushes": [],
+			"stream frames": 12,
+			"stream": [
+				"-534 tx port 31966>4 seg 2 212B",
+				"-534 tx port 31966>4 seg 2 171B",
+				"-534 rx port 4>31966 seg 3 0B",
+				"-534 rx port 4>31966 seg 2 148B",
+				"-533 rx port 4>31966 seg 3 0B",
+				"-533 tx port 31966>4 seg 3 0B",
+				"-502 tx port 31966>4 seg 2 250B",
+				"-502 rx port 4>31966 seg 3 0B",
+				"2468 tx port 31966>4 seg 2 212B",
+				"2469 rx port 4>31966 seg 3 0B",
+				"2469 rx port 4>31966 seg 2 148B",
+				"2469 tx port 31966>4 seg 3 0B"
+			]
+		},
+		{
+			"case": "raw 0xff0018, relayed",
+			"reply with the key": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"same content": true,
+			"adds": [
+				{
+					"status": "ok",
+					"ms": 2,
+					"errno": null,
+					"errstr": null,
+					"has request id": true
+				},
+				{
+					"status": "ok",
+					"ms": 2,
+					"errno": null,
+					"errstr": null,
+					"has request id": true
+				}
+			],
+			"log": [
+				"system,info: address list entry added by tcp-msg(winbox):lab-agent@10.0.2.2/msg-proxy-7.25.3/romon-msg:lab-target@02:46:80:1E:64:E3 (*1 = /ip firewall address-list add address=198.51.100.1 list=m2ir-w3)",
+				"system,info: address list entry added by tcp-msg(winbox):lab-agent@10.0.2.2/msg-proxy-7.25.3/romon-msg:lab-target@02:46:80:1E:64:E3 (*2 = /ip firewall address-list add address=198.51.100.2 list=m2ir-w3)"
+			],
+			"pushes": [],
+			"stream frames": 16,
+			"stream": [
+				"-534 tx port 8347>4 seg 2 212B",
+				"-533 rx port 4>8347 seg 3 0B",
+				"-533 rx port 4>8347 seg 2 148B",
+				"-533 tx port 8347>4 seg 3 0B",
+				"-532 tx port 8347>4 seg 2 228B",
+				"-531 rx port 4>8347 seg 3 0B",
+				"-531 rx port 4>8347 seg 2 148B",
+				"-531 tx port 8347>4 seg 3 0B",
+				"-525 tx port 8347>4 seg 2 244B",
+				"-525 rx port 4>8347 seg 3 0B",
+				"-524 rx port 4>8347 seg 2 132B",
+				"-524 tx port 8347>4 seg 3 0B",
+				"-523 tx port 8347>4 seg 2 262B",
+				"-522 rx port 4>8347 seg 3 0B",
+				"-521 rx port 4>8347 seg 2 132B",
+				"-521 tx port 8347>4 seg 3 0B"
+			]
+		},
+		{
+			"case": "raw 0xff0018, direct",
+			"reply with the key": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"same content": true,
+			"adds": [
+				{
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null,
+					"has request id": true
+				},
+				{
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null,
+					"has request id": true
+				}
+			],
+			"log": [
+				"system,info: address list entry added by tcp-msg(winbox):lab-target@10.0.2.2 (*3 = /ip firewall address-list add address=198.51.100.3 list=m2ir-w3)",
+				"system,info: address list entry added by tcp-msg(winbox):lab-target@10.0.2.2 (*4 = /ip firewall address-list add address=198.51.100.4 list=m2ir-w3)"
+			],
+			"pushes": [],
+			"stream frames": 0,
+			"stream": []
+		}
+	],
+	"before": {
+		"agent": {
+			"romon": {
+				"current-id": "02:46:80:1E:64:E3",
+				"enabled": "true",
+				"id": "00:00:00:00:00:00",
+				"secrets set": false
+			},
+			"interfaces": [
+				{
+					"name": "ether1",
+					"disabled": "false"
+				},
+				{
+					"name": "ether2",
+					"disabled": "false"
+				},
+				{
+					"name": "lo",
+					"disabled": "false"
+				}
+			],
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false"
+				}
+			]
+		},
+		"target": {
+			"romon": {
+				"current-id": "02:49:E8:47:2C:DD",
+				"enabled": "true",
+				"id": "00:00:00:00:00:00",
+				"secrets set": false
+			},
+			"interfaces": [
+				{
+					"name": "ether1",
+					"disabled": "false"
+				},
+				{
+					"name": "ether2",
+					"disabled": "false"
+				},
+				{
+					"name": "lo",
+					"disabled": "false"
+				}
+			],
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false"
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"romon": {
+				"current-id": "02:46:80:1E:64:E3",
+				"enabled": "true",
+				"id": "00:00:00:00:00:00",
+				"secrets set": false
+			},
+			"interfaces": [
+				{
+					"name": "ether1",
+					"disabled": "false"
+				},
+				{
+					"name": "ether2",
+					"disabled": "false"
+				},
+				{
+					"name": "lo",
+					"disabled": "false"
+				}
+			],
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false"
+				}
+			]
+		},
+		"target": {
+			"romon": {
+				"current-id": "02:49:E8:47:2C:DD",
+				"enabled": "true",
+				"id": "00:00:00:00:00:00",
+				"secrets set": false
+			},
+			"interfaces": [
+				{
+					"name": "ether1",
+					"disabled": "false"
+				},
+				{
+					"name": "ether2",
+					"disabled": "false"
+				},
+				{
+					"name": "lo",
+					"disabled": "false"
+				}
+			],
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false"
+				}
+			]
+		}
+	},
+	"restored": true,
+	"writes": 8
+}

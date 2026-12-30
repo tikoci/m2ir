@@ -51,6 +51,73 @@ export async function removeRows(router: Rest, list: string): Promise<number> {
 	return ids.length;
 }
 
+type Row = Record<string, string>;
+/**
+ * The rows a leg added to one menu. A row is ours by the id its reply gave, and
+ * no longer once we removed it. Only for an add whose reply was lost do the
+ * settings decide, all of them, defaults too.
+ */
+export class AddedRows {
+	private readonly ids = new Set<string>();
+	private readonly unanswered = new Set<Row>();
+
+	/** `row` is what the new row will read back as; `put` returns the reply. */
+	async add(row: Row, put: () => Promise<unknown>): Promise<string> {
+		this.unanswered.add(row);
+		const id = String(((await put()) as Row)[".id"]);
+		this.unanswered.delete(row);
+		this.ids.add(id);
+		return id;
+	}
+	removed(id: string): void {
+		this.ids.delete(id);
+	}
+	readonly ours = (row: Row): boolean =>
+		this.ids.has(row[".id"] ?? "") ||
+		[...this.unanswered].some((asked) =>
+			Object.entries(asked).every(([k, v]) => row[k] === v),
+		);
+}
+
+/**
+ * Remove the static rows of `path` that the leg made: `ours` tells them by what
+ * it asked for, and `known` has the ids from before it. For menus where a row
+ * cannot carry a name; one whose reply was lost is found too.
+ */
+export async function removeNewRows(
+	router: Rest,
+	path: string,
+	known: ReadonlySet<string>,
+	ours: (row: Row) => boolean,
+): Promise<void> {
+	const failures: unknown[] = [];
+	for (const id of await newRows(router, path, known, ours))
+		try {
+			await router.rest("DELETE", `${path}/${id}`);
+		} catch (e) {
+			failures.push(e);
+		}
+	const left = await newRows(router, path, known, ours);
+	if (left.length > 0)
+		throw new AggregateError(
+			failures,
+			`cleanup: ${left.length} new rows of ${path} left`,
+		);
+}
+async function newRows(
+	router: Rest,
+	path: string,
+	known: ReadonlySet<string>,
+	ours: (row: Row) => boolean,
+): Promise<string[]> {
+	const rows = (await router.rest("GET", path)) as Row[];
+	return rows
+		.filter(
+			(r) => r["dynamic"] !== "true" && !known.has(r[".id"] ?? "") && ours(r),
+		)
+		.map((r) => r[".id"] ?? "");
+}
+
 /**
  * Run `task` on every item, `width` at a time. After a failure no new item is
  * started, and the failure is thrown only when the running ones have ended, so

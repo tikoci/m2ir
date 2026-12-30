@@ -1,0 +1,1519 @@
+{
+	"cases": [
+		{
+			"case": "link down, request sent",
+			"before": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"request during": "no answer",
+			"logout ms": 5750,
+			"request after": {
+				"status": "router-error",
+				"ms": 2,
+				"errno": "0xfe0002",
+				"errstr": null,
+				"has request id": false
+			},
+			"request after the undo": {
+				"status": "router-error",
+				"ms": 2,
+				"errno": "0xfe0002",
+				"errstr": null,
+				"has request id": false
+			},
+			"other session's link after the undo": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"pushes": [
+				{
+					"session": "a",
+					"ms": 5750,
+					"from": [
+						2,
+						24326
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 5750,
+					"from": [
+						16711683,
+						24326
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 5750,
+					"from": [
+						16711683,
+						24326
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 5753,
+					"from": [
+						2,
+						24326
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 5753,
+					"from": [
+						2,
+						24326
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 6289,
+					"from": [
+						2,
+						24326,
+						24,
+						2
+					],
+					"cmd": null,
+					"errno": "0xfe0002"
+				},
+				{
+					"session": "a",
+					"ms": 7378,
+					"from": [
+						2,
+						24326,
+						24,
+						2
+					],
+					"cmd": null,
+					"errno": "0xfe0002"
+				}
+			],
+			"stream frames": 106,
+			"stream": [
+				"0 tx port 31641>4 seg 2 212B",
+				"31 tx port 31641>4 seg 2 212B",
+				"74 tx port 31641>4 seg 2 212B",
+				"148 tx port 31641>4 seg 2 212B",
+				"271 tx port 31641>4 seg 2 212B",
+				"493 tx port 31641>4 seg 2 212B",
+				"916 tx port 31641>4 seg 2 212B",
+				"1738 tx port 31641>4 seg 2 212B",
+				"2741 tx port 31641>4 seg 2 212B",
+				"3743 tx port 31641>4 seg 2 212B",
+				"4396 tx port 24692>4 seg 3 0B",
+				"4481 tx port 25065>4 seg 3 0B",
+				"4741 tx port 31641>4 seg 2 212B",
+				"5035 tx port 9902>4 seg 3 0B",
+				"5747 tx port 16988>4 seg 2 84B",
+				"5747 tx port 31451>4 seg 2 84B",
+				"5747 tx port 25065>4 seg 2 84B",
+				"5748 tx port 24692>4 seg 2 84B",
+				"5748 tx port 9902>4 seg 2 84B",
+				"5749 tx port 20986>4 seg 2 84B",
+				"5750 tx port 20986>4 seg 2 84B",
+				"5750 tx port 16988>4 seg 2 84B",
+				"5750 tx port 31451>4 seg 2 84B",
+				"5750 tx port 25065>4 seg 2 84B",
+				"5750 tx port 24692>4 seg 2 84B",
+				"5750 tx port 9902>4 seg 2 84B",
+				"5771 tx port 16988>4 seg 2 84B",
+				"5771 tx port 25065>4 seg 2 84B",
+				"5772 tx port 24692>4 seg 2 84B",
+				"5772 tx port 31451>4 seg 2 84B",
+				"5783 tx port 20986>4 seg 2 84B",
+				"5783 tx port 24692>4 seg 2 84B",
+				"5783 tx port 25065>4 seg 2 84B",
+				"5783 tx port 20986>4 seg 2 84B",
+				"5783 tx port 31451>4 seg 2 84B",
+				"5783 tx port 16988>4 seg 2 84B",
+				"5817 tx port 24692>4 seg 2 84B",
+				"5817 tx port 31451>4 seg 2 84B",
+				"5817 tx port 25065>4 seg 2 84B",
+				"5817 tx port 16988>4 seg 2 84B",
+				"5829 tx port 31451>4 seg 2 84B",
+				"5829 tx port 16988>4 seg 2 84B",
+				"5829 tx port 20986>4 seg 2 84B",
+				"5829 tx port 25065>4 seg 2 84B",
+				"5829 tx port 20986>4 seg 2 84B",
+				"5829 tx port 24692>4 seg 2 84B",
+				"5871 tx port 25065>4 seg 2 84B",
+				"5871 tx port 16988>4 seg 2 84B",
+				"5871 tx port 31451>4 seg 2 84B",
+				"5871 tx port 24692>4 seg 2 84B",
+				"5893 tx port 24692>4 seg 2 84B",
+				"5894 tx port 25065>4 seg 2 84B",
+				"5894 tx port 16988>4 seg 2 84B",
+				"5894 tx port 31451>4 seg 2 84B",
+				"5904 tx port 20986>4 seg 2 84B",
+				"5904 tx port 20986>4 seg 2 84B",
+				"5975 tx port 24692>4 seg 2 84B",
+				"5975 tx port 25065>4 seg 2 84B",
+				"5987 tx port 16988>4 seg 2 84B",
+				"5987 tx port 31451>4 seg 2 84B"
+			]
+		},
+		{
+			"case": "link down, idle",
+			"before": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"request during": "none sent",
+			"logout ms": null,
+			"request after": {
+				"status": "timeout",
+				"ms": 3000
+			},
+			"request after the undo": {
+				"status": "ok",
+				"ms": 4,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"other session's link after the undo": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"pushes": [],
+			"stream frames": 37,
+			"stream": [
+				"0 tx port 31451>4 seg 3 0B",
+				"92 tx port 16988>4 seg 3 0B",
+				"1366 tx port 20986>4 seg 3 0B",
+				"5845 tx port 24692>4 seg 3 0B",
+				"5926 tx port 25065>4 seg 3 0B",
+				"6483 tx port 9902>4 seg 3 0B",
+				"8825 tx port 10681>4 seg 3 0B",
+				"8847 tx port 12428>4 seg 3 0B",
+				"10000 tx port 31451>4 seg 3 0B",
+				"10102 tx port 16988>4 seg 3 0B",
+				"11366 tx port 20986>4 seg 3 0B",
+				"15852 tx port 24692>4 seg 3 0B",
+				"15923 tx port 25065>4 seg 3 0B",
+				"16487 tx port 9902>4 seg 3 0B",
+				"18834 tx port 10681>4 seg 3 0B",
+				"18847 tx port 12428>4 seg 3 0B",
+				"19445 tx port 10681>4 seg 2 212B",
+				"19477 tx port 10681>4 seg 2 212B",
+				"19519 tx port 10681>4 seg 2 212B",
+				"19583 tx port 10681>4 seg 2 212B",
+				"19695 tx port 10681>4 seg 2 212B",
+				"19908 tx port 10681>4 seg 2 212B",
+				"20000 tx port 31451>4 seg 3 0B",
+				"20113 tx port 16988>4 seg 3 0B",
+				"20315 tx port 10681>4 seg 2 212B",
+				"23138 tx port 10681>4 seg 2 212B",
+				"23140 rx port 4>10681 seg 3 0B",
+				"23140 rx port 4>10681 seg 2 454B",
+				"23141 tx port 10681>4 seg 3 0B",
+				"23531 tx port 10681>4 seg 2 212B",
+				"23532 rx port 4>10681 seg 3 0B",
+				"23533 rx port 4>10681 seg 2 454B",
+				"23534 tx port 10681>4 seg 3 0B",
+				"23535 tx port 12428>4 seg 2 212B",
+				"23535 rx port 4>12428 seg 3 0B",
+				"23535 rx port 4>12428 seg 2 148B",
+				"23536 tx port 12428>4 seg 3 0B"
+			]
+		},
+		{
+			"case": "link down for 2 s, request sent",
+			"before": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"request during": {
+				"status": "ok",
+				"ms": 2691,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"logout ms": null,
+			"request after": {
+				"status": "ok",
+				"ms": 4,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"request after the undo": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"other session's link after the undo": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"pushes": [],
+			"stream frames": 30,
+			"stream": [
+				"0 tx port 8856>4 seg 2 212B",
+				"33 tx port 8856>4 seg 2 212B",
+				"74 tx port 8856>4 seg 2 212B",
+				"135 tx port 8856>4 seg 2 212B",
+				"246 tx port 8856>4 seg 2 212B",
+				"458 tx port 8856>4 seg 2 212B",
+				"877 tx port 8856>4 seg 2 212B",
+				"1692 tx port 8856>4 seg 2 212B",
+				"2202 rx port 4>24692 seg 3 0B",
+				"2213 tx port 24692>4 seg 3 0B",
+				"2275 rx port 4>25065 seg 3 0B",
+				"2276 tx port 25065>4 seg 3 0B",
+				"2687 tx port 8856>4 seg 2 212B",
+				"2688 rx port 4>8856 seg 3 0B",
+				"2689 rx port 4>8856 seg 2 148B",
+				"2689 tx port 8856>4 seg 3 0B",
+				"2812 rx port 4>9902 seg 3 0B",
+				"2845 tx port 9902>4 seg 3 0B",
+				"3192 tx port 8856>4 seg 2 212B",
+				"3193 rx port 4>8856 seg 3 0B",
+				"3193 rx port 4>8856 seg 2 454B",
+				"3194 tx port 8856>4 seg 3 0B",
+				"4197 tx port 8856>4 seg 2 212B",
+				"4197 rx port 4>8856 seg 3 0B",
+				"4198 rx port 4>8856 seg 2 454B",
+				"4198 tx port 8856>4 seg 3 0B",
+				"4199 tx port 11715>4 seg 2 212B",
+				"4199 rx port 4>11715 seg 3 0B",
+				"4200 rx port 4>11715 seg 2 148B",
+				"4200 tx port 11715>4 seg 3 0B"
+			]
+		},
+		{
+			"case": "target RoMON off, request sent",
+			"before": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"request during": "no answer",
+			"logout ms": 5693,
+			"request after": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0002",
+				"errstr": null,
+				"has request id": false
+			},
+			"request after the undo": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0002",
+				"errstr": null,
+				"has request id": false
+			},
+			"other session's link after the undo": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0002",
+				"errstr": null,
+				"has request id": false
+			},
+			"pushes": [
+				{
+					"session": "a",
+					"ms": 2051,
+					"from": [
+						16711683,
+						23302
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 2051,
+					"from": [
+						16711683,
+						23302
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 2053,
+					"from": [
+						2,
+						23302
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 2054,
+					"from": [
+						2,
+						23302
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 2171,
+					"from": [
+						16711683,
+						23558
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 2171,
+					"from": [
+						16711683,
+						23558
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 2173,
+					"from": [
+						2,
+						23558
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 2173,
+					"from": [
+						2,
+						23558
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 3419,
+					"from": [
+						2,
+						24582
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 3420,
+					"from": [
+						16711683,
+						24582
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 3420,
+					"from": [
+						16711683,
+						24582
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 3422,
+					"from": [
+						2,
+						24582
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 3422,
+					"from": [
+						2,
+						24582
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 5693,
+					"from": [
+						2,
+						25862
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 5693,
+					"from": [
+						16711683,
+						25862
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 5693,
+					"from": [
+						16711683,
+						25862
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 5695,
+					"from": [
+						2,
+						25862
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 5695,
+					"from": [
+						2,
+						25862
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 6222,
+					"from": [
+						2,
+						25862,
+						24,
+						2
+					],
+					"cmd": null,
+					"errno": "0xfe0002"
+				},
+				{
+					"session": "a",
+					"ms": 6385,
+					"from": [
+						16711683,
+						22022
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 6385,
+					"from": [
+						16711683,
+						22022
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 6386,
+					"from": [
+						2,
+						22022
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 6386,
+					"from": [
+						2,
+						22022
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 6388,
+					"from": [
+						2,
+						24838
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 6388,
+					"from": [
+						16711683,
+						24838
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 6388,
+					"from": [
+						16711683,
+						24838
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 6389,
+					"from": [
+						2,
+						24838
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 6389,
+					"from": [
+						2,
+						24838
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 6390,
+					"from": [
+						2,
+						25606
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 6390,
+					"from": [
+						16711683,
+						25606
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 6390,
+					"from": [
+						16711683,
+						25606
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 6391,
+					"from": [
+						2,
+						25606
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 6391,
+					"from": [
+						2,
+						25606
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 6391,
+					"from": [
+						2,
+						25350
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 6391,
+					"from": [
+						16711683,
+						25350
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 6391,
+					"from": [
+						16711683,
+						25350
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 6392,
+					"from": [
+						2,
+						25350
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 6392,
+					"from": [
+						2,
+						25350
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 6392,
+					"from": [
+						2,
+						26118
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 6392,
+					"from": [
+						16711683,
+						26118
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 6392,
+					"from": [
+						16711683,
+						26118
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 6393,
+					"from": [
+						2,
+						26118
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 6393,
+					"from": [
+						2,
+						26118
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 6394,
+					"from": [
+						2,
+						25094
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 6394,
+					"from": [
+						16711683,
+						22790
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 6394,
+					"from": [
+						16711683,
+						22790
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 6394,
+					"from": [
+						16711683,
+						22534
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 6394,
+					"from": [
+						16711683,
+						22534
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 6394,
+					"from": [
+						16711683,
+						25094
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 6394,
+					"from": [
+						16711683,
+						25094
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 6396,
+					"from": [
+						2,
+						22790
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 6396,
+					"from": [
+						2,
+						22790
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 6396,
+					"from": [
+						2,
+						22534
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 6396,
+					"from": [
+						2,
+						25094
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 6396,
+					"from": [
+						2,
+						22534
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 6396,
+					"from": [
+						2,
+						25094
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 7303,
+					"from": [
+						2,
+						25862,
+						24,
+						2
+					],
+					"cmd": null,
+					"errno": "0xfe0002"
+				},
+				{
+					"session": "b",
+					"ms": 7304,
+					"from": [
+						2,
+						26118,
+						24,
+						1
+					],
+					"cmd": null,
+					"errno": "0xfe0002"
+				}
+			],
+			"stream frames": 418,
+			"stream": [
+				"0 tx port 7998>4 seg 2 212B",
+				"31 tx port 7998>4 seg 2 212B",
+				"73 tx port 7998>4 seg 2 212B",
+				"136 tx port 7998>4 seg 2 212B",
+				"247 tx port 7998>4 seg 2 212B",
+				"458 tx port 7998>4 seg 2 212B",
+				"869 tx port 7998>4 seg 2 212B",
+				"880 tx port 10681>4 seg 3 0B",
+				"891 tx port 12428>4 seg 3 0B",
+				"1683 tx port 7998>4 seg 2 212B",
+				"2047 tx port 9902>4 seg 2 84B",
+				"2047 tx port 24692>4 seg 2 84B",
+				"2047 tx port 25065>4 seg 2 84B",
+				"2048 tx port 16988>4 seg 2 84B",
+				"2048 tx port 20986>4 seg 2 84B",
+				"2048 tx port 10681>4 seg 2 84B",
+				"2048 tx port 12428>4 seg 2 84B",
+				"2048 tx port 8856>4 seg 2 84B",
+				"2048 tx port 11715>4 seg 2 84B",
+				"2048 tx port 7998>4 seg 2 84B",
+				"2049 tx port 12735>4 seg 2 84B",
+				"2050 tx port 9902>4 seg 2 84B",
+				"2050 tx port 24692>4 seg 2 84B",
+				"2050 tx port 25065>4 seg 2 84B",
+				"2050 tx port 16988>4 seg 2 84B",
+				"2051 tx port 20986>4 seg 2 84B",
+				"2051 tx port 10681>4 seg 2 84B",
+				"2051 tx port 12428>4 seg 2 84B",
+				"2051 tx port 8856>4 seg 2 84B",
+				"2051 tx port 11715>4 seg 2 84B",
+				"2051 tx port 7998>4 seg 2 84B",
+				"2051 tx port 12735>4 seg 2 84B",
+				"2084 tx port 12428>4 seg 2 84B",
+				"2084 tx port 11715>4 seg 2 84B",
+				"2084 tx port 7998>4 seg 2 84B",
+				"2084 tx port 12735>4 seg 2 84B",
+				"2084 tx port 12428>4 seg 2 84B",
+				"2084 tx port 11715>4 seg 2 84B",
+				"2084 tx port 7998>4 seg 2 84B",
+				"2084 tx port 12735>4 seg 2 84B",
+				"2125 tx port 12428>4 seg 2 84B",
+				"2126 tx port 11715>4 seg 2 84B",
+				"2126 tx port 7998>4 seg 2 84B",
+				"2126 tx port 12735>4 seg 2 84B",
+				"2126 tx port 7998>4 seg 2 84B",
+				"2126 tx port 12735>4 seg 2 84B",
+				"2126 tx port 12428>4 seg 2 84B",
+				"2126 tx port 11715>4 seg 2 84B",
+				"2167 tx port 9902>4 seg 2 84B",
+				"2167 tx port 24692>4 seg 2 84B",
+				"2167 tx port 25065>4 seg 2 84B",
+				"2168 tx port 20986>4 seg 2 84B",
+				"2168 tx port 10681>4 seg 2 84B",
+				"2168 tx port 12428>4 seg 2 84B",
+				"2168 tx port 8856>4 seg 2 84B",
+				"2168 tx port 11715>4 seg 2 84B",
+				"2168 tx port 7998>4 seg 2 84B",
+				"2168 tx port 12735>4 seg 2 84B",
+				"2170 tx port 9902>4 seg 2 84B",
+				"2170 tx port 24692>4 seg 2 84B"
+			]
+		},
+		{
+			"case": "agent RoMON off, request sent",
+			"before": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"request during": {
+				"status": "router-error",
+				"ms": 5,
+				"errno": "0xfe0002",
+				"errstr": null,
+				"has request id": false
+			},
+			"logout ms": 1,
+			"request after": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0002",
+				"errstr": null,
+				"has request id": false
+			},
+			"request after the undo": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0002",
+				"errstr": null,
+				"has request id": false
+			},
+			"other session's link after the undo": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0002",
+				"errstr": null,
+				"has request id": false
+			},
+			"pushes": [
+				{
+					"session": "b",
+					"ms": 1,
+					"from": [
+						2,
+						26630
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 1,
+					"from": [
+						16711683,
+						26630
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 1,
+					"from": [
+						16711683,
+						26374
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 1,
+					"from": [
+						2,
+						26374
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 1,
+					"from": [
+						16711683,
+						26630
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 1,
+					"from": [
+						16711683,
+						26374
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 2,
+					"from": [
+						2,
+						26630
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 3,
+					"from": [
+						2,
+						26630
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 3,
+					"from": [
+						2,
+						26374
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 6,
+					"from": [
+						2,
+						26374,
+						24,
+						1
+					],
+					"cmd": null,
+					"errno": "0xfe0002"
+				},
+				{
+					"session": "a",
+					"ms": 6,
+					"from": [
+						2,
+						26374
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 508,
+					"from": [
+						2,
+						26374,
+						24,
+						2
+					],
+					"cmd": null,
+					"errno": "0xfe0002"
+				},
+				{
+					"session": "a",
+					"ms": 1590,
+					"from": [
+						2,
+						26374,
+						24,
+						2
+					],
+					"cmd": null,
+					"errno": "0xfe0002"
+				},
+				{
+					"session": "b",
+					"ms": 1591,
+					"from": [
+						2,
+						26630,
+						24,
+						1
+					],
+					"cmd": null,
+					"errno": "0xfe0002"
+				}
+			],
+			"stream frames": 0,
+			"stream": []
+		},
+		{
+			"case": "secret on the target only, request sent",
+			"before": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"request during": "no answer",
+			"logout ms": 5743,
+			"request after": {
+				"status": "router-error",
+				"ms": 2,
+				"errno": "0xfe0002",
+				"errstr": null,
+				"has request id": false
+			},
+			"request after the undo": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0002",
+				"errstr": null,
+				"has request id": false
+			},
+			"other session's link after the undo": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"pushes": [
+				{
+					"session": "a",
+					"ms": 5743,
+					"from": [
+						2,
+						26886
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 5743,
+					"from": [
+						16711683,
+						26886
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 5744,
+					"from": [
+						16711683,
+						26886
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 5745,
+					"from": [
+						2,
+						26886
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "b",
+					"ms": 5745,
+					"from": [
+						2,
+						26886
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 6250,
+					"from": [
+						2,
+						26886,
+						24,
+						2
+					],
+					"cmd": null,
+					"errno": "0xfe0002"
+				},
+				{
+					"session": "a",
+					"ms": 7339,
+					"from": [
+						2,
+						26886,
+						24,
+						2
+					],
+					"cmd": null,
+					"errno": "0xfe0002"
+				}
+			],
+			"stream frames": 31,
+			"stream": [
+				"0 tx port 5559>4 seg 2 212B",
+				"31 tx port 5559>4 seg 2 212B",
+				"75 tx port 5559>4 seg 2 212B",
+				"147 tx port 5559>4 seg 2 212B",
+				"268 tx port 5559>4 seg 2 212B",
+				"493 tx port 5559>4 seg 2 212B",
+				"906 tx port 5559>4 seg 2 212B",
+				"1731 tx port 5559>4 seg 2 212B",
+				"2733 tx port 5559>4 seg 2 212B",
+				"3736 tx port 5559>4 seg 2 212B",
+				"4737 tx port 5559>4 seg 2 212B",
+				"5741 tx port 18721>4 seg 2 84B",
+				"5743 tx port 18721>4 seg 2 84B",
+				"5776 tx port 18721>4 seg 2 84B",
+				"5776 tx port 18721>4 seg 2 84B",
+				"5817 tx port 18721>4 seg 2 84B",
+				"5817 tx port 18721>4 seg 2 84B",
+				"5888 tx port 18721>4 seg 2 84B",
+				"5888 tx port 18721>4 seg 2 84B",
+				"6010 tx port 18721>4 seg 2 84B",
+				"6011 tx port 18721>4 seg 2 84B",
+				"6243 tx port 18721>4 seg 2 84B",
+				"6243 tx port 18721>4 seg 2 84B",
+				"6686 tx port 18721>4 seg 2 84B",
+				"6686 tx port 18721>4 seg 2 84B",
+				"6687 rx port 4>18721 seg 3 0B",
+				"6687 rx port 4>18721 seg 3 0B",
+				"7338 tx port 18721>4 seg 2 212B",
+				"7339 rx port 4>18721 seg 3 0B",
+				"7339 rx port 4>18721 seg 2 148B",
+				"7339 tx port 18721>4 seg 3 0B"
+			]
+		},
+		{
+			"case": "target winbox service off, request sent",
+			"before": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"request during": {
+				"status": "ok",
+				"ms": 3,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"logout ms": null,
+			"request after": {
+				"status": "ok",
+				"ms": 4,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"request after the undo": {
+				"status": "ok",
+				"ms": 3,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"other session's link after the undo": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"pushes": [],
+			"stream frames": 20,
+			"stream": [
+				"0 tx port 19367>4 seg 2 212B",
+				"0 rx port 4>19367 seg 3 0B",
+				"1 rx port 4>19367 seg 2 148B",
+				"1 tx port 19367>4 seg 3 0B",
+				"504 tx port 19367>4 seg 2 212B",
+				"505 rx port 4>19367 seg 3 0B",
+				"506 rx port 4>19367 seg 2 454B",
+				"506 tx port 19367>4 seg 3 0B",
+				"771 rx port 4>24636 seg 3 0B",
+				"772 tx port 57404>4 seg undefined 0B",
+				"784 rx port 4>6851 seg 3 0B",
+				"784 tx port 39619>4 seg undefined 0B",
+				"1592 tx port 19367>4 seg 2 212B",
+				"1592 rx port 4>19367 seg 3 0B",
+				"1593 rx port 4>19367 seg 2 454B",
+				"1593 tx port 19367>4 seg 3 0B",
+				"1595 tx port 8433>4 seg 2 212B",
+				"1595 rx port 4>8433 seg 3 0B",
+				"1595 rx port 4>8433 seg 2 148B",
+				"1596 tx port 8433>4 seg 3 0B"
+			]
+		}
+	],
+	"before": {
+		"agent": {
+			"romon": {
+				"current-id": "02:46:80:1E:64:E3",
+				"enabled": "true",
+				"id": "00:00:00:00:00:00",
+				"secrets set": false
+			},
+			"interfaces": [
+				{
+					"name": "ether1",
+					"disabled": "false"
+				},
+				{
+					"name": "ether2",
+					"disabled": "false"
+				},
+				{
+					"name": "lo",
+					"disabled": "false"
+				}
+			],
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false"
+				}
+			]
+		},
+		"target": {
+			"romon": {
+				"current-id": "02:49:E8:47:2C:DD",
+				"enabled": "true",
+				"id": "00:00:00:00:00:00",
+				"secrets set": false
+			},
+			"interfaces": [
+				{
+					"name": "ether1",
+					"disabled": "false"
+				},
+				{
+					"name": "ether2",
+					"disabled": "false"
+				},
+				{
+					"name": "lo",
+					"disabled": "false"
+				}
+			],
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false"
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"romon": {
+				"current-id": "02:46:80:1E:64:E3",
+				"enabled": "true",
+				"id": "00:00:00:00:00:00",
+				"secrets set": false
+			},
+			"interfaces": [
+				{
+					"name": "ether1",
+					"disabled": "false"
+				},
+				{
+					"name": "ether2",
+					"disabled": "false"
+				},
+				{
+					"name": "lo",
+					"disabled": "false"
+				}
+			],
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false"
+				}
+			]
+		},
+		"target": {
+			"romon": {
+				"current-id": "02:49:E8:47:2C:DD",
+				"enabled": "true",
+				"id": "00:00:00:00:00:00",
+				"secrets set": false
+			},
+			"interfaces": [
+				{
+					"name": "ether1",
+					"disabled": "false"
+				},
+				{
+					"name": "ether2",
+					"disabled": "false"
+				},
+				{
+					"name": "lo",
+					"disabled": "false"
+				}
+			],
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false"
+				}
+			]
+		}
+	},
+	"restored": true,
+	"writes": 14
+}

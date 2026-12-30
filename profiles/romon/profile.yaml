@@ -162,7 +162,8 @@ message-types:
     notes: |
       Goes to the multicast address about every 5 s. None was seen before the
       first secret was set. After the secrets were cleared they went on,
-      without a digest. What a router does with one is open.
+      without a digest, until RoMON was switched off and on. A router opens a
+      port on one, see `authentication` hello-gate.
     evidence:
       - source: sample
         ref: "fixtures/romon/7.25.3-secrets.jsonl; work/2026-11-romon/proof/r3-secrets/control-hellos.json"
@@ -176,20 +177,37 @@ authentication:
     A router hashes with the first entry of its secret list. With an empty
     list, or an empty first entry, it sends plain frames.
   accepting: |
-    A router also accepts a frame hashed with a later entry of its list. A
-    router whose list has no empty entry does not answer a plain frame. A
-    frame with a wrong digest gets no answer at all, so a wrong secret looks
-    like an absent router.
+    A router also accepts a frame hashed with a later entry of its list. An
+    empty entry, first or not, accepts plain frames; without one they get no
+    answer. A router without secrets does not answer a hashed frame. A frame
+    with a wrong digest gets no answer at all, so a wrong secret looks like an
+    absent router.
   port-list: |
-    A router sent with the list of the port, not with the global one. With S2
-    on the port and S1 global on both routers, discovery was answered. With
-    the port list on one router only, a request hashed with the global S1 got
-    no answer from it. Whether the global list ever counts for accepting on
-    such a port is open. The port lists were set but not read back.
+    A list on the port replaces the global one, for sending and accepting. The
+    global list is no fallback. A port entry without a list uses the global.
+  hello-gate: |
+    With a list that has no empty entry, a router sends only hellos on a port,
+    and answers nothing there, until it gets a hello hashed with an entry of
+    the list. Any MAC will do, and only a hello does. Each change of the list
+    in force starts this again. The next hello comes within 5 s, so expect
+    silence for that long after a change of secrets on both sides. A router
+    whose list has an empty entry does not wait.
+  # The same rules in a closed set of words, for a consumer and the tests.
+  rules:
+    list-in-force: port-list-if-set
+    sends-with: first-entry
+    accepts: any-entry
+    empty-entry: plain-frames
+    no-list: plain-frames
+    hashed-0: plain-frame
+    opens-on: accepted-hello
+    waits: list-without-empty-entry
+    shuts-on: change-of-list-in-force
   sequence: |
-    One count for all message types. It rises with every hashed frame, but not
-    always by one on a given port; a plain frame holds 0. It goes on when the secret changes and starts
-    again from a low number when the router restarts.
+    One count per router, for all message types and all its ports, so on one
+    port it can rise by more than one. A plain frame holds 0. The count goes
+    on when the secret changes, and starts again from a low number when the
+    router restarts or RoMON is switched off and on.
   replay: |
     A receiver keeps the highest accepted sequence of each source MAC. An
     equal or lower one is refused, and a sequence-error may say so: single
@@ -202,6 +220,10 @@ authentication:
   evidence:
     - source: sample
       ref: "work/2026-11-romon/proof/r3-secrets/control-phases.json (lists); work/2026-11-romon/proof/r3-secrets/control-inject.json (replay); work/2026-11-romon/proof/r3-secrets/control-reboot.json (restart)"
+    - source: sample
+      ref: "fixtures/romon/7.25.3-secret-lists.jsonl (lists, byte 15, hello gate); work/2026-11-romon/proof/r3-open/control-hello.json (its timing); work/2026-11-romon/proof/r3-open/control-counter.json (ports)"
+    - source: sample
+      ref: "work/2026-11-romon/proof/w3-failures/control-stream-ends.json (the count after RoMON was off)"
     - source: sample
       ref: "fixtures/romon/7.25.3-secrets.jsonl"
     - source: doc
@@ -371,6 +393,7 @@ ports:
       without key 6, is the length, 01, a u16 length and an M2 message.
       Without secrets the target's user name crosses the overlay in clear.
       What follows the login was not decrypted.
+      A frame can also have no payload: see `stream` port-gone.
     evidence:
       - source: sample
         ref: "fixtures/romon/7.25.3-first-payloads.jsonl: one of each, whole, with the names and the key replaced"
@@ -381,6 +404,7 @@ segment-types:
   2: { name: data, confidence: observed-only, versions-seen: ["7.25.3"], evidence: [{ source: sample, ref: "fixtures/romon/7.25.3-streams.jsonl" }] }
   3: { name: ack, confidence: observed-only, versions-seen: ["7.25.3"], evidence: [{ source: sample, ref: "fixtures/romon/7.25.3-streams.jsonl" }] }
   4: { name: close, confidence: observed-only, versions-seen: ["7.25.3"], evidence: [{ source: sample, ref: "fixtures/romon/7.25.3-streams.jsonl" }] }
+  5: { name: reset, confidence: observed-only, versions-seen: ["7.25.3"], evidence: [{ source: sample, ref: "fixtures/romon/7.25.3-stream-ends.jsonl" }] }
 
 stream:
   confidence: observed-only
@@ -399,6 +423,26 @@ stream:
   keepalive: |
     Each side sends a bare ack every 10 s from the open, with or without
     traffic.
+  # Neither end is announced on the wire: the agent just stops.
+  lost-peer:
+    unanswered-ack-ms: 30000
+    unacknowledged-data-ms: 5700
+    notes: |
+      The agent gave a stream up 30.0 s after the first bare ack that got no
+      answer. With data waiting it resent it 10 times over 4.7 s, at growing
+      gaps of up to 1 s, and gave up 1 s after the last.
+  # A router that no longer has the stream answers in one of two ways.
+  reset: |
+    A target whose RoMON had been off answered data for its old streams with
+    segment type 5. It has the sequence and acknowledgement of the segment it
+    answers.
+  port-gone:
+    source-port-offset: 0x8000
+    payload: none
+    notes: |
+      The agent answered a segment for a port it no longer had with a data
+      frame that ends after the ports. Its source port is the missing port
+      plus 0x8000, 221 of 221 times. The target went on sending.
   notes: |
     An acknowledged segment only means the other router's stream layer has it.
     On a link that never logged in the target acknowledged every byte and
@@ -408,17 +452,17 @@ stream:
       ref: "fixtures/romon/7.25.3-streams.jsonl"
     - source: sample
       ref: "work/2026-11-romon/proof/r1-r2-header-discovery/step-r1-streams.jsonl"
+    - source: sample
+      ref: "fixtures/romon/7.25.3-stream-ends.jsonl, and the counts in work/2026-11-romon/proof/w3-failures/control-stream-ends.json"
 
 # Ids like O-hmac are rows of work/2026-11-romon/candidates.yaml.
 open-questions:
-  - "Whether a receiver checks byte 15 itself: the frame sent with it cleared had a digest that no longer fitted (O-flag-authenticated). Next: clear it, then hash."
-  - "Whether a router with a secret waits for a hello before it sends, and which hellos count (O-hello-needs-secret). Next: discoveries every 0.5 s right after a change."
-  - "Whether an empty entry that is not the first accepts plain frames, and what a router without secrets does with a hashed one (O-secret-rotation). Next: both kinds sent to each list."
-  - "Whether the sequence counts per router or per port (O-sequence), and how often a sequence-error is sent (O-seqerr-body). Next: R4 and R6."
+  - "How often a sequence-error is sent (O-seqerr-body). Next: R6."
+  - "Whether a port shuts again when hellos stop, and whether an old hello opens one (O-hello-needs-secret). A port still answered 8.4 s after the last. Next: R4."
   - "Whether the first id of a data frame is the end of the stream or the previous router (O-ids). Next: R4, three routers."
   - "Whether more open streams mean more discovery requests; the review saw no higher rate with ten, in a window no committed file holds."
   - "Hops: the four bytes before the MAC, the byte after the hop count, how a router in the middle rewrites the list, and which way sides a and b of its route entry point (O-route-header, O-route-hop, O-tlv-route). Next: R4, three routers."
   - "Bytes 56 to 59 of a data frame and large payloads (O-fragment); padding after an even number of hops (O-data-alignment). Next: R4 and R6."
   - "The u16 before each cost in a route entry. Next: hardware, or an interface with a settable L2MTU."
   - "Byte 2 of the version record. Next: the 7.26rc4 rerun."
-  - "Ports 1 (ping) and 3 (SSH) and a reset segment, named by other sources and not captured here (O-ports, O-stream-types). Next: R5 to R7."
+  - "Ports 1 (ping) and 3 (SSH), named by other sources and not captured here (O-ports, O-stream-types). Next: R5 to R7."

@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
+	AddedRows,
 	evidenceName,
 	inFlight,
+	removeNewRows,
 	removeRows,
 	requireNoRows,
 	withCleanup,
@@ -146,5 +148,55 @@ describe("withCleanup", () => {
 		await expect(withCleanup(async () => {}, [fail("rows")])).rejects.toThrow(
 			"rows",
 		);
+	});
+});
+
+describe("rows that were not there before", () => {
+	const known = new Set(["*1"]);
+	const ours = (r: Record<string, string>) =>
+		["ether1", "ether9"].includes(r["interface"] ?? "");
+	const ports = (): Record<string, string>[] => [
+		{ ".id": "*1", interface: "all" },
+		{ ".id": "*2", interface: "ether1" },
+		{ ".id": "*3", interface: "ether9", dynamic: "true" },
+		{ ".id": "*4", interface: "ether2" },
+	];
+
+	test("only the row the leg asked for is removed, without its id", async () => {
+		const r = fakeRouter(ports());
+		await removeNewRows(r, "/ports", known, ours);
+		// Known, dynamic, and new but somebody else's.
+		expect(r.rows.map((x) => x[".id"])).toEqual(["*1", "*3", "*4"]);
+	});
+
+	test("a row that stays is an error", async () => {
+		const r = fakeRouter(ports(), ["*2"]);
+		await expect(removeNewRows(r, "/ports", known, ours)).rejects.toThrow(
+			"1 new rows of /ports left",
+		);
+	});
+
+	const forbid = { interface: "ether1", forbid: "true" };
+	const row = (id: string, flag: string) => ({
+		".id": id,
+		interface: "ether1",
+		forbid: flag,
+	});
+
+	test("an answered add owns its id only, until it is removed", async () => {
+		const added = new AddedRows();
+		expect(await added.add(forbid, async () => row("*5", "true"))).toBe("*5");
+		expect(added.ours(row("*5", "true"))).toBe(true);
+		expect(added.ours(row("*6", "true"))).toBe(false);
+		added.removed("*5");
+		expect(added.ours(row("*5", "true"))).toBe(false);
+	});
+
+	test("an add whose reply was lost owns a row with its settings", async () => {
+		const added = new AddedRows();
+		const lost = () => Promise.reject(new Error("reply lost"));
+		await expect(added.add(forbid, lost)).rejects.toThrow("reply lost");
+		expect(added.ours(row("*5", "true"))).toBe(true);
+		expect(added.ours(row("*5", "false"))).toBe(false);
 	});
 });

@@ -1,0 +1,242 @@
+{
+	"about": "w3.ts refuse again on two new CHRs, after the fixes for CodeRabbit on PR 30. Without the pushes and stream lists",
+	"times": "`ms` in `cases` is around the whole call. The lists of connects come from the transcript, request to reply, so the same connect can read 1 ms less there",
+	"cases": [
+		{
+			"case": "control",
+			"connect": {
+				"status": "open",
+				"ms": 13
+			},
+			"read": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"link opened before": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"direct login": "open",
+			"stream frames": 19
+		},
+		{
+			"case": "agent user without romon",
+			"connect": {
+				"status": "refused",
+				"errno": "0xfe0009",
+				"errstr": null,
+				"ms": 1
+			},
+			"read": null,
+			"link opened before": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"direct login": "open",
+			"stream frames": 4
+		},
+		{
+			"case": "target user without winbox",
+			"connect": {
+				"status": "refused",
+				"errno": "0xfe0009",
+				"errstr": null,
+				"ms": 214
+			},
+			"read": null,
+			"link opened before": {
+				"status": "ok",
+				"ms": 4,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"direct login": "open",
+			"stream frames": 49
+		},
+		{
+			"case": "target user without ssh",
+			"connect": {
+				"status": "open",
+				"ms": 214
+			},
+			"read": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"link opened before": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"direct login": "open",
+			"stream frames": 19
+		},
+		{
+			"case": "target winbox service off",
+			"connect": {
+				"status": "open",
+				"ms": 13
+			},
+			"read": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"link opened before": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"direct login": "failed: read ECONNRESET",
+			"stream frames": 19
+		},
+		{
+			"case": "target RoMON off",
+			"connect": {
+				"status": "refused",
+				"errno": "0xfe0006",
+				"errstr": "timeout",
+				"ms": 5018
+			},
+			"read": null,
+			"link opened before": {
+				"status": "timeout",
+				"ms": 3000
+			},
+			"direct login": "open",
+			"stream frames": 18
+		},
+		{
+			"case": "agent RoMON off",
+			"connect": {
+				"status": "refused",
+				"errno": "0xfe0006",
+				"errstr": "timeout",
+				"ms": 5020
+			},
+			"read": null,
+			"link opened before": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0002",
+				"errstr": null,
+				"has request id": false
+			},
+			"direct login": "open",
+			"stream frames": 16
+		},
+		{
+			"case": "secret on the target only",
+			"connect": {
+				"status": "refused",
+				"errno": "0xfe0006",
+				"errstr": "timeout",
+				"ms": 5013
+			},
+			"read": null,
+			"link opened before": {
+				"status": "timeout",
+				"ms": 3000
+			},
+			"direct login": "open",
+			"stream frames": 14
+		},
+		{
+			"case": "secret on the agent only",
+			"connect": {
+				"status": "refused",
+				"errno": "0xfe0006",
+				"errstr": "timeout",
+				"ms": 5007
+			},
+			"read": null,
+			"link opened before": {
+				"status": "timeout",
+				"ms": 3000
+			},
+			"direct login": "open",
+			"stream frames": 31
+		},
+		{
+			"case": "target link down",
+			"connect": {
+				"status": "refused",
+				"errno": "0xfe0006",
+				"errstr": "timeout",
+				"ms": 5024
+			},
+			"read": null,
+			"link opened before": {
+				"status": "timeout",
+				"ms": 3000
+			},
+			"direct login": "open",
+			"stream frames": 11
+		}
+	],
+	"restored": true,
+	"writes": 12,
+	"connects": [
+		"1241 b, witness for control: open after 320 ms",
+		"1561 a, control: open after 13 ms",
+		"2145 b, witness for agent user without romon: open after 12 ms",
+		"2158 no-romon, agent user without romon: 0xfe0009 after 0 ms",
+		"2518 b, witness for target user without winbox: open after 12 ms",
+		"2530 a, target user without winbox: 0xfe0009 after 214 ms",
+		"3110 b, witness for target user without ssh: open after 12 ms",
+		"3123 a, target user without ssh: open after 214 ms",
+		"3699 b, witness for target winbox service off: open after 12 ms",
+		"3788 a, target winbox service off: open after 13 ms",
+		"4199 b, witness for target RoMON off: open after 11 ms",
+		"4283 a, target RoMON off: 0xfe0006 after 5018 ms",
+		"12748 b, witness for agent RoMON off: open after 11 ms",
+		"12825 a, agent RoMON off: 0xfe0006 after 5020 ms",
+		"18292 b, witness for secret on the target only: open after 11 ms",
+		"18374 a, secret on the target only: 0xfe0006 after 5013 ms",
+		"26830 b, witness for secret on the agent only: open after 10 ms",
+		"26906 a, secret on the agent only: 0xfe0006 after 5007 ms",
+		"35364 b, witness for target link down: open after 11 ms",
+		"35446 a, target link down: 0xfe0006 after 5023 ms"
+	],
+	"connects of a third run": [
+		"1606 b, witness for control: open after 319 ms",
+		"1926 a, control: open after 14 ms",
+		"2523 b, witness for agent user without romon: open after 17 ms",
+		"2541 no-romon, agent user without romon: 0xfe0009 after 0 ms",
+		"2920 b, witness for target user without winbox: open after 16 ms",
+		"2937 a, target user without winbox: 0xfe0009 after 218 ms",
+		"3540 b, witness for target user without ssh: open after 14 ms",
+		"3554 a, target user without ssh: open after 221 ms",
+		"4174 b, witness for target winbox service off: open after 17 ms",
+		"4285 a, target winbox service off: open after 14 ms",
+		"4720 b, witness for target RoMON off: open after 13 ms",
+		"4821 a, target RoMON off: 0xfe0006 after 5003 ms",
+		"13289 b, witness for agent RoMON off: open after 12 ms",
+		"13387 a, agent RoMON off: 0xfe0006 after 5018 ms",
+		"18875 b, witness for secret on the target only: open after 15 ms",
+		"18974 a, secret on the target only: 0xfe0006 after 5011 ms",
+		"27454 b, witness for secret on the agent only: open after 12 ms",
+		"27550 a, secret on the agent only: 0xfe0006 after 5006 ms",
+		"36017 b, witness for target link down: open after 11 ms",
+		"36115 a, target link down: 0xfe0006 after 5015 ms"
+	]
+}

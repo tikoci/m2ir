@@ -495,12 +495,17 @@ results["target-sessions"] = active
 	.map(({ when: _w, ".id": _i, ...r }) => r);
 }
 
+let after: Json | null = null;
 await withCleanup(leg, [
 	async () => {
 		owned(TARGET);
 		writes += await removeRows(onTarget, LIST);
 	},
 	() => Promise.all(sessions.map((s) => s.close())),
+	// Before any evidence is named: a snapshot that fails is a failure too.
+	async () => {
+		after = await snapshot();
+	},
 	(failure) =>
 		save(evidenceName("control-results.json", failure), {
 			...results,
@@ -513,10 +518,10 @@ await withCleanup(leg, [
 		.map((r) => `${JSON.stringify(r)}\n`)
 		.join(""),
 ),
-	async (failure) =>
+	(failure) =>
 		save(evidenceName("control-w2.json", failure), {
 			before,
-			after: await snapshot(),
+			after,
 			writes,
 			connects,
 		}),

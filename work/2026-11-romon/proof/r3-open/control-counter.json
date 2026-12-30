@@ -1,0 +1,102 @@
+{
+	"rows": [
+		{
+			"label": "RoMON on both ports",
+			"frames": [
+				"type 5 106",
+				"type 5 107",
+				"type 5 109",
+				"type 5 111",
+				"type 5 113"
+			],
+			"steps": [
+				1,
+				2,
+				2,
+				2
+			]
+		},
+		{
+			"label": "ether1 forbidden",
+			"frames": [
+				"type 5 115",
+				"type 5 116",
+				"type 5 117",
+				"type 5 118",
+				"type 5 119"
+			],
+			"steps": [
+				1,
+				1,
+				1,
+				1
+			]
+		},
+		{
+			"label": "both ports again",
+			"frames": [
+				"type 5 123",
+				"type 5 125",
+				"type 5 127",
+				"type 5 129",
+				"type 5 131"
+			],
+			"steps": [
+				2,
+				2,
+				2,
+				2
+			]
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"secrets": "none",
+			"ports": [
+				{
+					"interface": "all",
+					"forbid": "false",
+					"secrets": "none"
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"secrets": "none",
+			"ports": [
+				{
+					"interface": "all",
+					"forbid": "false",
+					"secrets": "none"
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"secrets": "none",
+			"ports": [
+				{
+					"interface": "all",
+					"forbid": "false",
+					"secrets": "none"
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"secrets": "none",
+			"ports": [
+				{
+					"interface": "all",
+					"forbid": "false",
+					"secrets": "none"
+				}
+			]
+		}
+	},
+	"restored": true,
+	"writes": 6
+}

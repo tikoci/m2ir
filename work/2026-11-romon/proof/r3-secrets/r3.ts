@@ -307,6 +307,7 @@ const save = (name: string, v: unknown) =>
 		join(import.meta.dir, name),
 		`${JSON.stringify(v, null, "\t")}\n`,
 	);
+let after: Json = {};
 let restored = false;
 await withCleanup(leg, [
 	// Restore: no port list, no secret. One step each, so all are tried.
@@ -314,6 +315,19 @@ await withCleanup(leg, [
 		() => post(m, "/tool/romon/port/set", { numbers: "*1", secrets: "" }),
 		() => post(m, "/tool/romon/set", { secrets: "" }),
 	]),
+	// Before any evidence is named: a router left changed is a failure too.
+	async () => {
+		// Each router on its own: one that fails must not hide the other.
+		const states = await Promise.allSettled([snapshot(agent), snapshot(target)]);
+		after = Object.fromEntries(
+			states.map((x, i) => [
+				[AGENT, TARGET][i] ?? "",
+				x.status === "fulfilled" ? x.value : { unread: String(x.reason) },
+			]),
+		);
+		restored = JSON.stringify(before) === JSON.stringify(after);
+		if (!restored) throw new Error("r3: not restored, see failed-control-r3.json");
+	},
 	(failure) =>
 		save(evidenceName("control-phases.json", failure), {
 			phases,
@@ -325,19 +339,12 @@ await withCleanup(leg, [
 			join(import.meta.dir, evidenceName("step-r3-frames.jsonl", failure)),
 			records.map((r) => `${JSON.stringify(r)}\n`).join(""),
 		),
-	async (failure) => {
-		// Each router on its own: one that fails must not hide the other.
-		const states = await Promise.allSettled([snapshot(agent), snapshot(target)]);
-		const after = Object.fromEntries(
-			states.map((x, i) => [
-				[AGENT, TARGET][i] ?? "",
-				x.status === "fulfilled" ? x.value : { unread: String(x.reason) },
-			]),
-		);
-		restored = JSON.stringify(before) === JSON.stringify(after);
-		const name = evidenceName("control-r3.json", failure ?? !restored);
-		save(name, { before, after, restored, writes });
-		if (!restored) throw new Error(`r3: not restored, see ${name}`);
-	},
+	(failure) =>
+		save(evidenceName("control-r3.json", failure), {
+			before,
+			after,
+			restored,
+			writes,
+		}),
 ]);
 console.log(`${writes}w, restored ${restored}`);

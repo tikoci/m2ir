@@ -74,6 +74,14 @@ export const profile = readYaml<{
 	layouts: Scoped & { rows: Layout[] };
 	ports: Record<string, Scoped & { name: string; payload: string }>;
 	"segment-types": Record<string, Scoped & { name: string }>;
+	authentication: Scoped & { rules: Record<string, string> };
+	stream: Scoped & {
+		"lost-peer": {
+			"unanswered-ack-ms": number;
+			"unacknowledged-data-ms": number;
+		};
+		"port-gone": { "source-port-offset": number; payload: string };
+	};
 }>("profiles/romon/profile.yaml");
 
 export function readFixture<T>(rel: string): {

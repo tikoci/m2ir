@@ -278,9 +278,11 @@ export async function login(
 		fromGuess: number;
 		/** Name hashed into the proof, when `user` carries login options (`name+r`). */
 		accountName?: string;
+		/** Closes the socket when it aborts, at any point of the login. */
+		signal?: AbortSignal;
 	},
 ): Promise<Authed | { mschap: true }> {
-	const conn = await ChunkConn.open(host, port, opts.timeoutMs);
+	const conn = await ChunkConn.open(host, port, opts.timeoutMs, opts.signal);
 	try {
 		const kp = keygen();
 		const enc = new TextEncoder().encode(user);
@@ -296,7 +298,10 @@ export async function login(
 		await conn.write(frameMessage(0x06, p1));
 		const r1 = await conn.readMessage();
 		if (r1.tag !== 0x06) throw new Error(`phase1 reply tag ${r1.tag}`);
-		if (r1.payload.length === 33) return { mschap: true };
+		if (r1.payload.length === 33) {
+			conn.close();
+			return { mschap: true };
+		}
 		if (r1.payload.length !== 49) {
 			throw new Error(`phase1 reply ${r1.payload.length}B, want 49`);
 		}

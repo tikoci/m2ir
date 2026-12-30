@@ -1,5 +1,10 @@
 // cspell:ignore nnew madmin
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
+import { Socket } from "node:net";
+import {
+	ChunkConn,
+	frameMessage,
+} from "../../../2026-10-chr-extraction/ws3c/chunk.ts";
 import {
 	decodeM2,
 	type EncEntry,
@@ -304,5 +309,100 @@ describe("lab ownership", () => {
 		expect(() => requireOwned("romon-agent", [record], [])).toThrow(
 			"no quickchr machine",
 		);
+	});
+});
+
+describe("a login that does not finish", () => {
+	/** A server that sends `chunk` every 20 ms once somebody connects. */
+	async function giveUp(chunk: string) {
+		const closed = Promise.withResolvers<void>();
+		let ticks: Timer | undefined;
+		let sent = 0;
+		const server = Bun.listen({
+			hostname: "127.0.0.1",
+			port: 0,
+			socket: {
+				open(s) {
+					ticks = setInterval(() => {
+						sent += s.write(chunk);
+					}, 20);
+				},
+				data() {},
+				close: () => closed.resolve(),
+			},
+		});
+		const t0 = performance.now();
+		try {
+			await expect(
+				AgentSession.open(
+					{ host: "127.0.0.1", port: server.port, user: "bob", pass: PASS },
+					{ label: "direct", secrets: [PASS], loginTimeoutMs: 200 },
+				),
+			).rejects.toThrow("login deadline");
+			await closed.promise;
+			return { ms: performance.now() - t0, sent };
+		} finally {
+			clearInterval(ticks);
+			server.stop(true);
+		}
+	}
+
+	// The first byte announces 100 bytes, more than come before the deadline.
+	test.each([
+		["silent", ""],
+		["busy, but never done", "\x64"],
+	])("%s: its socket is closed at the deadline", async (_, chunk) => {
+		const { ms, sent } = await giveUp(chunk);
+		expect(sent > 0).toBe(chunk !== "");
+		expect(ms).toBeGreaterThan(190);
+		expect(ms).toBeLessThan(1000);
+	});
+
+	test("a router that answers with MSCHAP does not keep the socket", async () => {
+		const closed = Promise.withResolvers<void>();
+		const server = Bun.listen({
+			hostname: "127.0.0.1",
+			port: 0,
+			socket: {
+				open(s) {
+					s.write(frameMessage(0x06, new Uint8Array(33)));
+				},
+				data() {},
+				close: () => closed.resolve(),
+			},
+		});
+		try {
+			await expect(
+				AgentSession.open(
+					{ host: "127.0.0.1", port: server.port, user: "bob", pass: PASS },
+					{ label: "direct", secrets: [PASS] },
+				),
+			).rejects.toThrow("MSCHAP");
+			await closed.promise;
+		} finally {
+			server.stop(true);
+		}
+	});
+
+	test("nothing is connected once the limit has passed", async () => {
+		// Nothing here reaches the network: a connect throws instead.
+		const connects = spyOn(Socket.prototype, "connect").mockImplementation(
+			() => {
+				throw new Error("connect called");
+			},
+		);
+		try {
+			const open = (signal?: AbortSignal) =>
+				ChunkConn.open("127.0.0.1", 1, 1000, signal);
+			await expect(
+				open(AbortSignal.abort(new Error("too late"))),
+			).rejects.toThrow("too late");
+			expect(connects).toHaveBeenCalledTimes(0);
+			// The spy does see an open that gets as far as connecting.
+			await expect(open()).rejects.toThrow("connect called");
+			expect(connects).toHaveBeenCalledTimes(1);
+		} finally {
+			connects.mockRestore();
+		}
 	});
 });
