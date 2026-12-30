@@ -1,6 +1,10 @@
 // cspell:ignore nnew madmin
 import { describe, expect, test } from "bun:test";
 import {
+	ChunkConn,
+	frameMessage,
+} from "../../../2026-10-chr-extraction/ws3c/chunk.ts";
+import {
 	decodeM2,
 	type EncEntry,
 	encBytes,
@@ -312,12 +316,15 @@ describe("a login that does not finish", () => {
 	async function giveUp(chunk: string) {
 		const closed = Promise.withResolvers<void>();
 		let ticks: Timer | undefined;
+		let sent = 0;
 		const server = Bun.listen({
 			hostname: "127.0.0.1",
 			port: 0,
 			socket: {
 				open(s) {
-					ticks = setInterval(() => s.write(chunk), 20);
+					ticks = setInterval(() => {
+						sent += s.write(chunk);
+					}, 20);
 				},
 				data() {},
 				close: () => closed.resolve(),
@@ -332,7 +339,7 @@ describe("a login that does not finish", () => {
 				),
 			).rejects.toThrow("login deadline");
 			await closed.promise;
-			return performance.now() - t0;
+			return { ms: performance.now() - t0, sent };
 		} finally {
 			clearInterval(ticks);
 			server.stop(true);
@@ -344,8 +351,43 @@ describe("a login that does not finish", () => {
 		["silent", ""],
 		["busy, but never done", "\x64"],
 	])("%s: its socket is closed at the deadline", async (_, chunk) => {
-		const ms = await giveUp(chunk);
+		const { ms, sent } = await giveUp(chunk);
+		expect(sent > 0).toBe(chunk !== "");
 		expect(ms).toBeGreaterThan(190);
 		expect(ms).toBeLessThan(1000);
+	});
+
+	test("a router that answers with MSCHAP does not keep the socket", async () => {
+		const closed = Promise.withResolvers<void>();
+		const server = Bun.listen({
+			hostname: "127.0.0.1",
+			port: 0,
+			socket: {
+				open(s) {
+					s.write(frameMessage(0x06, new Uint8Array(33)));
+				},
+				data() {},
+				close: () => closed.resolve(),
+			},
+		});
+		try {
+			await expect(
+				AgentSession.open(
+					{ host: "127.0.0.1", port: server.port, user: "bob", pass: PASS },
+					{ label: "direct", secrets: [PASS] },
+				),
+			).rejects.toThrow("MSCHAP");
+			await closed.promise;
+		} finally {
+			server.stop(true);
+		}
+	});
+
+	test("nothing is connected once the limit has passed", async () => {
+		const gone = AbortSignal.abort(new Error("too late"));
+		// Port 1: a connect would fail with another error.
+		await expect(ChunkConn.open("127.0.0.1", 1, 1000, gone)).rejects.toThrow(
+			"too late",
+		);
 	});
 });

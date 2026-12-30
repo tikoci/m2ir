@@ -81,6 +81,7 @@ export class ChunkConn {
 		signal?: AbortSignal,
 	): Promise<ChunkConn> {
 		return new Promise((resolve, reject) => {
+			signal?.throwIfAborted();
 			const sock = connect({ host, port });
 			sock.setTimeout(timeoutMs);
 			sock.once("connect", () => resolve(new ChunkConn(sock)));

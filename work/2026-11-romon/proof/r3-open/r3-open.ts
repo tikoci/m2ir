@@ -7,12 +7,15 @@
  *
  * `lists` writes discovery frames of our own to the target's end of the link,
  * each from a new MAC, so no sequence of an earlier frame can refuse it.
+ * It copies a hello of the agent, and routers without secrets send none, so on
+ * a new lab another part has to run first.
  */
 import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { frameHmac, readAuth, seal } from "../../harness/auth.ts";
 import {
+	AddedRows,
 	evidenceName,
 	removeNewRows,
 	withCleanup,
@@ -64,18 +67,17 @@ async function call(m: Machine, method: string, path: string, body?: Json) {
 const setGlobal = (m: Machine, secrets: string) =>
 	call(m, "POST", "/tool/romon/set", { secrets });
 const PORTS = "/tool/romon/port";
-/** Written before the request, so a row whose reply is lost is known too. */
-const askedPorts = new Map<Machine, Set<unknown>>([
-	[agent, new Set()],
-	[target, new Set()],
+const added = new Map([
+	[agent, new AddedRows()],
+	[target, new AddedRows()],
 ]);
-async function addPort(m: Machine, body: Json): Promise<string> {
-	askedPorts.get(m)?.add(body["interface"]);
-	const r = (await call(m, "PUT", PORTS, body)) as Json;
-	return String(r[".id"]);
+const addedTo = (m: Machine) => added.get(m) ?? new AddedRows();
+const addPort = (m: Machine, body: Json) =>
+	addedTo(m).add(body, () => call(m, "PUT", PORTS, body));
+async function removePort(m: Machine, id: string): Promise<void> {
+	await call(m, "DELETE", `${PORTS}/${id}`);
+	addedTo(m).removed(id);
 }
-const removePort = (m: Machine, id: string) =>
-	call(m, "DELETE", `${PORTS}/${id}`);
 const portIds = async (m: Machine) =>
 	new Set(
 		((await m.rest.rest("GET", PORTS)) as Json[]).map((r) => String(r[".id"])),
@@ -288,9 +290,12 @@ async function counter(): Promise<void> {
 			type: typeOf(f),
 			n: readAuth(f.bytes, SECRETS).sequence,
 		}));
-		// An open link sends acks and discoveries of its own, on ether2 only.
-		if (list.some((x) => x.type !== HELLO))
-			throw new Error("r3-open: a link is open; run counter on a new lab");
+		// An open link sends frames of its own on ether2, and so does a discovery.
+		const others = new Set(list.map((x) => x.type).filter((t) => t !== HELLO));
+		if (others.size > 0)
+			throw new Error(
+				`r3-open: the agent sent type ${[...others].join(" and ")} besides hellos; run counter on a new lab`,
+			);
 		report({
 			label,
 			frames: list.map((x) => `type ${x.type} ${x.n}`),
@@ -332,7 +337,7 @@ const removePorts = (m: Machine) => () =>
 		},
 		PORTS,
 		knownPorts.get(m) ?? new Set(),
-		(row) => askedPorts.get(m)?.has(row["interface"]) ?? false,
+		addedTo(m).ours,
 	);
 
 await withCleanup(part, [

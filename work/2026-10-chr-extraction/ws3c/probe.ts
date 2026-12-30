@@ -298,7 +298,10 @@ export async function login(
 		await conn.write(frameMessage(0x06, p1));
 		const r1 = await conn.readMessage();
 		if (r1.tag !== 0x06) throw new Error(`phase1 reply tag ${r1.tag}`);
-		if (r1.payload.length === 33) return { mschap: true };
+		if (r1.payload.length === 33) {
+			conn.close();
+			return { mschap: true };
+		}
 		if (r1.payload.length !== 49) {
 			throw new Error(`phase1 reply ${r1.payload.length}B, want 49`);
 		}

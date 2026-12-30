@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+	AddedRows,
 	evidenceName,
 	inFlight,
 	removeNewRows,
@@ -173,5 +174,29 @@ describe("rows that were not there before", () => {
 		await expect(removeNewRows(r, "/ports", known, ours)).rejects.toThrow(
 			"1 new rows of /ports left",
 		);
+	});
+
+	const forbid = { interface: "ether1", forbid: "yes" };
+	const row = (id: string, flag: string) => ({
+		".id": id,
+		interface: "ether1",
+		forbid: flag,
+	});
+
+	test("an answered add owns its id only, until it is removed", async () => {
+		const added = new AddedRows();
+		expect(await added.add(forbid, async () => row("*5", "true"))).toBe("*5");
+		expect(added.ours(row("*5", "true"))).toBe(true);
+		expect(added.ours(row("*6", "true"))).toBe(false);
+		added.removed("*5");
+		expect(added.ours(row("*5", "true"))).toBe(false);
+	});
+
+	test("an add whose reply was lost owns a row with its settings", async () => {
+		const added = new AddedRows();
+		const lost = () => Promise.reject(new Error("reply lost"));
+		await expect(added.add(forbid, lost)).rejects.toThrow("reply lost");
+		expect(added.ours(row("*5", "true"))).toBe(true);
+		expect(added.ours(row("*5", "false"))).toBe(false);
 	});
 });

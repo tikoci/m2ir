@@ -53,6 +53,39 @@ export async function removeRows(router: Rest, list: string): Promise<number> {
 
 type Row = Record<string, string>;
 /**
+ * The rows a leg added to one menu. A row is ours by the id its reply gave, and
+ * no longer once we removed it. Only for an add whose reply was lost do the
+ * settings it asked for decide.
+ */
+export class AddedRows {
+	private readonly ids = new Set<string>();
+	private readonly unanswered = new Set<Record<string, unknown>>();
+
+	/** `put` sends `body` and returns the router's reply. */
+	async add(
+		body: Record<string, unknown>,
+		put: () => Promise<unknown>,
+	): Promise<string> {
+		this.unanswered.add(body);
+		const id = String(((await put()) as Row)[".id"]);
+		this.unanswered.delete(body);
+		this.ids.add(id);
+		return id;
+	}
+	removed(id: string): void {
+		this.ids.delete(id);
+	}
+	readonly ours = (row: Row): boolean =>
+		this.ids.has(row[".id"] ?? "") ||
+		[...this.unanswered].some((body) =>
+			Object.entries(body).every(([k, v]) => row[k] === asRead(v)),
+		);
+}
+/** REST reads a flag back as true or false. */
+const asRead = (v: unknown) =>
+	v === "yes" ? "true" : v === "no" ? "false" : String(v);
+
+/**
  * Remove the static rows of `path` that the leg made: `ours` tells them by what
  * it asked for, and `known` has the ids from before it. For menus where a row
  * cannot carry a name; one whose reply was lost is found too.
