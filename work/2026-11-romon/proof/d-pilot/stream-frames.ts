@@ -88,9 +88,12 @@ agent.captures.forEach(({ file }, i) => {
 		const kind = kindOf(rows);
 		if (seen.has(kind)) continue;
 		seen.add(kind);
-		const first = i === 0 ? firstPayload(rows) : undefined;
-		if (first && !payloads.some((p) => p.includes(`"stream":"${kind.slice(0, 2)}`)))
-			payloads.push(`${JSON.stringify({ stream: kind, ...first })}\n`);
+		const tag = kind.slice(0, 2);
+		// One of each is enough, and the only ones maskFirstPayload knows.
+		if (i === 0 && !payloads.some((p) => p.includes(`"stream":"${tag}`))) {
+			const first = firstPayload(rows);
+			if (first) payloads.push(`${JSON.stringify({ stream: kind, ...first })}\n`);
+		}
 		const t0 = rows[0]?.tMs ?? 0;
 		for (const r of rows) {
 			const tMs = Math.round((r.tMs - t0) * 10) / 10;

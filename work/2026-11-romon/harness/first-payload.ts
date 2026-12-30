@@ -1,30 +1,44 @@
 /**
  * The first payload of a WinBox stream over RoMON, masked so that it can be
- * committed. An allowlist, not a filter: only the two messages the pilot
- * captured pass, and anything else throws without quoting bytes. A secret
- * nobody listed therefore cannot get through.
+ * committed. Only the two messages the pilot captured pass: with the names
+ * and the key overwritten, every byte must equal the masked message below.
+ * So the result is always one of these two constants, and anything else
+ * throws without quoting bytes.
  */
-import { decodeM2 } from "../../2026-10-chr-extraction/ws3c/m2.ts";
-import { losslessValue } from "../../2026-11-winbox-attributes/harness/capture.ts";
+interface KnownMessage {
+	replaced: string[];
+	/** Where the name of this account is written. */
+	name: { of: "agentUser" | "targetUser"; at: number[]; size: number };
+	/** Bytes to zero, from and to. */
+	key?: [number, number];
+	masked: string;
+}
 
-const [TAG_PLAIN, TAG_LOGIN] = [1, 6];
-const PUBLIC_KEY = 32;
-const M2_START = 4;
-const TRACE = "tcp-msg(winbox):";
-
-/** The one plaintext message allowed: GET of the identity, [24,1]. */
-const identityRead = (name: string) => [
-	["0xff0001", "0x88", [24, 1]],
-	["0xff0002", "0x88", [2, 262, 0, 11]],
-	["0xff001c", "0xa0", [`${TRACE}${name}@10.0.2.2`, "msg-proxy-7.25.3"]],
-	["0xff0005", "0x1", true],
-	["0xff001b", "0x9", 1],
-	["0xff000b", "0x8", 65536],
-	["0xff0010", "0x9", 3],
-	["0xff0006", "0x9", 32],
-	["0xff0007", "0x8", 0xfe000d],
-	["0xff0013", "0x18", "hex:00000000000000000000ffff0a000202"],
-	["0xff000a", "0x21", name],
+const KNOWN: KnownMessage[] = [
+	{
+		// EC-SRP5 login: [length][06][user][00][32-byte public key][parity]
+		replaced: ["user", "public key"],
+		name: { of: "targetUser", at: [2], size: 10 },
+		key: [13, 45],
+		masked: [
+			"2c06757575757575757575750000000000000000000000000000000000000000",
+			"0000000000000000000000000001",
+		].join(""),
+	},
+	{
+		// Plaintext M2: GET of the identity, [24,1]. The name is in the trace
+		// (SYS key 0x1c) and in the last field (0x0a).
+		replaced: ["agent user"],
+		name: { of: "agentUser", at: [66, 164], size: 11 },
+		masked: [
+			"ad0100ab4d320100ff88020018000000010000000200ff880400020000000601",
+			"0000000000000b0000001c00ffa0020024007463702d6d73672877696e626f78",
+			"293a61616161616161616161614031302e302e322e3210006d73672d70726f78",
+			"792d372e32352e330500ff011b00ff09010b00ff08000001001000ff09030600",
+			"ff09200700ff080d00fe001300ff1800000000000000000000ffff0a0002020a",
+			"00ff210b6161616161616161616161",
+		].join(""),
+	},
 ];
 
 export interface MaskedPayload {
@@ -36,49 +50,16 @@ export function maskFirstPayload(
 	payload: Uint8Array,
 	names: { agentUser: string; targetUser: string },
 ): MaskedPayload {
-	const refuse = (why: string): never => {
-		throw new Error(`maskFirstPayload: ${why}`);
-	};
-	if (!names.agentUser || !names.targetUser) return refuse("needs both names");
-	const p = Buffer.from(payload);
-	if (p.length < M2_START || p[0] !== p.length - 2)
-		return refuse("not one whole chunk");
-	if (p[1] === TAG_LOGIN) {
-		// [length][06][user][00][32-byte public key][parity]
-		const user = Buffer.from(names.targetUser);
-		const zero = 2 + user.length;
-		if (
-			p.length !== zero + 1 + PUBLIC_KEY + 1 ||
-			!p.subarray(2, zero).equals(user) ||
-			p[zero] !== 0 ||
-			(p[p.length - 1] ?? 0) > 1
-		)
-			return refuse("not the expected login message");
-		p.fill("u", 2, zero).fill(0, zero + 1, zero + 1 + PUBLIC_KEY);
-		return { replaced: ["user", "public key"], payloadHex: p.toString("hex") };
+	for (const { replaced, name, key, masked } of KNOWN) {
+		const p = Buffer.from(payload);
+		const user = Buffer.from(names[name.of]);
+		const placeholder = name.of === "agentUser" ? "a" : "u";
+		if (p.length !== masked.length / 2 || user.length !== name.size) continue;
+		if (!name.at.every((at) => p.subarray(at, at + name.size).equals(user)))
+			continue;
+		for (const at of name.at) p.fill(placeholder, at, at + name.size);
+		if (key) p.fill(0, ...key);
+		if (p.toString("hex") === masked) return { replaced, payloadHex: masked };
 	}
-	if (p[1] !== TAG_PLAIN) return refuse("unknown framing");
-	if (p.readUInt16BE(2) !== p.length - M2_START)
-		return refuse("inner length does not fit");
-	/** Is it the identity read, sent by `name`? */
-	const isReadBy = (name: string) => {
-		try {
-			const seen = decodeM2(p.subarray(M2_START)).entries.map((e) => [
-				`0x${e.fullKey.toString(16).padStart(6, "0")}`,
-				`0x${e.tcode.toString(16)}`,
-				losslessValue(e.value),
-			]);
-			return JSON.stringify(seen) === JSON.stringify(identityRead(name));
-		} catch {
-			return false; // the decoder quotes bytes, so its error is dropped
-		}
-	};
-	if (!isReadBy(names.agentUser))
-		return refuse("not the expected plaintext message");
-	// The name is in two places: inside the trace, and as the last field.
-	const size = Buffer.byteLength(names.agentUser);
-	const trace = p.indexOf(`${TRACE}${names.agentUser}@`) + TRACE.length;
-	for (const at of [trace, p.length - size]) p.fill("a", at, at + size);
-	if (!isReadBy("a".repeat(size))) return refuse("masking went wrong");
-	return { replaced: ["agent user"], payloadHex: p.toString("hex") };
+	throw new Error("maskFirstPayload: not one of the captured messages");
 }
