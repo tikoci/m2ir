@@ -1,0 +1,541 @@
+{
+	"cases": [
+		{
+			"case": "control",
+			"read back": {
+				"service": [
+					{
+						"name": "winbox",
+						"disabled": "false",
+						"available-from": "",
+						"max-sessions": "20"
+					}
+				],
+				"user": {
+					"name": "lab-target",
+					"group": "full",
+					"address": ""
+				}
+			},
+			"relayed": {
+				"status": "open",
+				"ms": 13
+			},
+			"read": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"link opened before": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"direct login": "open",
+			"log": [
+				"system,info,account: user lab-target logged in by romon 02:46:80:1E:64:E3 via winbox",
+				"system,info,account: user lab-target logged in from 10.0.2.2 via winbox"
+			]
+		},
+		{
+			"case": "service: another network",
+			"read back": {
+				"service": [
+					{
+						"name": "winbox",
+						"disabled": "false",
+						"available-from": "203.0.113.0/24",
+						"max-sessions": "20"
+					}
+				],
+				"user": {
+					"name": "lab-target",
+					"group": "full",
+					"address": ""
+				}
+			},
+			"relayed": {
+				"status": "open",
+				"ms": 11
+			},
+			"read": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"link opened before": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"direct login": "failed after 21 ms: ws3c: socket closed",
+			"log": [
+				"system,info,account: user lab-target logged in by romon 02:46:80:1E:64:E3 via winbox",
+				"warning: denied winbox/dude connect from 10.0.2.2"
+			]
+		},
+		{
+			"case": "service: the client's network",
+			"read back": {
+				"service": [
+					{
+						"name": "winbox",
+						"disabled": "false",
+						"available-from": "10.0.2.0/24",
+						"max-sessions": "20"
+					}
+				],
+				"user": {
+					"name": "lab-target",
+					"group": "full",
+					"address": ""
+				}
+			},
+			"relayed": {
+				"status": "open",
+				"ms": 15
+			},
+			"read": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			},
+			"link opened before": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"direct login": "open",
+			"log": [
+				"system,info,account: user lab-target logged in by romon 02:46:80:1E:64:E3 via winbox",
+				"system,info,account: user lab-target logged in from 10.0.2.2 via winbox"
+			]
+		},
+		{
+			"case": "service: any IPv4",
+			"read back": {
+				"service": [
+					{
+						"name": "winbox",
+						"disabled": "false",
+						"available-from": "0.0.0.0/0",
+						"max-sessions": "20"
+					}
+				],
+				"user": {
+					"name": "lab-target",
+					"group": "full",
+					"address": ""
+				}
+			},
+			"relayed": {
+				"status": "open",
+				"ms": 15
+			},
+			"read": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			},
+			"link opened before": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			},
+			"direct login": "open",
+			"log": [
+				"system,info,account: user lab-target logged in by romon 02:46:80:1E:64:E3 via winbox",
+				"system,info,account: user lab-target logged in from 10.0.2.2 via winbox"
+			]
+		},
+		{
+			"case": "service: any IPv6",
+			"read back": {
+				"service": [
+					{
+						"name": "winbox",
+						"disabled": "false",
+						"available-from": "::/0",
+						"max-sessions": "20"
+					}
+				],
+				"user": {
+					"name": "lab-target",
+					"group": "full",
+					"address": ""
+				}
+			},
+			"relayed": {
+				"status": "open",
+				"ms": 16
+			},
+			"read": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			},
+			"link opened before": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			},
+			"direct login": "open",
+			"log": [
+				"system,info,account: user lab-target logged in by romon 02:46:80:1E:64:E3 via winbox",
+				"system,info,account: user lab-target logged in from 10.0.2.2 via winbox"
+			]
+		},
+		{
+			"case": "user: another network",
+			"read back": {
+				"service": [
+					{
+						"name": "winbox",
+						"disabled": "false",
+						"available-from": "",
+						"max-sessions": "20"
+					}
+				],
+				"user": {
+					"name": "lab-target",
+					"group": "full",
+					"address": "203.0.113.0/24"
+				}
+			},
+			"relayed": {
+				"status": "open",
+				"ms": 14
+			},
+			"read": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			},
+			"link opened before": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			},
+			"direct login": "failed after 60 ms: server confirmation mismatch (bad user/pass/math?)",
+			"log": [
+				"system,info,account: user lab-target logged in by romon 02:46:80:1E:64:E3 via winbox",
+				"system,error,critical: login failure for user lab-target from 10.0.2.2 via winbox"
+			]
+		},
+		{
+			"case": "user: the client's network",
+			"read back": {
+				"service": [
+					{
+						"name": "winbox",
+						"disabled": "false",
+						"available-from": "",
+						"max-sessions": "20"
+					}
+				],
+				"user": {
+					"name": "lab-target",
+					"group": "full",
+					"address": "10.0.2.0/24"
+				}
+			},
+			"relayed": {
+				"status": "open",
+				"ms": 16
+			},
+			"read": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			},
+			"link opened before": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			},
+			"direct login": "open",
+			"log": [
+				"system,info,account: user lab-target logged in by romon 02:46:80:1E:64:E3 via winbox",
+				"system,info,account: user lab-target logged in from 10.0.2.2 via winbox"
+			]
+		},
+		{
+			"case": "user: any IPv4",
+			"read back": {
+				"service": [
+					{
+						"name": "winbox",
+						"disabled": "false",
+						"available-from": "",
+						"max-sessions": "20"
+					}
+				],
+				"user": {
+					"name": "lab-target",
+					"group": "full",
+					"address": "0.0.0.0/0"
+				}
+			},
+			"relayed": {
+				"status": "open",
+				"ms": 14
+			},
+			"read": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			},
+			"link opened before": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			},
+			"direct login": "open",
+			"log": [
+				"system,info,account: user lab-target logged in by romon 02:46:80:1E:64:E3 via winbox",
+				"system,info,account: user lab-target logged in from 10.0.2.2 via winbox"
+			]
+		},
+		{
+			"case": "user: any IPv6",
+			"read back": {
+				"service": [
+					{
+						"name": "winbox",
+						"disabled": "false",
+						"available-from": "",
+						"max-sessions": "20"
+					}
+				],
+				"user": {
+					"name": "lab-target",
+					"group": "full",
+					"address": "::/0"
+				}
+			},
+			"relayed": {
+				"status": "open",
+				"ms": 16
+			},
+			"read": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			},
+			"link opened before": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"direct login": "open",
+			"log": [
+				"system,info,account: user lab-target logged in by romon 02:46:80:1E:64:E3 via winbox",
+				"system,info,account: user lab-target logged in from 10.0.2.2 via winbox"
+			]
+		},
+		{
+			"case": "control again",
+			"read back": {
+				"service": [
+					{
+						"name": "winbox",
+						"disabled": "false",
+						"available-from": "",
+						"max-sessions": "20"
+					}
+				],
+				"user": {
+					"name": "lab-target",
+					"group": "full",
+					"address": ""
+				}
+			},
+			"relayed": {
+				"status": "open",
+				"ms": 16
+			},
+			"read": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			},
+			"link opened before": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			},
+			"direct login": "open",
+			"log": [
+				"system,info,account: user lab-target logged in by romon 02:46:80:1E:64:E3 via winbox",
+				"system,info,account: user lab-target logged in from 10.0.2.2 via winbox"
+			]
+		}
+	],
+	"before": {
+		"agent": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent-noromon",
+					"group": "lab-noromon",
+					"address": ""
+				}
+			]
+		},
+		"target": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nowinbox",
+					"group": "lab-nowinbox",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nossh",
+					"group": "lab-nossh",
+					"address": ""
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent-noromon",
+					"group": "lab-noromon",
+					"address": ""
+				}
+			]
+		},
+		"target": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nowinbox",
+					"group": "lab-nowinbox",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nossh",
+					"group": "lab-nossh",
+					"address": ""
+				}
+			]
+		}
+	},
+	"writes": 16
+}

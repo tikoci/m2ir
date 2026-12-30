@@ -273,12 +273,13 @@ relay:
     status: observed
     promoted_part: "profiles/winbox-ipc/mproxy.yaml romon-relay link-end.not-ended-by"
     tested_by: W4
-    result: "closing the agent session leaves links open: 10 of 10 still exchanged ACKs 3 to 5 minutes later. The reaping rule waits for W4"
+    result: "disproven for 7.25.3 by W4: REMOVEOBJ of the link's own row in the target's [13, 4], through the link, ends it, for a user with the reboot policy. Seven other requests did not. The agent sweeps every 180 s and ends links without data from the target for 120 s; a full agent ends those not used for 1.5 s when somebody logs in directly (proof/w4-lifetime). Not reviewed"
   - id: W-session-limit
     claim: "an agent holds 100 WinBox and Dude sessions, dead links included"
     sources: [S11, "static_recon_r01: string 'too many winbox/dude sessions'"]
-    status: candidate
+    status: observed
     tested_by: W4
+    result: "100 is the limit for direct logins, on the agent and on the target, and links count for it; links are not refused, 300 opened. max-sessions of the winbox service has no part in it (proof/w4-lifetime). Not reviewed"
   - id: W-romon-handlers
     claim: "[127,1] ports (1 interface, 2 forbid, 3 cost, 4 secrets), [127,2] settings (1 enabled, 2 id, 3 secrets, 0x65 current id) and ping, [127,4] discovery (1 address to 0xa uptime)"
     sources: ["static: roteros .jg in 7.25.3", S11]

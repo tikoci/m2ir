@@ -1,0 +1,59 @@
+# cspell:ignore centrs BRKPATH
+complete: true
+date: 2026-12-30
+worker: coordinator
+leg: W4-lifetime
+verdict: "COMPLETE 162w+0r in the kept files, not reviewed: a client ends a link by removing the link's session row on the target; the agent ends links that got nothing from the target for 120 s, in a sweep every 180 s; links are never refused but take the 100 slots of direct WinBox logins on both routers; the address lists of the winbox service and of the user do not hold for a login through an agent"
+spend: { approved: "120w+0r in leg-w4.yaml, own CHRs", spent: "OVER BUDGET: 162w+0r for the kept runs (address 16, end 1, row 12, policy 36, close 1, idle 54, limit 14, full 22, evict 6), 87w+0r for earlier runs of address, row and policy, 10w for the lab", machines: [romon-agent, romon-target] }
+tooling:
+  script: "w4.ts address | end | row | policy | close | idle | limit | full | evict, on harness/leg.ts"
+  shape: "one part per run; every setting is put back and compared; the lab's RoMON is turned off and on before each filling, which ends all links"
+  validation: "every REST command passed centrs explain (explain-*.json); services, users and RoMON read back equal to the start in every part"
+coverage: "one agent, one target, one hop, both 7.25.3 x86 CHRs. One target user name for most links"
+proven:
+  - "P-w4-address: with 203.0.113.0/24 as the target's `/ip/service` winbox address list (available-from), or as the address of the target user, a direct login from 10.0.2.2 failed and a login through the agent worked, as did a link opened before. Lists that hold the client's network, 0.0.0.0/0 or ::/0 let both in (address, 10 cases; two whole runs before gave the same)"
+  - "P-w4-end: REMOVEOBJ 0xfe0006 to [2, link, 13, 4] with the id of the link's own row in 0xfe0001 ends the link. The request itself gets no reply; the logout 0xfe0014 for the link comes 6 to 13 ms after it, the row is gone, and the link id gets 0xfe0002 (end, row, policy: 5 of 5 in the kept files)"
+  - "P-w4-end-other: the same request for the row of another link is answered `ok` and ends that link. The user need not own the row: a member of the default group `read` ended links of a member of `full`, through a link, from a direct session and over REST (row)"
+  - "P-w4-end-policy: it takes the `reboot` policy. A group with read and winbox got 0xfe0009, and so did one with any single further policy but reboot (policy, 15 groups, each read back). The default groups read, write and full have it"
+  - "P-w4-end-wire: the target closes the stream (segment type 4) and the agent answers with a 4 (end, stream lists)"
+  - "P-w4-not-ended: these did not end a link: 0xfe0014 to [2, link] as a request or without a request id, to [0xff0003, link], to [2] with the link id, to [2, link, 2] and to [2, link, 13, 4]; REMOVEOBJ to [2] with the link id (end, one try each)"
+  - "P-w4-closed-session: closing the client's socket, or removing its session on the agent, does not end its links. They live as long as an idle link of a session that is still open (close, 3 links each)"
+  - "P-w4-sweep: the agent ends idle links itself, all at the same moment, every 180 s: at 377 and 557 s of the capture (close), and 8 periods later at three sweeps 180 s apart (idle). A sweep takes each link that got no data from the target for 120 s: 123.5 s ended, 113.5 s stayed (idle, 30 links 10 s apart), 119.4 s stayed (close). So an idle link lives 120 to 300 s"
+  - "P-w4-sweep-activity: a link read every 50 s or 100 s stayed for 530 s, and so did one that only got pushes. Logouts of other links that the agent passes on through a link do not count: 68 links ended 118.4 to 119.2 s after such a message and 151 s after the last data of the target (close)"
+  - "P-w4-direct-idle: direct sessions to the agent and to the target, idle for 9 minutes, were not ended (idle)"
+  - "P-w4-no-link-limit: 300 links opened through one session, all answered reads at the same time, and the next connect opened too, 2 of 2 times. `max-sessions` 5 on either router changed nothing: 12 links opened, and a direct login worked (limit)"
+  - "P-w4-slots: links count for the limit on direct logins, on both routers. The last direct login that worked had 98 links and 1 other session on the agent, and 99 links on the target. After that the router closes the socket and logs `too many winbox/dude sessions, drop connect from <address>` (full, limit). So 100 sessions fit, the new one included"
+  - "P-w4-evict: a direct login to an agent that is full makes the agent end every link not used for 1.5 s, also links whose session is open, and the login works. In 3 rounds the youngest link ended was last used 1500 to 1512 ms before, the oldest one kept 1447 to 1458 ms (evict). If all links are fresher the login is dropped (limit, first filling)"
+  - "P-w4-evict-not-by: neither a connect of another session nor waiting 10 s makes a full agent end links, and a direct login to a full target is dropped and ends none, 2 of 2 rounds each (full)"
+disproven:
+  - "W-close, tik4net's account that nothing a client sends ends a link"
+  - "W-session-limit as a limit on links: 100 is the limit for direct logins, and links count for it"
+  - "that `max-sessions` of the winbox service, default 20, limits WinBox sessions: 12 links and a direct login worked with 5"
+unresolved:
+  - "U-w4-own-row: nothing the client gets names its own row. A list of [13, 4] right after the connect has it as the newest row with the target user's name and the agent's address in 0x0b, but another client's link could come in between. Next: look for the id in what the login gives"
+  - "U-w4-target-slots: an agent holding 100 links to one target closes that target to direct WinBox logins, for up to 300 s if they are idle. Nothing tried here freed them sooner"
+  - "U-w4-slow-connect: a connect right after a session with 300 links closed took 1021 and 1024 ms, against 15 ms 3 s after such a close. Not looked into"
+  - "U-w4-max-sessions: what `max-sessions` of the winbox service does limit. Not a RoMON question"
+corrections:
+  - "The first run of `policy` set a group's policies without naming the others. RouterOS then keeps the ones set before, so every policy after reboot seemed enough. The script now names each and reads them back"
+  - "The address list of a service reads back as `available-from`; the first two runs of `address` looked for `address` and did not show it. A set accepts both names"
+  - "`limit` alone looked inconsistent: 292 links ended after its last filling and none after its first. The links had been used 2.05 and 1.44 s before the login, on both sides of the 1.5 s that `evict` then measured"
+notes:
+  - "For centrs, advice and not router behaviour: one link per target, reused; end it by its row when done; send something at least every 100 s or expect to connect again; never leave links behind, because 100 of them close both routers to direct WinBox logins"
+  - "`stream` lists leave out bare acks. Times in control-idle.json are the capture's, in seconds since 1970"
+  - "The transcripts of limit, full and evict (5 MB) stay in LAB_DIR/transcripts/w4 on the lab Mac; their control files are committed"
+evidence_paths:
+  - work/2026-11-romon/proof/w4-lifetime/control-address.json
+  - work/2026-11-romon/proof/w4-lifetime/control-end.json
+  - work/2026-11-romon/proof/w4-lifetime/control-row.json
+  - work/2026-11-romon/proof/w4-lifetime/control-policy.json
+  - work/2026-11-romon/proof/w4-lifetime/control-close.json
+  - work/2026-11-romon/proof/w4-lifetime/control-idle.json
+  - work/2026-11-romon/proof/w4-lifetime/control-limit.json
+  - work/2026-11-romon/proof/w4-lifetime/control-full.json
+  - work/2026-11-romon/proof/w4-lifetime/control-evict.json
+  - work/2026-11-romon/proof/w4-lifetime/step-w4-end.jsonl
+  - work/2026-11-romon/proof/w4-lifetime/step-w4-row.jsonl
+  - work/2026-11-romon/proof/w4-lifetime/lab/control-setup.json
+vm_state: "both removed after the leg"
+tiers: "TIER 1: transcripts and router lists. Stream times come from the raw pcap, which is not committed"

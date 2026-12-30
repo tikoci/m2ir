@@ -1,0 +1,23 @@
+# W4, link lifetime and fan-out (#24 question 4). Own CHRs only, never a router anyone else uses.
+id: W4-lifetime
+kind: write-leg
+status: complete
+question: "How does a client end a link, when does the agent or the target drop dead ones, how many fit, and do the target's address lists hold for a login through an agent?"
+hypotheses:
+  - "W-close: nothing the client sends ends a link (tik4net, 7.24.x). Not tried there: removing the link's own row in the target's session list, through the link"
+  - "W-session-limit: an agent holds 100 WinBox and Dude sessions, dead links included (tik4net, 7.24.x)"
+  - "the winbox service's max-sessions (default 20 by the CLI reference) counts relayed sessions, on either router"
+vm: { agent: romon-agent, target: romon-target, routeros: 7.25.3 }
+budget: { counted_writes: 120, spent: "259 with the lab, over budget; see report.yaml", reboots: 0, sessions: 330, itemized: "address 24 connects, end 10, close 8, limit up to 130 twice and 12 twice" }
+parts:
+  - { id: address, do: "service and user address lists, one value at a time, relayed and direct" }
+  - { id: end, do: "ten ways to end a link, one per link; a read, the target's session list and the stream afterwards" }
+  - { id: close, do: "links left by a closed and by a removed agent session, watched for 12 minutes; one link in use and one idle as controls" }
+  - { id: row, do: "removal of a session row by users of four groups: their own, another link's, another user's; relayed, direct and REST" }
+  - { id: policy, do: "read and winbox plus one policy at a time" }
+  - { id: idle, do: "30 idle links 10 s apart, two read links, one with pushes, two direct sessions, 9 minutes" }
+  - { id: full, do: "the count at which direct logins fail; then 120 links and one trigger at a time" }
+  - { id: evict, do: "120 links last used 50 ms apart, then a direct login to the agent" }
+  - { id: limit, do: "links until a refusal, with max-sessions as set up, 5 on the target, 5 on the agent; then the opener closes" }
+stop_conditions: ["ownership does not match", "a part does not restore", "check-redaction.ts finds a credential"]
+restore: "every part puts settings back and compares; lab.ts down removes the machines"

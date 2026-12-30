@@ -1,0 +1,695 @@
+{
+	"cases": [
+		{
+			"case": "read",
+			"rows": {
+				"mine": 175,
+				"other": 176,
+				"theirs": [
+					172,
+					173,
+					174
+				]
+			},
+			"sessions as the link lists them": {
+				"rows in all": 10,
+				"rows of this part": [
+					{
+						"0x000005": false,
+						"0x000004": 1,
+						"0x000006": 0,
+						"0x000008": 1,
+						"0xfe0001": 171,
+						"0x000001": 1798664633,
+						"0x000003": 33685514,
+						"0x000002": "lab-target-read"
+					},
+					{
+						"0x000005": false,
+						"0x00000a": true,
+						"0x000004": 1,
+						"0x000006": 2,
+						"0x000008": 3,
+						"0xfe0001": 172,
+						"0x000001": 1798664633,
+						"0x00000b": "hex:0246801e64e3",
+						"0x000002": "lab-target"
+					},
+					{
+						"0x000005": false,
+						"0x00000a": true,
+						"0x000004": 1,
+						"0x000006": 2,
+						"0x000008": 3,
+						"0xfe0001": 173,
+						"0x000001": 1798664633,
+						"0x00000b": "hex:0246801e64e3",
+						"0x000002": "lab-target"
+					},
+					{
+						"0x000005": false,
+						"0x00000a": true,
+						"0x000004": 1,
+						"0x000006": 2,
+						"0x000008": 3,
+						"0xfe0001": 174,
+						"0x000001": 1798664633,
+						"0x00000b": "hex:0246801e64e3",
+						"0x000002": "lab-target"
+					},
+					{
+						"0x000005": false,
+						"0x00000a": true,
+						"0x000004": 1,
+						"0x000006": 0,
+						"0x000008": 1,
+						"0xfe0001": 175,
+						"0x000001": 1798664634,
+						"0x00000b": "hex:0246801e64e3",
+						"0x000002": "lab-target-read"
+					},
+					{
+						"0x000005": false,
+						"0x00000a": true,
+						"0x000004": 1,
+						"0x000006": 0,
+						"0x000008": 1,
+						"0xfe0001": 176,
+						"0x000001": 1798664634,
+						"0x00000b": "hex:0246801e64e3",
+						"0x000002": "lab-target-read"
+					}
+				]
+			},
+			"removes a row of lab-target": {
+				"answer": {
+					"status": "ok",
+					"ms": 6,
+					"errno": null,
+					"errstr": null
+				},
+				"logout ms": 13
+			},
+			"removes a row of lab-target, from a direct session": {
+				"answer": {
+					"status": "ok",
+					"ms": 3,
+					"errno": null,
+					"errstr": null
+				},
+				"logout ms": 7
+			},
+			"removes a row of lab-target, over REST": {
+				"may read the list": 200,
+				"answer": {
+					"status": 204,
+					"body": ""
+				},
+				"gone": true
+			},
+			"removes the row of its other link": {
+				"answer": {
+					"status": "ok",
+					"ms": 5,
+					"errno": null,
+					"errstr": null
+				},
+				"logout ms": 8
+			},
+			"removes its own row": {
+				"answer": {
+					"status": "timeout",
+					"ms": 1500
+				},
+				"logout ms": 13
+			},
+			"still listed": []
+		},
+		{
+			"case": "full",
+			"rows": {
+				"mine": 183,
+				"other": 184,
+				"theirs": [
+					180,
+					181,
+					182
+				]
+			},
+			"sessions as the link lists them": {
+				"rows in all": 13,
+				"rows of this part": [
+					{
+						"0x000005": false,
+						"0x000004": 1,
+						"0x000006": 0,
+						"0x000008": 1,
+						"0xfe0001": 171,
+						"0x000001": 1798664633,
+						"0x000003": 33685514,
+						"0x000002": "lab-target-read"
+					},
+					{
+						"0x000005": false,
+						"0x000004": 13,
+						"0x000006": 0,
+						"0x000008": 1,
+						"0xfe0001": 177,
+						"0x000001": 1798664634,
+						"0x000003": 33685514,
+						"0x000002": "lab-target-read"
+					},
+					{
+						"0x000005": false,
+						"0x000004": 9,
+						"0x000006": 0,
+						"0x000008": 1,
+						"0xfe0001": 178,
+						"0x000001": 1798664634,
+						"0x000002": "lab-target-read"
+					},
+					{
+						"0x000005": false,
+						"0x000004": 1,
+						"0x000006": 2,
+						"0x000008": 3,
+						"0xfe0001": 179,
+						"0x000001": 1798664636,
+						"0x000003": 33685514,
+						"0x000002": "lab-target-full"
+					},
+					{
+						"0x000005": false,
+						"0x00000a": true,
+						"0x000004": 1,
+						"0x000006": 2,
+						"0x000008": 3,
+						"0xfe0001": 180,
+						"0x000001": 1798664636,
+						"0x00000b": "hex:0246801e64e3",
+						"0x000002": "lab-target"
+					},
+					{
+						"0x000005": false,
+						"0x00000a": true,
+						"0x000004": 1,
+						"0x000006": 2,
+						"0x000008": 3,
+						"0xfe0001": 181,
+						"0x000001": 1798664636,
+						"0x00000b": "hex:0246801e64e3",
+						"0x000002": "lab-target"
+					},
+					{
+						"0x000005": false,
+						"0x00000a": true,
+						"0x000004": 1,
+						"0x000006": 2,
+						"0x000008": 3,
+						"0xfe0001": 182,
+						"0x000001": 1798664636,
+						"0x00000b": "hex:0246801e64e3",
+						"0x000002": "lab-target"
+					},
+					{
+						"0x000005": false,
+						"0x00000a": true,
+						"0x000004": 1,
+						"0x000006": 2,
+						"0x000008": 3,
+						"0xfe0001": 183,
+						"0x000001": 1798664636,
+						"0x00000b": "hex:0246801e64e3",
+						"0x000002": "lab-target-full"
+					},
+					{
+						"0x000005": false,
+						"0x00000a": true,
+						"0x000004": 1,
+						"0x000006": 2,
+						"0x000008": 3,
+						"0xfe0001": 184,
+						"0x000001": 1798664636,
+						"0x00000b": "hex:0246801e64e3",
+						"0x000002": "lab-target-full"
+					}
+				]
+			},
+			"removes a row of lab-target": {
+				"answer": {
+					"status": "ok",
+					"ms": 4,
+					"errno": null,
+					"errstr": null
+				},
+				"logout ms": 11
+			},
+			"removes a row of lab-target, from a direct session": {
+				"answer": {
+					"status": "ok",
+					"ms": 5,
+					"errno": null,
+					"errstr": null
+				},
+				"logout ms": 7
+			},
+			"removes a row of lab-target, over REST": {
+				"may read the list": 200,
+				"answer": {
+					"status": 204,
+					"body": ""
+				},
+				"gone": true
+			},
+			"removes the row of its other link": {
+				"answer": {
+					"status": "ok",
+					"ms": 5,
+					"errno": null,
+					"errstr": null
+				},
+				"logout ms": 7
+			},
+			"removes its own row": {
+				"answer": {
+					"status": "timeout",
+					"ms": 1500
+				},
+				"logout ms": 8
+			},
+			"still listed": []
+		},
+		{
+			"case": "lab-read-only",
+			"rows": {
+				"mine": 191,
+				"other": 192,
+				"theirs": [
+					188,
+					189,
+					190
+				]
+			},
+			"sessions as the link lists them": {
+				"rows in all": 16,
+				"rows of this part": [
+					{
+						"0x000005": false,
+						"0x000004": 1,
+						"0x000006": 0,
+						"0x000008": 1,
+						"0xfe0001": 171,
+						"0x000001": 1798664633,
+						"0x000003": 33685514,
+						"0x000002": "lab-target-read"
+					},
+					{
+						"0x000005": false,
+						"0x000004": 13,
+						"0x000006": 0,
+						"0x000008": 1,
+						"0xfe0001": 177,
+						"0x000001": 1798664634,
+						"0x000003": 33685514,
+						"0x000002": "lab-target-read"
+					},
+					{
+						"0x000005": false,
+						"0x000004": 9,
+						"0x000006": 0,
+						"0x000008": 1,
+						"0xfe0001": 178,
+						"0x000001": 1798664634,
+						"0x000002": "lab-target-read"
+					},
+					{
+						"0x000005": false,
+						"0x000004": 1,
+						"0x000006": 2,
+						"0x000008": 3,
+						"0xfe0001": 179,
+						"0x000001": 1798664636,
+						"0x000003": 33685514,
+						"0x000002": "lab-target-full"
+					},
+					{
+						"0x000005": false,
+						"0x000004": 13,
+						"0x000006": 2,
+						"0x000008": 3,
+						"0xfe0001": 185,
+						"0x000001": 1798664636,
+						"0x000003": 33685514,
+						"0x000002": "lab-target-full"
+					},
+					{
+						"0x000005": false,
+						"0x000004": 9,
+						"0x000006": 2,
+						"0x000008": 3,
+						"0xfe0001": 186,
+						"0x000001": 1798664636,
+						"0x000002": "lab-target-full"
+					},
+					{
+						"0x000005": false,
+						"0x000004": 1,
+						"0x000006": 0,
+						"0x000008": 9,
+						"0xfe0001": 187,
+						"0x000001": 1798664638,
+						"0x000003": 33685514,
+						"0x000002": "lab-target-lab-read-only"
+					},
+					{
+						"0x000005": false,
+						"0x00000a": true,
+						"0x000004": 1,
+						"0x000006": 2,
+						"0x000008": 3,
+						"0xfe0001": 188,
+						"0x000001": 1798664638,
+						"0x00000b": "hex:0246801e64e3",
+						"0x000002": "lab-target"
+					},
+					{
+						"0x000005": false,
+						"0x00000a": true,
+						"0x000004": 1,
+						"0x000006": 2,
+						"0x000008": 3,
+						"0xfe0001": 189,
+						"0x000001": 1798664638,
+						"0x00000b": "hex:0246801e64e3",
+						"0x000002": "lab-target"
+					},
+					{
+						"0x000005": false,
+						"0x00000a": true,
+						"0x000004": 1,
+						"0x000006": 2,
+						"0x000008": 3,
+						"0xfe0001": 190,
+						"0x000001": 1798664638,
+						"0x00000b": "hex:0246801e64e3",
+						"0x000002": "lab-target"
+					},
+					{
+						"0x000005": false,
+						"0x00000a": true,
+						"0x000004": 1,
+						"0x000006": 0,
+						"0x000008": 9,
+						"0xfe0001": 191,
+						"0x000001": 1798664638,
+						"0x00000b": "hex:0246801e64e3",
+						"0x000002": "lab-target-lab-read-only"
+					},
+					{
+						"0x000005": false,
+						"0x00000a": true,
+						"0x000004": 1,
+						"0x000006": 0,
+						"0x000008": 9,
+						"0xfe0001": 192,
+						"0x000001": 1798664638,
+						"0x00000b": "hex:0246801e64e3",
+						"0x000002": "lab-target-lab-read-only"
+					}
+				]
+			},
+			"removes a row of lab-target": {
+				"answer": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				},
+				"logout ms": null
+			},
+			"removes a row of lab-target, from a direct session": {
+				"answer": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0009",
+					"errstr": null
+				},
+				"logout ms": null
+			},
+			"removes a row of lab-target, over REST": {
+				"may read the list": 500,
+				"answer": {
+					"status": 500,
+					"body": "{\"detail\":\"std failure: not allowed (9)\",\"error\":500,\"message\":\"Internal Server Error\"}"
+				},
+				"gone": false
+			},
+			"removes the row of its other link": {
+				"answer": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				},
+				"logout ms": null
+			},
+			"removes its own row": {
+				"answer": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				},
+				"logout ms": null
+			},
+			"still listed": [
+				188,
+				189,
+				190,
+				191,
+				192
+			]
+		},
+		{
+			"case": "lab-winbox-only",
+			"rows": {
+				"mine": 199,
+				"other": 200,
+				"theirs": [
+					196,
+					197,
+					198
+				]
+			},
+			"sessions as the link lists them": {
+				"status": "router-error",
+				"ms": 2,
+				"errno": "0xfe0009",
+				"errstr": null
+			},
+			"removes a row of lab-target": {
+				"answer": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				},
+				"logout ms": null
+			},
+			"removes a row of lab-target, from a direct session": {
+				"answer": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0009",
+					"errstr": null
+				},
+				"logout ms": null
+			},
+			"removes a row of lab-target, over REST": {
+				"may read the list": 500,
+				"answer": {
+					"status": 500,
+					"body": "{\"detail\":\"std failure: not allowed (9)\",\"error\":500,\"message\":\"Internal Server Error\"}"
+				},
+				"gone": false
+			},
+			"removes the row of its other link": {
+				"answer": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				},
+				"logout ms": null
+			},
+			"removes its own row": {
+				"answer": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				},
+				"logout ms": null
+			},
+			"still listed": [
+				188,
+				189,
+				190,
+				191,
+				192,
+				196,
+				197,
+				198,
+				199,
+				200
+			]
+		}
+	],
+	"before": {
+		"agent": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent-noromon",
+					"group": "lab-noromon",
+					"address": ""
+				}
+			]
+		},
+		"target": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nowinbox",
+					"group": "lab-nowinbox",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nossh",
+					"group": "lab-nossh",
+					"address": ""
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent-noromon",
+					"group": "lab-noromon",
+					"address": ""
+				}
+			]
+		},
+		"target": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nowinbox",
+					"group": "lab-nowinbox",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nossh",
+					"group": "lab-nossh",
+					"address": ""
+				}
+			]
+		}
+	},
+	"writes": 12
+}

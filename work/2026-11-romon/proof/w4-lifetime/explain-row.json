@@ -1,0 +1,12 @@
+[
+	{
+		"command": "/user/group/add name=lab-read-only policy=read,winbox,rest-api",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/user/add name=lab-target-read group=read password=PLACEHOLDER",
+		"ok": true,
+		"verdict": "pass"
+	}
+]

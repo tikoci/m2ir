@@ -17,6 +17,7 @@ decodes it is a hypothesis too.
 | `relay.ts` | WinBox session to an agent, command 2001, routed requests, redacted transcript |
 | `terminal.ts` | the WinBox terminal, direct or through a link |
 | `refusal.ts` | tells a link refusal without a request id; shared by `relay.ts` and `make-fixtures.ts` |
+| `leg.ts` | what the relay legs share from W4 on: routers, writes that are undone, sessions, stream segments, one part per run |
 | `cleanup.ts` | removes a leg's rows by their list name and closes up, also after a failure; a failed run writes `failed-*` files |
 | `redact.ts` | what may be written about an M2 message; the leak search |
 | `capture-manifest.ts` | what a leg captured, by name, size and frame count; run it before `lab.ts down` |
