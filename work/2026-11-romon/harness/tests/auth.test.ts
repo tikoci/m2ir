@@ -29,6 +29,10 @@ describe("RoMON frame authentication", () => {
 		b[49] = 0xab;
 		expect(readAuth(b, { mine: KEY }).key).toBe("no known secret");
 	});
+	test("a frame that ends inside the header is refused", () => {
+		expect(() => readAuth(FRAME.subarray(0, 41), {})).toThrow("41 B");
+		expect(readAuth(FRAME.subarray(0, 42), {}).key).toBe("zero");
+	});
 	test("an empty digest is not an unknown secret", () => {
 		expect(readAuth(FRAME, { mine: KEY }).key).toBe("zero");
 	});

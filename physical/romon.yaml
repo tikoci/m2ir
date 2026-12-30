@@ -66,7 +66,7 @@ structure:
       - { name: type, offset: 14, encoding: u8, profile-naming: required }
       - { name: hashed, offset: 15, encoding: u8, role: "1 in a frame with a digest, 0 in one without; no other value was seen" }
       - { name: length, offset: 16, encoding: u16be, role: "bytes in the whole frame, Ethernet header included" }
-      - { name: sequence, offset: 18, encoding: u64be, role: "the sender's frame count; 0 without a digest" }
+      - { name: sequence, offset: 18, encoding: u64be, role: "rises with every hashed frame of a sender; 0 without a digest" }
       - { name: digest, offset: 26, encoding: bytes, size: 16, role: "see `digest` below; zero without one" }
       - name: body
         offset: 42
@@ -136,7 +136,8 @@ structure:
 digest:
   algorithm: HMAC-MD5
   key: "the text of the RoMON secret"
-  over: "the whole Ethernet frame, header included, with the digest's own 16 bytes zero"
+  over: frame # the whole structure of that name, Ethernet header included
+  zeroed-field: digest # set to zero in it before hashing
   confidence: observed-only
   versions-seen: ["7.25.3"]
   notes: |

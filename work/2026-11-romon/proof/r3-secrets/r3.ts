@@ -5,10 +5,11 @@
  *
  *   bun r3.ts
  */
-import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CMD_GET } from "../../../2026-10-chr-extraction/ws3c/probe.ts";
 import { readAuth } from "../../harness/auth.ts";
+import { withCleanup } from "../../harness/cleanup.ts";
 import { toFrameRecord } from "../../harness/decode-pcap.ts";
 import { AGENT, TARGET } from "../../harness/lab.ts";
 import {
@@ -23,7 +24,7 @@ import {
 } from "../../harness/lab-secrets.ts";
 import { explain, Router } from "../../harness/lab-setup.ts";
 import { isRomon } from "../../harness/overlay.ts";
-import { parsePcap } from "../../harness/pcap.ts";
+import { framesFrom, pcapEnd } from "../../harness/pcap.ts";
 import { REDACTED } from "../../harness/redact.ts";
 import { AgentSession, connectFields, linkPath } from "../../harness/relay.ts";
 
@@ -94,6 +95,8 @@ async function snapshot(m: Machine): Promise<Json> {
 	};
 }
 
+const checkpoint = () => pcapEnd(readFileSync(agent.pcap));
+
 interface Tally {
 	frames: number;
 	hashed: number;
@@ -104,10 +107,7 @@ const records: Json[] = [];
 
 /** Every RoMON frame since the offset, by sender and type. */
 function census(phase: string, offset: number): Record<string, Tally> {
-	const file = readFileSync(agent.pcap);
-	const { frames } = parsePcap(
-		Buffer.concat([file.subarray(0, 24), file.subarray(offset)]),
-	);
+	const frames = framesFrom(readFileSync(agent.pcap), offset);
 	const out: Record<string, Tally> = {};
 	const last = new Map<string, bigint>();
 	const hellos = new Set<string>();
@@ -168,10 +168,7 @@ const phases: Json[] = [];
 const agentMac = agent.nic.replaceAll(":", "").toLowerCase();
 /** Senders of a frame of this type since the offset. */
 function sendersOf(type: number, offset: number): Set<string> {
-	const file = readFileSync(agent.pcap);
-	const { frames } = parsePcap(
-		Buffer.concat([file.subarray(0, 24), file.subarray(offset)]),
-	);
+	const frames = framesFrom(readFileSync(agent.pcap), offset);
 	return new Set(
 		frames
 			.filter((f) => isRomon(f.bytes) && f.bytes[14] === type)
@@ -184,7 +181,7 @@ function sendersOf(type: number, offset: number): Set<string> {
 }
 /** A changed port stays quiet until the peer's next hello, 5 s at most. */
 async function settle(): Promise<number | null> {
-	const offset = statSync(agent.pcap).size;
+	const offset = checkpoint();
 	const t0 = performance.now();
 	while (sendersOf(HELLO, offset).size < 2) {
 		if (performance.now() - t0 > 6000) return null;
@@ -194,7 +191,7 @@ async function settle(): Promise<number | null> {
 }
 async function discover(phase: string, extra: Json = {}): Promise<void> {
 	const settledMs = await settle();
-	const offset = statSync(agent.pcap).size;
+	const offset = checkpoint();
 	const rows = (await agent.rest.rest("POST", "/tool/romon/discover", {
 		duration: "1s",
 	})) as Json[];
@@ -242,6 +239,14 @@ async function lists(phase: string, a: string[], t: string[]): Promise<void> {
 }
 
 const before = { [AGENT]: await snapshot(agent), [TARGET]: await snapshot(target) };
+// `current` starts empty, so the routers must too.
+for (const [name, b] of Object.entries(before)) {
+	const used = [b["romon"] as Json, ...(b["ports"] as Json[])];
+	if (used.some((x) => (x["secrets"] as string[]).length > 0))
+		throw new Error(`r3: ${name} has secrets set already`);
+}
+
+async function leg() {
 await lists("no secret", [], []);
 await lists("agent only", ["S1"], []);
 await lists("target only", [], ["S1"]);
@@ -252,7 +257,7 @@ await lists("rotation 3, half way", ["S1"], ["S1", ""]);
 await lists("rotation 3", ["S1"], ["S1"]);
 
 // S2: a WinBox link while both use S1.
-const linkFrom = statSync(agent.pcap).size;
+const linkFrom = checkpoint();
 const session = await AgentSession.open(
 	{
 		host: "127.0.0.1",
@@ -292,26 +297,39 @@ await discover("agent port list S2 over global S1");
 await post(target, "/tool/romon/port/set", { numbers: "*1", secrets: SECRETS["S2"] });
 await discover("both port lists S2 over global S1");
 
-// Restore: no port list, no secret.
-for (const m of [agent, target]) {
-	await post(m, "/tool/romon/port/set", { numbers: "*1", secrets: "" });
-	await post(m, "/tool/romon/set", { secrets: "" });
 }
-const after = { [AGENT]: await snapshot(agent), [TARGET]: await snapshot(target) };
+
 const save = (name: string, v: unknown) =>
 	writeFileSync(
 		join(import.meta.dir, name),
 		`${JSON.stringify(v, null, "\t")}\n`,
 	);
-save("control-r3.json", {
-	before,
-	after,
-	restored: JSON.stringify(before) === JSON.stringify(after),
-	writes,
-});
-save("control-phases.json", { phases, ...results });
-writeFileSync(
-	join(import.meta.dir, "step-r3-frames.jsonl"),
-	records.map((r) => `${JSON.stringify(r)}\n`).join(""),
-);
-console.log(`${writes}w, restored ${JSON.stringify(before) === JSON.stringify(after)}`);
+let restored = false;
+await withCleanup(leg, [
+	// Restore: no port list, no secret. One step each, so all are tried.
+	...[agent, target].flatMap((m) => [
+		() => post(m, "/tool/romon/port/set", { numbers: "*1", secrets: "" }),
+		() => post(m, "/tool/romon/set", { secrets: "" }),
+	]),
+	(failure) =>
+		save("control-phases.json", {
+			phases,
+			...results,
+			...(failure ? { failure: String(failure) } : {}),
+		}),
+	() =>
+		writeFileSync(
+			join(import.meta.dir, "step-r3-frames.jsonl"),
+			records.map((r) => `${JSON.stringify(r)}\n`).join(""),
+		),
+	async () => {
+		const after = {
+			[AGENT]: await snapshot(agent),
+			[TARGET]: await snapshot(target),
+		};
+		restored = JSON.stringify(before) === JSON.stringify(after);
+		save("control-r3.json", { before, after, restored, writes });
+		if (!restored) throw new Error("r3: not restored, see control-r3.json");
+	},
+]);
+console.log(`${writes}w, restored ${restored}`);

@@ -53,7 +53,7 @@ overlay:
     status: discriminated
     promoted_part: "profiles/romon/profile.yaml authentication sequence and replay"
     tested_by: R1, R3
-    result: "rises with every hashed frame over all types, not always by one on ether2; the same or a lower value from one MAC gets a type 4; zero without secrets. Per router or per port is open: ether1 was not captured (R3)"
+    result: "rises with every hashed frame over all types, not always by one on ether2; the same or a lower value from one MAC is refused, and single ones got a type 4 (five at once got one); zero without secrets. Per router or per port is open: ether1 was not captured (R3)"
   - id: O-hmac
     claim: "bytes 26-41 are HMAC-MD5 over the whole frame, Ethernet header included, with this field zero. The key is the secret's bytes. Zero without secrets."
     sources: ["static: imports HMAC and MD5; 0x8050790-0x8050860", "S1 says MD5"]
@@ -67,7 +67,7 @@ overlay:
     status: discriminated
     promoted_part: "profiles/romon/profile.yaml authentication sending, accepting and port-list"
     tested_by: R3
-    result: "the first entry sends, a later one is accepted; a port list is used instead of the global one. Not shown: plain frames accepted through an empty entry that is second, and the first rotation step half done (R3, control-phases.json)"
+    result: "the first entry sends, a later one is accepted; a router sends with its port list, not the global one. Not shown: whether the global list counts for accepting on such a port, plain frames accepted through an empty entry that is second, and the first rotation step half done (R3, control-phases.json)"
   - id: O-seqerr-body
     claim: "type 4 is 50 bytes with no RoMON ids: at 42 the u64 sequence the receiver last accepted. Sent to the frame's source at most once a second; its receiver raises its own counter to it, and only if it is authenticated."
     sources: ["static: build 0x8050b4b, receive 0x8052482"]

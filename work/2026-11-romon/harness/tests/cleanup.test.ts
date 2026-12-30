@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { removeRows, requireNoRows, withCleanup } from "../cleanup.ts";
+import {
+	inFlight,
+	removeRows,
+	requireNoRows,
+	withCleanup,
+} from "../cleanup.ts";
 
 /** An address list; `stuck` ids survive a DELETE. */
 function fakeRouter(rows: Record<string, string>[], stuck: string[] = []) {
@@ -30,8 +35,53 @@ describe("rows", () => {
 
 	test("a row that stays is an error", async () => {
 		const r = fakeRouter(rows(), ["*3"]);
-		expect(removeRows(r, "mine")).rejects.toThrow("1 rows of mine left");
-		expect(requireNoRows(fakeRouter(rows()), "mine")).rejects.toThrow("2 rows");
+		await expect(removeRows(r, "mine")).rejects.toThrow("1 rows of mine left");
+		await expect(requireNoRows(fakeRouter(rows()), "mine")).rejects.toThrow(
+			"2 rows",
+		);
+	});
+});
+
+describe("rows, when a removal fails", () => {
+	test("the others are still removed, and the list is read back", async () => {
+		const r = fakeRouter(rows());
+		const rest = r.rest.bind(r);
+		r.rest = async (method: string, path: string) => {
+			if (method === "DELETE" && path.endsWith("*1"))
+				throw new Error("REST 500");
+			return rest(method, path);
+		};
+		const run = removeRows(r, "mine");
+		await expect(run).rejects.toThrow("1 rows of mine left, Error: REST 500");
+		expect(r.rows.map((x) => x[".id"])).toEqual(["*1", "*2"]);
+	});
+});
+
+describe("inFlight", () => {
+	test("runs every item, never more than `width` at once", async () => {
+		let [now, most] = [0, 0];
+		const out = await inFlight([1, 2, 3, 4, 5], 2, async (x) => {
+			most = Math.max(most, ++now);
+			await Bun.sleep(2);
+			now--;
+			return x * 10;
+		});
+		expect(out.sort()).toEqual([10, 20, 30, 40, 50]);
+		expect(most).toBe(2);
+	});
+
+	test("after a failure nothing new starts, and what runs ends first", async () => {
+		const done: number[] = [];
+		const run = inFlight([1, 2, 3, 4, 5, 6], 3, async (x) => {
+			if (x === 1) throw new Error("add failed");
+			await Bun.sleep(5);
+			done.push(x);
+		});
+		await expect(run).rejects.toThrow("add failed");
+		const atThrow = [...done];
+		await Bun.sleep(20);
+		expect(atThrow).toEqual([2, 3]);
+		expect(done).toEqual(atThrow);
 	});
 });
 
@@ -46,7 +96,7 @@ describe("withCleanup", () => {
 			(e) => ran.push(`rows after ${e}`),
 			() => ran.push("sessions"),
 		]);
-		expect(run).rejects.toThrow("read");
+		await expect(run).rejects.toThrow("read");
 		await run.catch(() => {});
 		expect(ran).toEqual(["rows after Error: read", "sessions"]);
 	});
@@ -57,13 +107,15 @@ describe("withCleanup", () => {
 			fail("rows"),
 			() => ran.push("sessions"),
 		]);
-		expect(run).rejects.toThrow("Error: read; Error: rows");
+		await expect(run).rejects.toThrow("Error: read; Error: rows");
 		await run.catch(() => {});
 		expect(ran).toEqual(["sessions"]);
 	});
 
 	test("cleanup runs after success, and its failure counts", async () => {
 		await withCleanup(async () => {}, [() => {}]);
-		expect(withCleanup(async () => {}, [fail("rows")])).rejects.toThrow("rows");
+		await expect(withCleanup(async () => {}, [fail("rows")])).rejects.toThrow(
+			"rows",
+		);
 	});
 });

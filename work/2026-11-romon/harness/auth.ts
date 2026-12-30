@@ -28,6 +28,7 @@ export function readAuth(
 	secrets: Readonly<Record<string, string>>,
 ): FrameAuth {
 	const b = Buffer.from(frame);
+	if (b.length < HMAC_END) throw new Error(`auth: ${b.length} B, no header`);
 	const mac = b.subarray(HMAC, HMAC_END);
 	const key = mac.every((x) => x === 0)
 		? "zero"

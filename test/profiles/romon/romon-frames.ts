@@ -60,7 +60,7 @@ export interface Layout {
 export const physical = readYaml<{
 	transport: { ethertype: number };
 	scope: { "versions-observed": string[] };
-	digest: { algorithm: string; over: string };
+	digest: { algorithm: string; over: string; "zeroed-field": string };
 	structure: Record<string, { size?: number; seq: SeqItem[] }>;
 	"value-encodings": Record<string, { size: number | null; endian?: string }>;
 }>("physical/romon.yaml");
@@ -87,7 +87,7 @@ export function readFixture<T>(rel: string): {
 	return { ...head, records: rows };
 }
 
-export type Value = number | string | Struct | Struct[];
+export type Value = number | bigint | string | Struct | Struct[];
 export interface Struct {
 	[name: string]: Value;
 }
@@ -107,9 +107,9 @@ export function decodeValue(encoding: string, bytes: Uint8Array): Value {
 	if (bytes.length > 1 && endian !== "be" && endian !== "le")
 		throw new Error(`${encoding} has no byte order`);
 	const ordered = endian === "le" ? bytes.toReversed() : bytes;
-	const number = ordered.reduce((n, b) => n * 256 + b, 0);
-	if (!Number.isSafeInteger(number)) throw new Error(`${encoding}: too large`);
-	return number;
+	// More than 6 bytes do not fit a number exactly.
+	if (bytes.length > 6) return BigInt(`0x${hex(ordered)}`);
+	return ordered.reduce((n, b) => n * 256 + b, 0);
 }
 
 /** Walk one structure; `at` is where it starts in the frame. */
@@ -189,7 +189,7 @@ export interface Frame {
 	type: number;
 	hashed: number;
 	length: number;
-	sequence: number;
+	sequence: bigint;
 	digest: string;
 	body: Struct;
 }

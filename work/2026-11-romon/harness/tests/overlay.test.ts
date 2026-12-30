@@ -9,7 +9,7 @@ import {
 	withoutPayload,
 } from "../decode-pcap.ts";
 import { decodeOverlay, field, isRomon } from "../overlay.ts";
-import { parsePcap } from "../pcap.ts";
+import { framesFrom, parsePcap, pcapEnd } from "../pcap.ts";
 
 const bytes = (s: string) =>
 	new Uint8Array(
@@ -255,6 +255,15 @@ describe("pcap", () => {
 		const cut = parsePcap(file.subarray(0, file.length - 1));
 		expect(cut.frames.length).toBe(2);
 		expect(cut.truncatedTail).toBe(16 + 84 - 1);
+	});
+
+	test("a checkpoint taken inside a half-written record is still a boundary", () => {
+		const two = file.length - 16 - 84;
+		for (const size of [two, two + 5, two + 16, file.length - 1]) {
+			expect(pcapEnd(file.subarray(0, size))).toBe(two);
+			expect(framesFrom(file, two).map((f) => f.t)).toEqual([102.5]);
+		}
+		expect(framesFrom(file, pcapEnd(file))).toEqual([]);
 	});
 
 	test("big-endian files, wrong magic, wrong link type", () => {

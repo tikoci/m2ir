@@ -224,10 +224,17 @@ romon-relay:
       - { key: 0xff000b, name: SYS_POLICY, value: 0 }
       - { key: 0xff001b, name: null, value: 1 }
       - { key: 0xff0013, name: SYS_RADDR6, value: "all zero" }
-    match-replies-on: [SYS_REQID, SYS_FROM]
+    # `link-prefix` compares only the [2, link] that both paths start with, or
+    # that neither has one. Do not compare whole paths: the reply for a handler
+    # that does not exist comes from a shorter one.
+    match-replies-on:
+      - { key: 0xff0006, name: SYS_REQID, compare: equal }
+      - { key: 0xff0002, name: SYS_FROM, compare: link-prefix }
     notes: |
       One request id sent to two links and to the agent gave three replies,
-      so the id alone does not say whose reply it is. GET, GETALL, GETOBJ and
+      so the id alone does not say whose reply it is. Use each request id once
+      per link, or once per session, and a reply can match only one request.
+      The refusal in `link-scope` is the exception: it has no id. GET, GETALL, GETOBJ and
       GETPOLICIES were compared with a direct session on six paths. ADDOBJ,
       REMOVEOBJ, SUBSCRIBE, its CMD_NOTIFY pushes, UNSUBSCRIBE and a GETALL of
       two pages were checked on [20,35], with up to 20 requests in flight.
@@ -256,13 +263,14 @@ romon-relay:
   # link with a login was not seen this way.
   forwarding:
     set-by-agent: [0xff000a, 0xff000b, 0xff0010, 0xff0013]
-    dropped: [0xff0017]
+    dropped:
+      - { key: 0xff0017, tcode: 0x31, name: SYS_RMACADDR }
     source: "SYS_FROM becomes [2, session, ...client's own SYS_FROM]; the number is the client's session, not the link"
     notes: |
       The user, policy, user id and address are those of the client's session
-      on the agent. A client's own values are replaced. 0xff0017 is dropped as
-      a raw value (SYS_RMACADDR); as the boolean SYS_SNAPSHOT it works through
-      a link. The request id is kept.
+      on the agent. A client's own values are replaced. 0xff0017 is dropped
+      only as a raw value; as the boolean SYS_SNAPSHOT it works through a
+      link. The request id is kept.
     evidence:
       - source: sample
         ref: "fixtures/winbox-ipc/7.25.3-romon-relay.jsonl, kind forwarded"

@@ -5,7 +5,7 @@
  *
  *   bun w2.ts
  */
-import { statSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
 	type EncEntry,
@@ -29,6 +29,7 @@ import type {
 	PumpRecord,
 } from "../../../2026-11-winbox-attributes/harness/pump.ts";
 import {
+	inFlight,
 	removeRows,
 	requireNoRows,
 	withCleanup,
@@ -41,6 +42,7 @@ import {
 } from "../../harness/lab-machines.ts";
 import { labSecret, readSecrets } from "../../harness/lab-secrets.ts";
 import { explain, Router } from "../../harness/lab-setup.ts";
+import { pcapEnd } from "../../harness/pcap.ts";
 import {
 	AgentSession,
 	connectFields,
@@ -342,17 +344,6 @@ s4["unsubscribe-link-2"] = brief(await a.request(via(l2), UNSUBSCRIBE));
 results["S4-pushes"] = { ...s4, links: { l1, l2 }, NOTIFY: `0x${NOTIFY.toString(16)}` };
 
 // ── S5: many writes in flight, then a paged read ────────────────────────
-async function inFlight<T>(items: T[], run: (x: T) => Promise<PumpOutcome>) {
-	const out: PumpOutcome[] = [];
-	const queue = [...items];
-	await Promise.all(
-		Array.from({ length: IN_FLIGHT }, async () => {
-			for (let x = queue.shift(); x !== undefined; x = queue.shift())
-				out.push(await run(x));
-		}),
-	);
-	return out;
-}
 const tally = (os: PumpOutcome[]) =>
 	os.reduce<Record<string, number>>((t, o) => {
 		const k = o.status === "timeout" ? "timeout" : `${o.status} ${o.errno ?? ""}`;
@@ -379,6 +370,7 @@ const pagesOf = async (s: AgentSession, path: number[]) => {
 const t0 = performance.now();
 const adds = await inFlight(
 	Array.from({ length: BULK }, (_, i) => i + 10),
+IN_FLIGHT,
 	(h) => add(a, via(l1), h, "S5 add"),
 );
 const addMs = Math.round(performance.now() - t0);
@@ -388,7 +380,7 @@ const [relayedPages, directPages] = [
 	await pagesOf(direct, ROWS),
 ];
 const ids = (rows: M2Message[]) => rows.map((r) => findEntry(r, ROW_ID)?.value);
-const removes = await inFlight(added, (id) =>
+const removes = await inFlight(added, IN_FLIGHT, (id) =>
 	a.request(via(l1), REMOVEOBJ, [encU32(ROW_ID, id)], { note: "S5 remove" }),
 );
 writes += removes.filter((o) => o.status === "ok").length;
@@ -442,7 +434,7 @@ results["S7-foreign-link"] = {
 
 // ── S8: what the agent forwards, on a plaintext link ────────────────────
 const agentPcap = owned(AGENT).captures?.["ether2"] ?? "";
-const from = statSync(agentPcap).size;
+const from = pcapEnd(readFileSync(agentPcap));
 const plainLink = await link(a, "", {
 	fields: connectFields({
 		romonId: romonId(TARGET),

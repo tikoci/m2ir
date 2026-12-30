@@ -156,9 +156,9 @@ describe("relay client", () => {
 });
 
 describe("a refusal without a request id", () => {
-	const refusal = (from: number[]) => [
+	const refusal = (from: number[], errno = 0xfe0002) => [
 		encU32Array(0xff0002, from),
-		encU32(0xff0008, 0xfe0002),
+		encU32(0xff0008, errno),
 		encU32(0xff0004, 2),
 	];
 	test("answers the request for the same path", async () => {
@@ -179,6 +179,14 @@ describe("a refusal without a request id", () => {
 		const r = await s.request([2, 9, 24, 1], 7, [], { timeoutMs: 30 });
 		expect(r.status).toBe("timeout");
 		expect(s.take(() => true).length).toBe(2);
+	});
+	test("another error, or a path without a link, is not one", async () => {
+		const cases: [number[], number?][] = [[[2, 9, 24, 1], 0xfe0009], [[24, 1]]];
+		for (const [path, errno] of cases) {
+			const { s } = session(new FakeRouter(() => [refusal(path, errno)]));
+			const r = await s.request(path, 7, [], { timeoutMs: 30 });
+			expect(r.status).toBe("timeout");
+		}
 	});
 });
 

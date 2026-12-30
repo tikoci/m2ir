@@ -192,7 +192,14 @@ write(
 type Row = Message & { source: string };
 const [SYS_TO, SYS_FROM] = ["0xff0001", "0xff0002"];
 const CMD_NOTIFY = 0xfe000b;
-const list = (m: Message, key: string) => (get(m, key) as number[]).join();
+const path = (m: Message, key: string) => get(m, key) as number[];
+const same = (p: number[], q: number[]) =>
+	p.length === q.length && p.every((x, i) => x === q[i]);
+/** `from` is `to`, or the part of it that exists when a handler does not. */
+const answers = (from: number[], to: number[]) =>
+	same(from, to.slice(0, from.length));
+const [SYS_STATUS, SYS_ERRNO] = ["0xff0004", "0xff0008"];
+const [STATUS_ERROR, ERROR_BRKPATH] = [2, 0xfe0002];
 const part = (m: Row | undefined) =>
 	m ? { entries: m.decode.entries, source: m.source } : null;
 
@@ -209,13 +216,14 @@ function relayRecords(rel: string): object[] {
 			later.find(
 				(m) =>
 					get(m, SYS_REQID) === get(tx, SYS_REQID) &&
-					list(tx, SYS_TO).startsWith(list(m, SYS_FROM)),
+					answers(path(m, SYS_FROM), path(tx, SYS_TO)),
 			) ??
 			later.find(
 				(m) =>
 					get(m, SYS_REQID) === undefined &&
-					get(m, SYS_CMD) === undefined &&
-					list(m, SYS_FROM) === list(tx, SYS_TO),
+					get(m, SYS_STATUS) === STATUS_ERROR &&
+					get(m, SYS_ERRNO) === ERROR_BRKPATH &&
+					same(path(m, SYS_FROM), path(tx, SYS_TO)),
 			)
 		);
 	};

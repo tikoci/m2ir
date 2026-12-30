@@ -142,8 +142,9 @@ message-types:
     confidence: observed-only
     versions-seen: ["7.25.3"]
     notes: |
-      The answer to a frame whose digest is good but whose sequence is not
-      higher than the last accepted one. It is hashed, goes to that frame's
+      Can answer a frame whose digest is good but whose sequence is not higher
+      than the last accepted one; not every such frame gets one, see
+      `authentication` replay. It is hashed, goes to that frame's
       source MAC, and `last-accepted` is the last sequence accepted from
       there. A router that gets one hashed with its secret raises its own
       count to that value and never lowers it; it ignores one that is plain or
@@ -180,16 +181,20 @@ authentication:
     frame with a wrong digest gets no answer at all, so a wrong secret looks
     like an absent router.
   port-list: |
-    A list on the port is used instead of the global one, for sending and for
-    accepting. The port lists were set but not read back.
+    A router sent with the list of the port, not with the global one. With S2
+    on the port and S1 global on both routers, discovery was answered. With
+    the port list on one router only, a request hashed with the global S1 got
+    no answer from it. Whether the global list ever counts for accepting on
+    such a port is open. The port lists were set but not read back.
   sequence: |
-    One count for all message types. It rises with every frame, but not always
-    by one on a given port. It goes on when the secret changes and starts
+    One count for all message types. It rises with every hashed frame, but not
+    always by one on a given port; a plain frame holds 0. It goes on when the secret changes and starts
     again from a low number when the router restarts.
   replay: |
     A receiver keeps the highest accepted sequence of each source MAC. An
-    equal or lower one is answered with a sequence-error and nothing else;
-    any higher one is accepted, even 2^40. A frame with a wrong digest does
+    equal or lower one is refused, and a sequence-error may say so: single
+    ones each got one, five at once got one together. Any higher one is
+    accepted, even 2^40. A frame with a wrong digest does
     not move it.
   replay-limit: |
     What a receiver remembers is gone after a restart: a frame it had refused

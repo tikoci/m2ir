@@ -24,12 +24,12 @@ claims: # the plan asks for these three apart
   key_provisioning:
     - "P-r3-send: a router hashes with the first entry of its list; an empty first entry, or an empty list, sends plain frames (control-phases.json)"
     - "P-r3-accept: it accepts a frame hashed with a later entry of its list, and with no empty entry it does not answer a plain one. Discovery was answered at each step tried of the manual's rotation; the first step was not tried half done, and no answer shows plain frames accepted through an empty entry that is second"
-    - "P-r3-port-list: a list on the port replaces the global one. With it on one side only, nothing is answered"
+    - "P-r3-port-list: a router sends with the list on its port, not the global one. With it on both sides discovery is answered; with it on one side only, the one request hashed with the global secret was not. Whether the global list ever counts for accepting there is open"
     - "P-r3-mismatch: a wrong secret is silent. No reply, no type 4"
     - "P-r3-hello-gate, NOT SHOWN: in 3 phases a router with a secret sent no discovery, which fits waiting for a hello it accepts. No committed file shows it starting on one"
   replay:
     - "P-r3-sequence: bytes 18-25 are a u64 that rises with every hashed frame, over all types, but not always by one on ether2 (132 to 141 in 7 frames); plain frames hold 0"
-    - "P-r3-replay: a receiver keeps the last sequence per source MAC. The same or a lower one gets a type 4 naming the last accepted value, and nothing else. A jump to 2^40 is accepted, after which 1002 is refused"
+    - "P-r3-replay: a receiver keeps the last sequence per source MAC. The same or a lower one is refused: single ones each got a type 4 naming the last accepted value, five at once got one between them. A jump to 2^40 is accepted, after which 1002 is refused"
     - "P-r3-seqerr: type 4 is 50 bytes, hashed, with the u64 at 42 and no RoMON ids. Five replays at once got one"
     - "P-r3-seqerr-effect: a router that gets a type 4 hashed with its secret raises its counter to that value, and never lowers it. One that is plain or hashed with another secret is ignored"
     - "P-r3-reboot: a restarted router counts from the start again. The peer answered its hello, sequence 2, with a type 4 naming 511, and its next hello had 513 (control-reboot.json). The first run went the same way: sequence 1, then a type 4 naming 420 (step-r3-auth-frames.jsonl)"
@@ -47,6 +47,7 @@ unresolved:
   - "U-r3-flag: whether a frame with byte 15 cleared and a digest that fits is dropped. Next: clear it first, then hash, then a normal frame as control"
   - "U-r3-hello-gate: whether a router waits for a hello, and which ones count. Next: a discovery every 0.5 s right after a change, set against both sides' hellos"
 corrections:
+  - "codex (Sol 6.2, high) on PR 29: P-r3-replay and P-r3-port-list narrowed. r3.ts now refuses to start on routers with secrets, restores also after a failure, and takes its checkpoints at record boundaries; the committed evidence is from the version in commit 804e1c4. On a fresh lab the new r3.ts gave the same outcome in all 15 phases (control-rerun.json, 23w), restored both routers after a phase made to fail (5w), and inject.ts got the same answers in all 14 cases (2w)"
   - "The blind review (work/2026-11-romon/proof/w2-r3-reviewer/report.yaml) found P-r3-flag, U-r3-port-counter and the disproven item wrong, and P-r3-accept, P-r3-hello-gate and P-r3-sequence too broad. They are corrected above; the review quotes the old wording"
 notes:
   - "inject.ts and reboot.ts ran again after a script fault and overwrote their first output, which agreed where the two can be compared. Their type 4 frames are in the raw capture and in step-r3-auth-frames.jsonl"
@@ -59,6 +60,7 @@ evidence_paths:
   - work/2026-11-romon/proof/r3-secrets/control-hellos.json
   - work/2026-11-romon/proof/r3-secrets/control-second-check.json
   - work/2026-11-romon/proof/r3-secrets/control-inject.json
+  - work/2026-11-romon/proof/r3-secrets/control-rerun.json
   - work/2026-11-romon/proof/r3-secrets/control-reboot.json
   - work/2026-11-romon/proof/r3-secrets/control-r3.json
   - work/2026-11-romon/proof/r3-secrets/control-captures.json

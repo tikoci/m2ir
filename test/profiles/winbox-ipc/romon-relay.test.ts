@@ -45,10 +45,13 @@ const relay = loadYamlDoc<{
 		errors: { errno: number; name: string; errstr: string | null }[];
 		routing: {
 			"added-keys": { key: number; name: string | null; value: unknown }[];
-			"match-replies-on": string[];
+			"match-replies-on": { key: number; name: string; compare: string }[];
 		};
 		"link-scope": { errno: number; name: string; "missing-keys": number[] };
-		forwarding: { "set-by-agent": number[]; dropped: number[] };
+		forwarding: {
+			"set-by-agent": number[];
+			dropped: { key: number; tcode: number }[];
+		};
 		trace: { key: number };
 	};
 }>("profiles/winbox-ipc/mproxy.yaml")["romon-relay"];
@@ -87,11 +90,19 @@ const added = relay.routing["added-keys"].map((a) => fmtKey(a.key));
 const VOLATILE: Record<string, string[]> = {
 	resource: ["0x000013", "0x000014"],
 };
+/** Of a list, the fixture keeps the first row and the number of rows. */
 const content = (m: Message, skip: string[]) =>
 	Object.fromEntries(
 		m.entries
 			.filter((e) => !skip.includes(e.key))
-			.map((e) => [e.key, [e.tcode, e.value]]),
+			.map((e) => [
+				e.key,
+				[
+					e.tcode,
+					e.value,
+					(e as { "rows-in-reply"?: number })["rows-in-reply"] ?? null,
+				],
+			]),
 	);
 
 describe("romon-relay routing", () => {
@@ -101,11 +112,16 @@ describe("romon-relay routing", () => {
 		let answered = 0;
 		let shorter = 0;
 		for (const c of cases) {
-			const direct = c.direct[0]?.reply;
 			const relayed = c.relayed.reply;
-			expect(relayed === null).toBe(direct === null);
-			if (!direct || !relayed) continue;
-			answered++;
+			expect(c.direct.length).toBe(2);
+			for (const d of c.direct) expect(d.reply === null).toBe(relayed === null);
+			if (relayed) answered++;
+		}
+		for (const [c, direct, relayed] of cases.flatMap((c) =>
+			c.direct.flatMap(({ reply }) =>
+				reply && c.relayed.reply ? [[c, reply, c.relayed.reply] as const] : [],
+			),
+		)) {
 			const skip = [
 				...[sys("SYS_REQID"), sys("SYS_FROM"), TRACE],
 				...(VOLATILE[c.case] ?? []),
@@ -127,7 +143,8 @@ describe("romon-relay routing", () => {
 				shorter++;
 			expect([proxies(direct), proxies(relayed)]).toEqual([1, 2]);
 		}
-		expect([answered, shorter]).toEqual([12, 1]);
+		// Twice, once for each direct run.
+		expect([answered, shorter]).toEqual([12, 2]);
 	});
 
 	test("the added keys have the listed values, in replies and pushes", () => {
@@ -145,19 +162,43 @@ describe("romon-relay routing", () => {
 			}
 	});
 
-	test("one request id on three paths: SYS_FROM tells the replies apart", () => {
-		const { exchanges } = required(of("shared-id")[0], "shared-id");
-		const keyed = (names: string[]) =>
-			new Set(
-				exchanges.map(({ reply }) =>
-					JSON.stringify(
-						names.map((n) => get(required(reply ?? undefined, n), sys(n))),
-					),
+	test("the listed keys, both of them, pair each reply with its request", () => {
+		const prefix = (path: unknown) => {
+			const p = path as number[];
+			return p[0] === 2 && p.length > 2 ? p.slice(0, 2) : [];
+		};
+		const compare: Record<string, (from: unknown, to: unknown) => boolean> = {
+			equal: (reply, request) => reply === request,
+			"link-prefix": (from, to) => `${prefix(from)}` === `${prefix(to)}`,
+		};
+		type Rule = (typeof rules)[number];
+		const rules = relay.routing["match-replies-on"];
+		// A reply names in SYS_FROM what the request named in SYS_TO.
+		const matches = (request: Message, reply: Message, rs: Rule[]) =>
+			rs.every((r) =>
+				required(compare[r.compare], r.compare)(
+					get(reply, fmtKey(r.key)),
+					get(request, r.name === "SYS_FROM" ? sys("SYS_TO") : fmtKey(r.key)),
 				),
-			).size;
-		expect(exchanges.length).toBe(3);
-		expect(keyed(["SYS_REQID"])).toBe(1);
-		expect(keyed(relay.routing["match-replies-on"])).toBe(3);
+			);
+		// All of one agent session: the 12 answered relayed requests, one of
+		// them answered from a shorter path, and one id on three paths.
+		const pool = [
+			...of("same-request").map((c) => c.relayed),
+			...of("shared-id").flatMap((x) => x.exchanges),
+		].flatMap(({ request, reply }) => (reply ? [{ request, reply }] : []));
+		expect(pool.length).toBe(15);
+		const ambiguous = (rs: Rule[]) =>
+			pool.filter(
+				({ reply }) =>
+					pool.filter((p) => matches(p.request, reply, rs)).length !== 1,
+			).length;
+		for (const { request, reply } of pool)
+			expect(matches(request, reply, rules)).toBe(true);
+		for (const r of rules) expect(sys(r.name)).toBe(fmtKey(r.key));
+		expect(ambiguous(rules)).toBe(0);
+		for (const r of rules)
+			expect(ambiguous(rules.filter((x) => x !== r))).toBeGreaterThan(0);
 	});
 
 	test("the target user's rights decide on a write", () => {
@@ -241,8 +282,12 @@ describe("romon-relay forwarding", () => {
 				expect(get(message, key)).toEqual(get(plain, key));
 				expect(message.entries.filter((e) => e.key === key).length).toBe(1);
 			}
-			for (const key of dropped.map(fmtKey))
-				expect(get(message, key)).toBeUndefined();
+			for (const d of dropped)
+				expect(
+					message.entries.some(
+						(e) => e.key === fmtKey(d.key) && Number(e.tcode) === d.tcode,
+					),
+				).toBe(false);
 		}
 	});
 

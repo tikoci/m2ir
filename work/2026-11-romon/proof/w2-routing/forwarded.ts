@@ -7,7 +7,7 @@
  *
  *   bun forwarded.ts
  */
-import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
 	type EncEntry,
@@ -32,6 +32,7 @@ import {
 } from "../../harness/lab-machines.ts";
 import { labSecret, readSecrets } from "../../harness/lab-secrets.ts";
 import { field } from "../../harness/overlay.ts";
+import { pcapEnd } from "../../harness/pcap.ts";
 import { redactM2 } from "../../harness/redact.ts";
 import { AgentSession, linkPath, parseRomonId } from "../../harness/relay.ts";
 
@@ -56,7 +57,7 @@ const FORGED: Array<[string, EncEntry[]]> = [
 	["bool key 6, u32 array key 9", [encBool(6, true), encU32Array(9, [1, 2])]],
 ];
 
-const from = statSync(pcap).size;
+const from = pcapEnd(readFileSync(pcap));
 const session = await AgentSession.open(
 	{
 		host: "127.0.0.1",

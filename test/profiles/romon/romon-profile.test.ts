@@ -14,6 +14,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { decodeFixtureEntries, findEntry } from "../winbox-ipc/m2-replay";
 import {
 	decodeFrame,
+	decodeValue,
 	decodeWhole,
 	type Frame,
 	type NamedRecord,
@@ -487,20 +488,21 @@ describe("romon frames with secrets", () => {
 		...r,
 		frame: decodeFrame(r.frameHex),
 	}));
-	/** The header of a frame whose body is not in the fixture. */
-	const header = (hex: string) => {
-		const field = (name: string) => {
-			const item = physical.structure["frame"]?.seq.find(
-				(i) => i.name === name,
-			);
-			const encoding = physical["value-encodings"][item?.encoding ?? ""];
-			const at = item?.offset ?? 0;
-			return Number.parseInt(
-				hex.slice(2 * at, 2 * (at + (encoding?.size ?? 0))),
-				16,
-			);
-		};
-		return { hashed: field("hashed"), sequence: field("sequence") };
+	/** Where a fixed field of the frame lies, from the schema. */
+	const span = (name: string) => {
+		const item = physical.structure["frame"]?.seq.find((i) => i.name === name);
+		if (item?.offset === undefined) throw new Error(`no field ${name}`);
+		const own = physical["value-encodings"][item.encoding ?? ""]?.size;
+		const size = own ?? Number(item.size);
+		return { encoding: item.encoding ?? "", at: item.offset, size };
+	};
+	/** A field of a frame whose body is not in the fixture. */
+	const headerField = (hex: string, name: string) => {
+		const { encoding, at, size } = span(name);
+		return decodeValue(
+			encoding,
+			new Uint8Array(Buffer.from(hex, "hex").subarray(at, at + size)),
+		);
 	};
 
 	test("every type decodes, with a secret and without", () => {
@@ -514,11 +516,11 @@ describe("romon frames with secrets", () => {
 	test("hashed is 1 exactly when a secret fits, and only then is there a sequence", () => {
 		for (const { frame, key } of rows) {
 			expect(frame.hashed).toBe(key === "zero" ? 0 : 1);
-			expect(frame.sequence > 0).toBe(frame.hashed === 1);
+			expect(frame.sequence > 0n).toBe(frame.hashed === 1);
 		}
 		for (const { frameHex } of [...discovery.records, ...streams.records]) {
 			const { hashed, sequence, digest } = decodeFrame(frameHex);
-			expect([hashed, sequence, digest]).toEqual([0, 0, "00".repeat(16)]);
+			expect([hashed, sequence, digest]).toEqual([0, 0n, "00".repeat(16)]);
 		}
 	});
 
@@ -528,7 +530,7 @@ describe("romon frames with secrets", () => {
 				.filter((r) => r.sender === sender && r.frame.hashed)
 				.map((r) => r.frame.sequence);
 			// The target restarted twice, but the low values are not in the fixture.
-			const drops = all.filter((s, i) => s <= (all[i - 1] ?? 0)).length;
+			const drops = all.filter((s, i) => s <= (all[i - 1] ?? 0n)).length;
 			expect(all.length).toBeGreaterThan(5);
 			expect(drops).toBe(0);
 		}
@@ -540,10 +542,11 @@ describe("romon frames with secrets", () => {
 		);
 		expect(errors.length).toBe(22);
 		for (const e of errors) {
-			const last = e.frame.body["last-accepted"] as number;
-			const answered = header(e.answersHeaderHex ?? "");
-			expect([e.answersKey, answered.hashed]).toEqual([e.key, 1]);
-			expect(answered.sequence).toBeLessThanOrEqual(last);
+			const last = e.frame.body["last-accepted"] as bigint;
+			const header = e.answersHeaderHex ?? "";
+			const answered = { sequence: headerField(header, "sequence") as bigint };
+			expect([e.answersKey, headerField(header, "hashed")]).toEqual([e.key, 1]);
+			expect(answered.sequence <= last).toBe(true);
 			expect(e.frame.length).toBe(50);
 			// It goes to the MAC the answered frame came from.
 			expect((e.answersHeaderHex ?? "").slice(12, 24)).toBe(
@@ -562,15 +565,34 @@ describe("romon frames with secrets", () => {
 			]);
 	});
 
-	test("the digest rule gives a known answer", () => {
-		// Made up, not captured: the value was computed with Python's hmac.
-		const { algorithm, over } = physical.digest;
-		expect(algorithm).toBe("HMAC-MD5");
-		expect(over).toContain("whole Ethernet frame");
+	test("the digest rule of the schema gives a known answer", () => {
+		// Made up, not captured. The digest was computed with Python's hmac over
+		// the frame with bytes 26 to 41 zero; the field itself holds ff here.
+		const { algorithm, over, "zeroed-field": zeroed } = physical.digest;
 		const frame = Buffer.from(rows[0]?.frameHex ?? "", "hex");
-		expect(createHmac("md5", "m2ir example").update(frame).digest("hex")).toBe(
-			"a30002449dbb598415966a3a21824e3e",
-		);
+		const field = span("digest");
+		frame.fill(0xff, field.at, field.at + field.size);
+		const covered = Buffer.from(frame);
+		expect(over).toBe("frame");
+		expect(physical.structure[over]?.seq[0]?.offset).toBe(0);
+		const { at, size } = span(zeroed);
+		covered.fill(0, at, at + size);
+		const [kind, hash] = algorithm.split("-");
+		expect(kind).toBe("HMAC");
+		const digest = (b: Buffer) =>
+			createHmac(hash ?? "", "m2ir example")
+				.update(b)
+				.digest("hex");
+		expect(digest(covered)).toBe("a30002449dbb598415966a3a21824e3e");
+		expect(digest(frame)).not.toBe("a30002449dbb598415966a3a21824e3e");
+	});
+
+	test("a sequence keeps all 64 bits", () => {
+		for (const n of [0n, 2n ** 40n, 2n ** 53n + 1n, 2n ** 64n - 1n]) {
+			const bytes = Buffer.alloc(8);
+			bytes.writeBigUInt64BE(n);
+			expect(decodeValue("u64be", new Uint8Array(bytes))).toBe(n);
+		}
 	});
 });
 

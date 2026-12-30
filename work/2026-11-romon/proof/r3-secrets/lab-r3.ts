@@ -1,7 +1,7 @@
 // cspell:ignore axo
 /** What inject.ts and reboot.ts share: both routers on one secret, and the
  * capture read from an offset. */
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readAuth } from "../../harness/auth.ts";
 import { AGENT, TARGET } from "../../harness/lab.ts";
@@ -13,7 +13,7 @@ import {
 import { labSecret } from "../../harness/lab-secrets.ts";
 import { Router } from "../../harness/lab-setup.ts";
 import { isRomon } from "../../harness/overlay.ts";
-import { type PcapFrame, parsePcap } from "../../harness/pcap.ts";
+import { framesFrom, type PcapFrame, pcapEnd } from "../../harness/pcap.ts";
 
 export const SECRETS = { S1: labSecret("romon-s1"), S2: labSecret("romon-s2") };
 export const mac = (b: Uint8Array) =>
@@ -33,12 +33,12 @@ export const machine = (name: string) => {
 export const agent = machine(AGENT);
 export const target = machine(TARGET);
 
-export const size = (m: typeof agent) => statSync(m.pcap).size;
+/** A checkpoint for framesSince. */
+export const size = (m: typeof agent) => pcapEnd(readFileSync(m.pcap));
 export function framesSince(m: typeof agent, offset: number): PcapFrame[] {
-	const file = readFileSync(m.pcap);
-	return parsePcap(
-		Buffer.concat([file.subarray(0, 24), file.subarray(offset)]),
-	).frames.filter((f) => isRomon(f.bytes));
+	return framesFrom(readFileSync(m.pcap), offset).filter((f) =>
+		isRomon(f.bytes),
+	);
 }
 export const typeOf = (f: PcapFrame) => f.bytes[14] ?? 0;
 export const from = (f: PcapFrame) => mac(f.bytes.subarray(6, 12));

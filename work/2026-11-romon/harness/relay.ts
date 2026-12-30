@@ -115,19 +115,29 @@ export function isLinkLogout(rec: PumpRecord, link: number): boolean {
 	);
 }
 
+const [STATUS_ERROR, ERROR_BRKPATH] = [2, 0xfe0002];
+const has = (
+	entries: ReadonlyArray<{ key: string; value: unknown }>,
+	key: string,
+	value: number,
+) => entries.some((e) => e.key === key && e.value === value);
+
 /**
  * An agent refuses a path through a link that is not this session's at once,
- * but without the request's id (W2, foreign-link.ts). Only the path tells
- * which request it answers.
+ * with ERROR_BRKPATH but without the request's id (W2, foreign-link.ts). Only
+ * the path tells which request it answers. No other error came without an id.
  */
 export function isRefusalWithoutId(rec: PumpRecord, path: number[]): boolean {
 	return (
 		rec.direction === "rx" &&
 		rec.reqId === null &&
 		rec.cmd === null &&
+		path[0] === 2 &&
+		path.length > 2 &&
 		rec.from?.join() === path.join() &&
 		rec.decode.ok &&
-		rec.decode.entries.some((e) => e.key === "0xff0004" && e.value === 2)
+		has(rec.decode.entries, "0xff0004", STATUS_ERROR) &&
+		has(rec.decode.entries, "0xff0008", ERROR_BRKPATH)
 	);
 }
 
