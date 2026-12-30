@@ -385,7 +385,12 @@ describe("a login that does not finish", () => {
 	});
 
 	test("nothing is connected once the limit has passed", async () => {
-		const connects = spyOn(Socket.prototype, "connect");
+		// Nothing here reaches the network: a connect throws instead.
+		const connects = spyOn(Socket.prototype, "connect").mockImplementation(
+			() => {
+				throw new Error("connect called");
+			},
+		);
 		try {
 			const open = (signal?: AbortSignal) =>
 				ChunkConn.open("127.0.0.1", 1, 1000, signal);
@@ -394,7 +399,7 @@ describe("a login that does not finish", () => {
 			).rejects.toThrow("too late");
 			expect(connects).toHaveBeenCalledTimes(0);
 			// The spy does see an open that gets as far as connecting.
-			await expect(open()).rejects.toThrow();
+			await expect(open()).rejects.toThrow("connect called");
 			expect(connects).toHaveBeenCalledTimes(1);
 		} finally {
 			connects.mockRestore();
