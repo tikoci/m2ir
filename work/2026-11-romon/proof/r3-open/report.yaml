@@ -32,7 +32,10 @@ corrections:
 notes:
   - "The capture file's clock ran 0.53 s behind the host's. The times in control-hello.json are corrected by a discovery started at a known time, so they are good to some 10 ms against `set at ms`, and exact among frames"
   - "The one step of 1 in the counter fits the two ports' hellos changing order. ether1 was not captured, so that is inferred"
+  - "control-hello.json: `requests before the first answer` was 2 in the two `target first` rounds and is now 1, counted from the timeline in the same file. The script compared rounded times, and a request shared the answer's millisecond (CodeRabbit, PR 30). No finding used the number"
+  - "`hello` and `counter` ran again on two new routers after CodeRabbit's review of PR 30, with the same result and no odd step in the counter (control-rerun.json)"
 evidence_paths:
+  - work/2026-11-romon/proof/r3-open/control-rerun.json
   - work/2026-11-romon/proof/r3-open/control-lists.json
   - work/2026-11-romon/proof/r3-open/control-hello.json
   - work/2026-11-romon/proof/r3-open/control-counter.json

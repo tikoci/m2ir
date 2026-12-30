@@ -52,6 +52,43 @@ export async function removeRows(router: Rest, list: string): Promise<number> {
 }
 
 /**
+ * Remove the static rows of `path` whose ids are not in `known`, the ids read
+ * before the leg. For menus without a name of the leg's own; a row whose reply
+ * was lost is found too. Returns the number removed.
+ */
+export async function removeNewRows(
+	router: Rest,
+	path: string,
+	known: ReadonlySet<string>,
+): Promise<number> {
+	const found = await newRows(router, path, known);
+	const failures: unknown[] = [];
+	for (const id of found)
+		try {
+			await router.rest("DELETE", `${path}/${id}`);
+		} catch (e) {
+			failures.push(e);
+		}
+	const left = await newRows(router, path, known);
+	if (left.length > 0)
+		throw new AggregateError(
+			failures,
+			`cleanup: ${left.length} new rows of ${path} left`,
+		);
+	return found.length;
+}
+async function newRows(
+	router: Rest,
+	path: string,
+	known: ReadonlySet<string>,
+): Promise<string[]> {
+	const rows = (await router.rest("GET", path)) as Record<string, string>[];
+	return rows
+		.filter((r) => r["dynamic"] !== "true" && !known.has(r[".id"] ?? ""))
+		.map((r) => r[".id"] ?? "");
+}
+
+/**
  * Run `task` on every item, `width` at a time. After a failure no new item is
  * started, and the failure is thrown only when the running ones have ended, so
  * that cleanup does not race with them.

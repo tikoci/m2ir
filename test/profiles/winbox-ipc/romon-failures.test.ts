@@ -195,6 +195,8 @@ describe("romon-relay lost links", () => {
 			of("break").find((x) => x.cause === "target-link-down-for-2-s"),
 			"short break",
 		);
+		expect(b.reply).not.toBeNull();
+		expect(b.logouts).toEqual([]);
 		expect(errno(b.reply)).toBeUndefined();
 		expect(b.answeredAfterMs).toBeGreaterThan(2000);
 		expect(b.answeredAfterMs).toBeLessThan(lost["waiting-message-ms"]);

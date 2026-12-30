@@ -159,11 +159,6 @@ const control = {
 		}),
 	),
 };
-writeFileSync(
-	join(import.meta.dir, "control-stream-ends.json"),
-	`${JSON.stringify(control, null, "\t")}\n`,
-);
-
 // ── scenes ──────────────────────────────────────────────────────────────
 const out: object[] = [];
 function scene(name: string, rows: Row[]): void {
@@ -228,6 +223,11 @@ const odd = need(
 scene(
 	"low byte",
 	all.filter((f) => f.tx && f.port === odd.port && f.data > 1 && f.s < odd.s + 0.05),
+);
+// Both files or neither: every scene was found by now.
+writeFileSync(
+	join(import.meta.dir, "control-stream-ends.json"),
+	`${JSON.stringify(control, null, "\t")}\n`,
 );
 writeFileSync(
 	join(import.meta.dir, "step-w3-stream-ends.jsonl"),

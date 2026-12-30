@@ -306,3 +306,25 @@ describe("lab ownership", () => {
 		);
 	});
 });
+
+describe("a login that gets no answer", () => {
+	test("ends at the idle limit and closes its socket", async () => {
+		const closed = Promise.withResolvers<void>();
+		const silent = Bun.listen({
+			hostname: "127.0.0.1",
+			port: 0,
+			socket: { data() {}, close: () => closed.resolve() },
+		});
+		try {
+			await expect(
+				AgentSession.open(
+					{ host: "127.0.0.1", port: silent.port, user: "bob", pass: PASS },
+					{ label: "direct", secrets: [PASS], idleTimeoutMs: 100 },
+				),
+			).rejects.toThrow("socket timeout");
+			await closed.promise;
+		} finally {
+			silent.stop(true);
+		}
+	});
+});

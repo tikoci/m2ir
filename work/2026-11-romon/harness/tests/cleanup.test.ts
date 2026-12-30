@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	evidenceName,
 	inFlight,
+	removeNewRows,
 	removeRows,
 	requireNoRows,
 	withCleanup,
@@ -145,6 +146,29 @@ describe("withCleanup", () => {
 		await withCleanup(async () => {}, [() => {}]);
 		await expect(withCleanup(async () => {}, [fail("rows")])).rejects.toThrow(
 			"rows",
+		);
+	});
+});
+
+describe("rows that were not there before", () => {
+	const known = new Set(["*1"]);
+	const ports = (): Record<string, string>[] => [
+		{ ".id": "*1", interface: "all" },
+		{ ".id": "*2", interface: "ether1" },
+		{ ".id": "*3", interface: "ether9", dynamic: "true" },
+	];
+
+	test("a row is removed without its id from a reply", async () => {
+		const r = fakeRouter(ports());
+		expect(await removeNewRows(r, "/ports", known)).toBe(1);
+		expect(r.rows.map((x) => x[".id"])).toEqual(["*1", "*3"]);
+		expect(await removeNewRows(r, "/ports", known)).toBe(0);
+	});
+
+	test("a row that stays is an error", async () => {
+		const r = fakeRouter(ports(), ["*2"]);
+		await expect(removeNewRows(r, "/ports", known)).rejects.toThrow(
+			"1 new rows of /ports left",
 		);
 	});
 });

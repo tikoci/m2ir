@@ -348,7 +348,7 @@ write(
 		...lab,
 		lab: "two x86_64 CHRs on one socket link; S1 and S2 stand for the RoMON secrets",
 		report: `${HERE}/r3-open/report.yaml`,
-		note: "what one router answered to discovery frames of our own, in the order they were sent. global and port are its lists, an empty string is an empty entry, a null port has no entry of its own. hello is the secret of a hello sent just before; the peer router sent none, but in the last arrangement hellos with S1. fits is the secret whose digest the frame holds, hashed its byte 15. answer is the secret of the reply, `zero` for a plain one, null for none",
+		note: "what one router answered to discovery frames of our own, in the order they were sent. global and port are its lists, an empty string in a list is an empty entry. A port with no list, [], uses the global one. hello is the secret of a hello sent just before; the peer router sent none, but in the last arrangement hellos with S1. fits is the secret whose digest the frame holds, hashed its byte 15. answer is the secret of the reply, `zero` for a plain one, null for none",
 	},
 	(
 		JSON.parse(text("r3-open/control-lists.json")) as { rows: ListRound[] }
@@ -459,7 +459,16 @@ function failureRecords(): object[] {
 		if (!cause) throw new Error(`make-fixtures: ${tx.note}`);
 		const link = path(tx, SYS_TO)[1] ?? 0;
 		const reply = lost.replyTo(tx);
-		const ended = lost.logouts.filter((m) => lost.linkOf(m) === link);
+		// The next case starts with a connect of its own; what follows is not ours.
+		const next = lost.all.find(
+			(m) =>
+				m.seq > tx.seq &&
+				m.direction === "tx" &&
+				(m.note ?? "").startsWith("link for "),
+		);
+		const ended = lost.logouts.filter(
+			(m) => lost.linkOf(m) === link && m.at < (next?.at ?? Infinity),
+		);
 		if (when === "during")
 			out.push({
 				kind: "break",

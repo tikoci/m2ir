@@ -143,6 +143,11 @@ export interface AgentOptions {
 	/** Receives each redacted record as it happens. */
 	onRecord?: (r: TranscriptRecord) => void;
 	requestTimeoutMs?: number;
+	/**
+	 * Close the socket after this long without traffic, also during the login.
+	 * Long by default, so a leg can watch an idle link.
+	 */
+	idleTimeoutMs?: number;
 }
 
 export interface AgentLogin {
@@ -195,9 +200,7 @@ export class AgentSession {
 		const s = await login(to.host, to.port, to.user, to.pass, {
 			innerTag: false,
 			padded32: false,
-			// Socket idle limit. Long, so a leg can watch an idle link; each
-			// request has its own timeout.
-			timeoutMs: 3_600_000,
+			timeoutMs: o.idleTimeoutMs ?? 3_600_000,
 			fromGuess: 11,
 			accountName: to.user.split("+")[0] ?? to.user,
 		});

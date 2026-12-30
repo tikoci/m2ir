@@ -12,7 +12,11 @@ import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { frameHmac, readAuth, seal } from "../../harness/auth.ts";
-import { evidenceName, withCleanup } from "../../harness/cleanup.ts";
+import {
+	evidenceName,
+	removeNewRows,
+	withCleanup,
+} from "../../harness/cleanup.ts";
 import {
 	liveMachines,
 	recordedMachines,
@@ -59,15 +63,17 @@ async function call(m: Machine, method: string, path: string, body?: Json) {
 }
 const setGlobal = (m: Machine, secrets: string) =>
 	call(m, "POST", "/tool/romon/set", { secrets });
-const added: Array<[Machine, string]> = [];
+const PORTS = "/tool/romon/port";
 async function addPort(m: Machine, body: Json): Promise<string> {
-	const r = (await call(m, "PUT", "/tool/romon/port", body)) as Json;
-	const id = String(r[".id"]);
-	added.push([m, id]);
-	return id;
+	const r = (await call(m, "PUT", PORTS, body)) as Json;
+	return String(r[".id"]);
 }
 const removePort = (m: Machine, id: string) =>
-	call(m, "DELETE", `/tool/romon/port/${id}`);
+	call(m, "DELETE", `${PORTS}/${id}`);
+const portIds = async (m: Machine) =>
+	new Set(
+		((await m.rest.rest("GET", PORTS)) as Json[]).map((r) => String(r[".id"])),
+	);
 const state = async (m: Machine) => {
 	const romon = (await m.rest.rest("GET", "/tool/romon")) as Json;
 	const ports = (await m.rest.rest("GET", "/tool/romon/port")) as Json[];
@@ -188,7 +194,6 @@ async function lists(): Promise<void> {
 	await setGlobal(target, "");
 	await round("global none, port S2");
 	await removePort(target, id);
-	added.pop();
 	await setGlobal(target, S1);
 	await addPort(target, { interface: "ether2" });
 	await round("global S1, port without a list");
@@ -241,12 +246,17 @@ async function hello(): Promise<void> {
 			(f) => f.who === "agent" && f.type === DISCOVERY && f.key === key,
 		);
 		const answered = first("target", ANSWER);
+		// In capture order: a request and the answer can share a millisecond.
+		const answerAt = seen.findIndex(
+			(f) => f.who === "target" && f.type === ANSWER && f.key === key,
+		);
+		const until = answerAt < 0 ? seen : seen.slice(0, answerAt);
 		report({
 			round: name,
 			"set at ms": setAt,
 			"first request with the new secret": asked[0]?.ms ?? null,
-			"requests before the first answer": asked.filter(
-				(f) => answered === null || f.ms <= answered,
+			"requests before the first answer": until.filter((f) =>
+				asked.includes(f),
 			).length,
 			"first answer": answered,
 			"first hello of the agent": first("agent", HELLO),
@@ -282,7 +292,6 @@ async function counter(): Promise<void> {
 	const id = await addPort(agent, { interface: "ether1", forbid: "yes" });
 	await steps("ether1 forbidden");
 	await removePort(agent, id);
-	added.pop();
 	await steps("both ports again");
 }
 
@@ -301,11 +310,18 @@ const before = { agent: await state(agent), target: await state(target) };
 for (const s of Object.values(before))
 	if (s.secrets !== "none" || s.ports.some((p) => p.secrets !== "none"))
 		throw new Error("r3-open: secrets are set already");
+const knownPorts = new Map([
+	[agent, await portIds(agent)],
+	[target, await portIds(target)],
+]);
+const removePorts = (m: Machine) => async () => {
+	requireOwned(m.name, recordedMachines(), liveMachines());
+	writes += await removeNewRows(m.rest, PORTS, knownPorts.get(m) ?? new Set());
+};
 
 await withCleanup(part, [
-	async () => {
-		for (const [m, id] of added.splice(0)) await removePort(m, id);
-	},
+	removePorts(agent),
+	removePorts(target),
 	() => setGlobal(agent, ""),
 	() => setGlobal(target, ""),
 	async (failure) => {

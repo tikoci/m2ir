@@ -147,17 +147,29 @@ const T0 = Date.now();
 type Timed = TranscriptRecord & { at: number };
 const records: Timed[] = [];
 const sessions: AgentSession[] = [];
-async function open(label: string, m: Machine, user: string) {
+async function open(
+	label: string,
+	m: Machine,
+	user: string,
+	idleTimeoutMs?: number,
+) {
 	const s = await AgentSession.open(
 		{ host: "127.0.0.1", port: m.winbox, user, pass: labSecret(user) },
 		{
 			label,
 			secrets,
 			onRecord: (r) => records.push({ ...r, at: Date.now() - T0 }),
+			...(idleTimeoutMs === undefined ? {} : { idleTimeoutMs }),
 		},
 	);
 	sessions.push(s);
 	return s;
+}
+/** The target's RoMON id. Not always ether2's MAC, and it can change. */
+let targetId = "";
+async function readTargetId(): Promise<void> {
+	const romon = (await target.rest.rest("GET", "/tool/romon")) as Json;
+	targetId = String(romon["current-id"] ?? "");
 }
 const connect = (
 	s: AgentSession,
@@ -166,7 +178,7 @@ const connect = (
 	timeoutMs = 12_000,
 ) =>
 	s.connect(
-		connectFields({ romonId: target.nic, user, pass: labSecret(user) }),
+		connectFields({ romonId: targetId, user, pass: labSecret(user) }),
 		{ note, timeoutMs },
 	);
 const hexErr = (n: number | null) => (n === null ? null : `0x${n.toString(16)}`);
@@ -200,6 +212,7 @@ const read = (
 async function mustOpen(s: AgentSession, note: string): Promise<number> {
 	// After an undo the target may need a moment to be found again.
 	for (let i = 0; i < 8; i++) {
+		await readTargetId();
 		const c = await connect(s, note);
 		if (c.status === "open") return c.link;
 		await Bun.sleep(1000);
@@ -309,13 +322,11 @@ async function refuse(): Promise<void> {
 			first.status === "open" ? brief(await read(s, first.link, name)) : null;
 		const old = await read(b, witness, `witness read, ${name}`);
 		// The control for "winbox service off": it must stop a direct login.
-		const directly = await Promise.race([
-			open("direct", target, "lab-target").then(
-				() => "open",
-				() => "failed",
-			),
-			Bun.sleep(4000).then(() => "no answer in 4 s"),
-		]);
+		// Its socket closes itself after 4 s of silence, so none is left behind.
+		const directly = await open("direct", target, "lab-target", 4000).then(
+			() => "open",
+			(e: Error) => `failed: ${e.message}`,
+		);
 		await Bun.sleep(300);
 		report(name, c, {
 			connect: briefConnect(first),

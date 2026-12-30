@@ -1,0 +1,197 @@
+{
+	"about": "w3.ts refuse again on two new CHRs, after the fixes for CodeRabbit on PR 30. Without the pushes and stream lists",
+	"cases": [
+		{
+			"case": "control",
+			"connect": {
+				"status": "open",
+				"ms": 13
+			},
+			"read": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"link opened before": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"direct login": "open",
+			"stream frames": 19
+		},
+		{
+			"case": "agent user without romon",
+			"connect": {
+				"status": "refused",
+				"errno": "0xfe0009",
+				"errstr": null,
+				"ms": 1
+			},
+			"read": null,
+			"link opened before": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"direct login": "open",
+			"stream frames": 4
+		},
+		{
+			"case": "target user without winbox",
+			"connect": {
+				"status": "refused",
+				"errno": "0xfe0009",
+				"errstr": null,
+				"ms": 214
+			},
+			"read": null,
+			"link opened before": {
+				"status": "ok",
+				"ms": 4,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"direct login": "open",
+			"stream frames": 49
+		},
+		{
+			"case": "target user without ssh",
+			"connect": {
+				"status": "open",
+				"ms": 214
+			},
+			"read": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"link opened before": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"direct login": "open",
+			"stream frames": 19
+		},
+		{
+			"case": "target winbox service off",
+			"connect": {
+				"status": "open",
+				"ms": 13
+			},
+			"read": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"link opened before": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null,
+				"has request id": true
+			},
+			"direct login": "failed: read ECONNRESET",
+			"stream frames": 19
+		},
+		{
+			"case": "target RoMON off",
+			"connect": {
+				"status": "refused",
+				"errno": "0xfe0006",
+				"errstr": "timeout",
+				"ms": 5018
+			},
+			"read": null,
+			"link opened before": {
+				"status": "timeout",
+				"ms": 3000
+			},
+			"direct login": "open",
+			"stream frames": 18
+		},
+		{
+			"case": "agent RoMON off",
+			"connect": {
+				"status": "refused",
+				"errno": "0xfe0006",
+				"errstr": "timeout",
+				"ms": 5020
+			},
+			"read": null,
+			"link opened before": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0002",
+				"errstr": null,
+				"has request id": false
+			},
+			"direct login": "open",
+			"stream frames": 16
+		},
+		{
+			"case": "secret on the target only",
+			"connect": {
+				"status": "refused",
+				"errno": "0xfe0006",
+				"errstr": "timeout",
+				"ms": 5013
+			},
+			"read": null,
+			"link opened before": {
+				"status": "timeout",
+				"ms": 3000
+			},
+			"direct login": "open",
+			"stream frames": 14
+		},
+		{
+			"case": "secret on the agent only",
+			"connect": {
+				"status": "refused",
+				"errno": "0xfe0006",
+				"errstr": "timeout",
+				"ms": 5007
+			},
+			"read": null,
+			"link opened before": {
+				"status": "timeout",
+				"ms": 3000
+			},
+			"direct login": "open",
+			"stream frames": 31
+		},
+		{
+			"case": "target link down",
+			"connect": {
+				"status": "refused",
+				"errno": "0xfe0006",
+				"errstr": "timeout",
+				"ms": 5024
+			},
+			"read": null,
+			"link opened before": {
+				"status": "timeout",
+				"ms": 3000
+			},
+			"direct login": "open",
+			"stream frames": 11
+		}
+	],
+	"restored": true,
+	"writes": 12
+}
