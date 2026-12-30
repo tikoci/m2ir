@@ -1,0 +1,37 @@
+# cspell:ignore centrs pcap seqerr
+complete: true
+date: 2026-12-29
+worker: coordinator
+leg: R3-open-cases
+verdict: "COMPLETE 30w+0r: after a secret change a router waits for a hello it accepts; a port's list replaces the global one both ways; a frame with byte 15 zero counts as plain; one counter serves all ports"
+spend: { approved: "none set, own CHRs", spent: "30w+0r, and 29w+0r for a first round that decided nothing (corrections)", machines: [romon-agent, romon-target] }
+tooling:
+  script: "r3-open.ts lists | hello | counter"
+  shape: "lists: discovery frames of our own, each from a new MAC, written to the target's end of the link; hello: both routers changed 1 s apart, in both orders; counter: 26 s of hellos only, with ether1 allowed, forbidden and allowed"
+  validation: "every REST command passed centrs explain (explain-*.json); every injected frame was seen in the target's capture; secrets and ports read back equal to the start"
+coverage: "9 list arrangements, 4 kinds of frame, each before and after a hashed hello; 4 secret changes; 14 hello steps. Both routers 7.25.3 x86, one hop"
+proven:
+  - "P-r3o-hello-gate: after its secret changes, a router neither sends discovery nor answers it on a port until it has received a hello its list accepts. The router changed second heard nothing new until the first one's next hello; whichever order, the first answer came 95 to 112 ms after the hello that was missing, 5.2 s after the first change (control-hello.json, 4 of 4)"
+  - "P-r3o-hello-any-sender: a hello from any MAC does, if its digest fits. With the agent on no secret the target stayed silent to a frame hashed with S1; after one hello of ours hashed with S1 it answered the same kind of frame. A hello hashed with a secret not in its list changed nothing (control-lists.json, global S1)"
+  - "P-r3o-flag: a receiver reads byte 15. A frame with byte 15 zero and a digest that fits it is taken as plain: answered where plain frames are, refused where the flagged one is answered (control-lists.json, all 9 arrangements)"
+  - "P-r3o-empty-entry: an empty entry accepts plain frames in either place, first or second. The answer is made with the first entry: plain for [empty, S1], hashed for [S1, empty]"
+  - "P-r3o-no-secrets: a router without secrets does not answer a hashed frame"
+  - "P-r3o-port-list: a list on the port replaces the global one for accepting too. With global S1 and port S2 only S2 was answered; with no global secret and port S2, plain frames were not. A port entry without a list uses the global one"
+  - "P-r3o-counter: the sequence counts per router, not per port. In 26 s of hellos the counter seen on ether2 rose by 2 each time with RoMON on both ports (7 of 8 steps, the other by 1), and by 1 each time with ether1 forbidden (4 of 4)"
+disproven:
+  - "that a router is silent for a fixed 5 s after a change: the wait ends with the hello, which comes every 5 s"
+unresolved:
+  - "U-r3o-hello-timeout: whether a port goes silent again when hellos stop (static: 'hello timeout', 2 s). Next: R4, or cut one direction of the link"
+  - "U-r3o-hello-replay: whether an old hello with a stale sequence counts. Next: replay one from the capture"
+  - "U-r3o-seqerr-rate: carried from R3, no longer series was tried. Next: R6"
+corrections:
+  - "A first round of `lists` sent its frames 1 to 3 s after each change and got no answer even for a frame that fitted. The routers were still waiting for a hello. It was run again with a wait and with hellos of our own; the first files are not kept"
+  - "A first round of `hello` changed both routers at once, which cannot tell a wait for a hello from a fixed wait. A first round of `counter` mixed discovery in and saw one gap in each run"
+notes:
+  - "The capture file's clock ran 0.53 s behind the host's. The times in control-hello.json are corrected by a discovery started at a known time, so they are good to some 10 ms against `set at ms`, and exact among frames"
+evidence_paths:
+  - work/2026-11-romon/proof/r3-open/control-lists.json
+  - work/2026-11-romon/proof/r3-open/control-hello.json
+  - work/2026-11-romon/proof/r3-open/control-counter.json
+vm_state: "same lab as W3, removed after it"
+tiers: "TIER 1: none, the raw pcap is not committed. The control files hold what was read from it: per frame type, key and time"

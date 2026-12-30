@@ -1,0 +1,48 @@
+# cspell:ignore centrs BRKPATH reqid noromon
+complete: true
+date: 2026-12-29
+worker: coordinator
+leg: W3-failures
+verdict: "COMPLETE 34w+0r: a refused login and a missing policy look alike but for time; every unreachable target looks the same; a link whose path breaks ends about 5.7 s after a request, and not at all while idle; the target's winbox service setting does not stop RoMON"
+spend: { approved: "none set, own CHRs", spent: "34w+0r for the kept runs (odd 8, refuse 12, lost 14), 52w+0r for earlier runs of refuse and lost, 10w for the lab", machines: [romon-agent, romon-target] }
+tooling:
+  script: "w3.ts refuse | lost | odd"
+  shape: "one change per case, undone before the next; a second agent session with its own link in every case; a normal connect after each undo"
+  validation: "every REST command passed centrs explain (explain-*.json); RoMON, interfaces and the winbox service read back equal to the start"
+coverage: "10 connects, 7 breaks, 2 links with 6 low bytes each, raw 0xff0018 relayed and direct. Both routers 7.25.3 x86, one hop"
+proven:
+  - "P-w3-agent-policy: an agent user without the romon policy, whose group has every other one, gets 0xfe0009 without text in 1 ms, and nothing goes out over RoMON (refuse, 3 of 3 runs)"
+  - "P-w3-target-policy: a target user without the winbox policy also gets 0xfe0009 without text, after 217 to 219 ms, and the agent logs the link out as for a wrong password. A user without the ssh policy opens a link as usual (3 of 3)"
+  - "P-w3-unreachable: RoMON off on the target or the agent, a secret on one side only, and the target's link down all give 0xfe0006 `timeout` after 5.0 s. The reply does not tell them apart (3 of 3 each)"
+  - "P-w3-winbox-service: with /ip/service winbox disabled on the target, a direct login failed, a connect through the agent opened a link in 11 to 13 ms, and an open link went on working (refuse and lost)"
+  - "P-w3-lost-link: a request sent after the path broke got no answer; the agent logged the link out 5.68 to 5.75 s after the request, once 5.8 s. Same for the target's link down, its RoMON off, and a secret on its side only (3 of 3 runs)"
+  - "P-w3-idle-link: with the link down for 20 s and nothing sent, no logout came, and the link worked again once the path was back (2 of 2)"
+  - "P-w3-short-break: with the path back after 2 s, a request sent during the break was answered 2.69 to 2.74 s after it was sent, on the same link (3 of 3)"
+  - "P-w3-agent-off: turning RoMON off on the agent logs out every link within 1 ms, and a request on one gets 0xfe0002 (3 of 3)"
+  - "P-w3-dead-link: after its logout a link id gets 0xfe0002 ERROR_BRKPATH within 2 ms, without a request id, also when the path is back. It does not come back; connect again (lost, last run)"
+  - "P-w3-logout-audience: every session on the agent gets the logout of every link. The one that opened it gets three messages, from [2, link], [0xff0003, link] and [2, link] with SYS_POLICY 0xffffffff; any other gets the last two (step-w3-lost.jsonl)"
+  - "P-w3-low-byte: a link id with any other low byte (00, 01, 05, 07, ff for a 06 link) got no answer in 3 s, on 2 links; the right one answered before and after. An id nobody has gets ERROR_BRKPATH at once, so silence means: the link is there, the low byte is not its own"
+  - "P-w3-romon-key: a client's raw 0xff0018 changed neither the reply of [24,1] nor the log line of an add, relayed or direct (odd)"
+disproven:
+  - "that a target with its winbox service disabled is closed to WinBox: the relay does not use that service"
+unresolved:
+  - "U-w3-idle-end: when an idle link on a broken path ends. 20 s was not enough, and the bare ack every 10 s did not end it. Next: W4"
+  - "U-w3-refused-logins: whether the address list of the winbox service, or of the user, is checked for a relayed login. Next: W4 lab"
+corrections:
+  - "The first two runs of `lost` read a dead link on the path where an earlier request still waited. The refusal has no request id, so the harness gave it to the older one and called the read a timeout. The read now has a path of its own; those files are not kept"
+  - "The first run of `lost` did not wait in its idle case"
+  - "The first run of `refuse` had no direct login as a control for the winbox service"
+notes:
+  - "Logouts in `pushes` can belong to an earlier case. In `secret on the agent only` the one at 2.3 s is for the link of the case before, 5.8 s after that link's own unanswered read"
+  - "`stream` lists frames on the agent's end, with times from the first frame of the case. The capture's clock was 0.53 s behind the host's, so do not set them against `pushes`"
+  - "In `target RoMON off` the other open links were logged out as well, 2 to 6.4 s after the request. Each had traffic of its own: the agent sends a link's logout into every other link too"
+evidence_paths:
+  - work/2026-11-romon/proof/w3-failures/control-refuse.json
+  - work/2026-11-romon/proof/w3-failures/control-lost.json
+  - work/2026-11-romon/proof/w3-failures/control-odd.json
+  - work/2026-11-romon/proof/w3-failures/step-w3-refuse.jsonl
+  - work/2026-11-romon/proof/w3-failures/step-w3-lost.jsonl
+  - work/2026-11-romon/proof/w3-failures/step-w3-odd.jsonl
+  - work/2026-11-romon/proof/w3-failures/lab/control-setup.json
+vm_state: "both removed after the leg"
+tiers: "TIER 1: transcripts. The stream lists come from the raw pcap, which is not committed"

@@ -1,0 +1,380 @@
+{
+	"rows": [
+		{
+			"arrangement": "no secrets",
+			"target": {
+				"enabled": "true",
+				"secrets": "none",
+				"ports": [
+					{
+						"interface": "all",
+						"forbid": "false",
+						"secrets": "none"
+					}
+				]
+			},
+			"answers": {
+				"agent's hellos only": {
+					"plain": "type 2 zero",
+					"S1": "-",
+					"S2": "-",
+					"S1 digest, flag 0": "type 2 zero"
+				},
+				"after a hello hashed with S1": {
+					"plain": "type 2 zero",
+					"S1": "-",
+					"S2": "-",
+					"S1 digest, flag 0": "type 2 zero"
+				},
+				"after a hello hashed with S2": {
+					"plain": "type 2 zero",
+					"S1": "-",
+					"S2": "-",
+					"S1 digest, flag 0": "type 2 zero"
+				}
+			}
+		},
+		{
+			"arrangement": "global S1",
+			"target": {
+				"enabled": "true",
+				"secrets": "S1",
+				"ports": [
+					{
+						"interface": "all",
+						"forbid": "false",
+						"secrets": "none"
+					}
+				]
+			},
+			"answers": {
+				"agent's hellos only": {
+					"plain": "-",
+					"S1": "-",
+					"S2": "-",
+					"S1 digest, flag 0": "-"
+				},
+				"after a hello hashed with S1": {
+					"plain": "-",
+					"S1": "type 2 S1",
+					"S2": "-",
+					"S1 digest, flag 0": "-"
+				},
+				"after a hello hashed with S2": {
+					"plain": "-",
+					"S1": "type 2 S1",
+					"S2": "-",
+					"S1 digest, flag 0": "-"
+				}
+			}
+		},
+		{
+			"arrangement": "global S1,S2",
+			"target": {
+				"enabled": "true",
+				"secrets": "S1,S2",
+				"ports": [
+					{
+						"interface": "all",
+						"forbid": "false",
+						"secrets": "none"
+					}
+				]
+			},
+			"answers": {
+				"agent's hellos only": {
+					"plain": "-",
+					"S1": "-",
+					"S2": "-",
+					"S1 digest, flag 0": "-"
+				},
+				"after a hello hashed with S1": {
+					"plain": "-",
+					"S1": "type 2 S1",
+					"S2": "type 2 S1",
+					"S1 digest, flag 0": "-"
+				},
+				"after a hello hashed with S2": {
+					"plain": "-",
+					"S1": "type 2 S1",
+					"S2": "type 2 S1",
+					"S1 digest, flag 0": "-"
+				}
+			}
+		},
+		{
+			"arrangement": "global \"\",S1",
+			"target": {
+				"enabled": "true",
+				"secrets": "empty,S1",
+				"ports": [
+					{
+						"interface": "all",
+						"forbid": "false",
+						"secrets": "none"
+					}
+				]
+			},
+			"answers": {
+				"agent's hellos only": {
+					"plain": "type 2 zero",
+					"S1": "type 2 zero",
+					"S2": "-",
+					"S1 digest, flag 0": "type 2 zero"
+				},
+				"after a hello hashed with S1": {
+					"plain": "type 2 zero",
+					"S1": "type 2 zero",
+					"S2": "-",
+					"S1 digest, flag 0": "type 2 zero"
+				},
+				"after a hello hashed with S2": {
+					"plain": "type 2 zero",
+					"S1": "type 2 zero",
+					"S2": "-",
+					"S1 digest, flag 0": "type 2 zero"
+				}
+			}
+		},
+		{
+			"arrangement": "global S1,\"\"",
+			"target": {
+				"enabled": "true",
+				"secrets": "S1,empty",
+				"ports": [
+					{
+						"interface": "all",
+						"forbid": "false",
+						"secrets": "none"
+					}
+				]
+			},
+			"answers": {
+				"agent's hellos only": {
+					"plain": "type 2 S1",
+					"S1": "type 2 S1",
+					"S2": "-",
+					"S1 digest, flag 0": "type 2 S1"
+				},
+				"after a hello hashed with S1": {
+					"plain": "type 2 S1",
+					"S1": "type 2 S1",
+					"S2": "-",
+					"S1 digest, flag 0": "type 2 S1"
+				},
+				"after a hello hashed with S2": {
+					"plain": "type 2 S1",
+					"S1": "type 2 S1",
+					"S2": "-",
+					"S1 digest, flag 0": "type 2 S1"
+				}
+			}
+		},
+		{
+			"arrangement": "global S1, port S2",
+			"target": {
+				"enabled": "true",
+				"secrets": "S1",
+				"ports": [
+					{
+						"interface": "all",
+						"forbid": "false",
+						"secrets": "none"
+					},
+					{
+						"interface": "ether2",
+						"forbid": "false",
+						"secrets": "S2"
+					}
+				]
+			},
+			"answers": {
+				"agent's hellos only": {
+					"plain": "-",
+					"S1": "-",
+					"S2": "-",
+					"S1 digest, flag 0": "-"
+				},
+				"after a hello hashed with S1": {
+					"plain": "-",
+					"S1": "-",
+					"S2": "-",
+					"S1 digest, flag 0": "-"
+				},
+				"after a hello hashed with S2": {
+					"plain": "-",
+					"S1": "-",
+					"S2": "type 2 S2",
+					"S1 digest, flag 0": "-"
+				}
+			}
+		},
+		{
+			"arrangement": "global none, port S2",
+			"target": {
+				"enabled": "true",
+				"secrets": "none",
+				"ports": [
+					{
+						"interface": "all",
+						"forbid": "false",
+						"secrets": "none"
+					},
+					{
+						"interface": "ether2",
+						"forbid": "false",
+						"secrets": "S2"
+					}
+				]
+			},
+			"answers": {
+				"agent's hellos only": {
+					"plain": "-",
+					"S1": "-",
+					"S2": "type 2 S2",
+					"S1 digest, flag 0": "-"
+				},
+				"after a hello hashed with S1": {
+					"plain": "-",
+					"S1": "-",
+					"S2": "type 2 S2",
+					"S1 digest, flag 0": "-"
+				},
+				"after a hello hashed with S2": {
+					"plain": "-",
+					"S1": "-",
+					"S2": "type 2 S2",
+					"S1 digest, flag 0": "-"
+				}
+			}
+		},
+		{
+			"arrangement": "global S1, port without a list",
+			"target": {
+				"enabled": "true",
+				"secrets": "S1",
+				"ports": [
+					{
+						"interface": "all",
+						"forbid": "false",
+						"secrets": "none"
+					},
+					{
+						"interface": "ether2",
+						"forbid": "false",
+						"secrets": "none"
+					}
+				]
+			},
+			"answers": {
+				"agent's hellos only": {
+					"plain": "-",
+					"S1": "-",
+					"S2": "-",
+					"S1 digest, flag 0": "-"
+				},
+				"after a hello hashed with S1": {
+					"plain": "-",
+					"S1": "type 2 S1",
+					"S2": "-",
+					"S1 digest, flag 0": "-"
+				},
+				"after a hello hashed with S2": {
+					"plain": "-",
+					"S1": "type 2 S1",
+					"S2": "-",
+					"S1 digest, flag 0": "-"
+				}
+			}
+		},
+		{
+			"arrangement": "global S1, port without a list, agent S1",
+			"target": {
+				"enabled": "true",
+				"secrets": "S1",
+				"ports": [
+					{
+						"interface": "all",
+						"forbid": "false",
+						"secrets": "none"
+					},
+					{
+						"interface": "ether2",
+						"forbid": "false",
+						"secrets": "none"
+					}
+				]
+			},
+			"answers": {
+				"agent's hellos only": {
+					"plain": "-",
+					"S1": "type 2 S1",
+					"S2": "-",
+					"S1 digest, flag 0": "-"
+				},
+				"after a hello hashed with S1": {
+					"plain": "-",
+					"S1": "type 2 S1",
+					"S2": "-",
+					"S1 digest, flag 0": "-"
+				},
+				"after a hello hashed with S2": {
+					"plain": "-",
+					"S1": "type 2 S1",
+					"S2": "-",
+					"S1 digest, flag 0": "-"
+				}
+			}
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"secrets": "none",
+			"ports": [
+				{
+					"interface": "all",
+					"forbid": "false",
+					"secrets": "none"
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"secrets": "none",
+			"ports": [
+				{
+					"interface": "all",
+					"forbid": "false",
+					"secrets": "none"
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"secrets": "none",
+			"ports": [
+				{
+					"interface": "all",
+					"forbid": "false",
+					"secrets": "none"
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"secrets": "none",
+			"ports": [
+				{
+					"interface": "all",
+					"forbid": "false",
+					"secrets": "none"
+				}
+			]
+		}
+	},
+	"restored": true,
+	"writes": 14
+}
