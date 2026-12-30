@@ -56,6 +56,46 @@ describe("maskFirstPayload", () => {
 			);
 	});
 
+	test("masks every byte of a name, and only the name", () => {
+		/** The read as `name` would send it; the lengths before it change too. */
+		const readBy = (name: string) => {
+			const n = Buffer.from(name);
+			const swap = (b: Buffer, at: number, lengthAt: number) => {
+				const head = Buffer.from(b.subarray(0, at));
+				head[lengthAt] = (head[lengthAt] ?? 0) + n.length - 11;
+				return Buffer.concat([head, n, b.subarray(at + 11)]);
+			};
+			const body = plain.subarray(4);
+			// The last field first, so that the trace keeps its place.
+			const last = body.length - 11;
+			const trace = body.indexOf("tcp-msg(winbox):");
+			return chunk(swap(swap(body, last, last - 1), trace + 16, trace - 2));
+		};
+		expect(readBy(names.agentUser).equals(plain)).toBe(true);
+		const wide = "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9CANARY"; // 12 units, 18 bytes
+		// The others also occur elsewhere in the message.
+		for (const agentUser of [wide, "M2", "msg", "winbox", "a", "@10.0.2.2"]) {
+			const size = Buffer.byteLength(agentUser);
+			const { payloadHex } = maskFirstPayload(readBy(agentUser), {
+				...names,
+				agentUser,
+			});
+			expect(payloadHex, agentUser).toBe(
+				readBy("a".repeat(size)).toString("hex"),
+			);
+		}
+		const user = Buffer.from(wide);
+		const wideLogin = Buffer.concat([
+			Buffer.from([user.length + 34, 6]),
+			user,
+			login.subarray(12),
+		]);
+		const masked = maskFirstPayload(wideLogin, { ...names, targetUser: wide });
+		expect(
+			Buffer.from(masked.payloadHex, "hex").toString("latin1", 2, 20),
+		).toBe("u".repeat(18));
+	});
+
 	test("refuses everything but the two known messages, quoting nothing", () => {
 		const secret = "Unlisted-Pass";
 		const extra = Buffer.concat([
@@ -86,6 +126,9 @@ describe("maskFirstPayload", () => {
 				Buffer.from(secret),
 			]),
 			"part of a chunk": plain.subarray(0, -1),
+			"two bytes": Buffer.from([0, 1]),
+			"three bytes": Buffer.from([1, 1, 0]),
+			nothing: Buffer.alloc(0),
 		};
 		for (const [name, p] of Object.entries(refused)) {
 			let message = "accepted";

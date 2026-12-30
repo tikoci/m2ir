@@ -10,16 +10,13 @@ import { losslessValue } from "../../2026-11-winbox-attributes/harness/capture.t
 const [TAG_PLAIN, TAG_LOGIN] = [1, 6];
 const PUBLIC_KEY = 32;
 const M2_START = 4;
+const TRACE = "tcp-msg(winbox):";
 
 /** The one plaintext message allowed: GET of the identity, [24,1]. */
 const identityRead = (name: string) => [
 	["0xff0001", "0x88", [24, 1]],
 	["0xff0002", "0x88", [2, 262, 0, 11]],
-	[
-		"0xff001c",
-		"0xa0",
-		[`tcp-msg(winbox):${name}@10.0.2.2`, "msg-proxy-7.25.3"],
-	],
+	["0xff001c", "0xa0", [`${TRACE}${name}@10.0.2.2`, "msg-proxy-7.25.3"]],
 	["0xff0005", "0x1", true],
 	["0xff001b", "0x9", 1],
 	["0xff000b", "0x8", 65536],
@@ -44,13 +41,15 @@ export function maskFirstPayload(
 	};
 	if (!names.agentUser || !names.targetUser) return refuse("needs both names");
 	const p = Buffer.from(payload);
-	if (p[0] !== p.length - 2) return refuse("not one whole chunk");
+	if (p.length < M2_START || p[0] !== p.length - 2)
+		return refuse("not one whole chunk");
 	if (p[1] === TAG_LOGIN) {
 		// [length][06][user][00][32-byte public key][parity]
-		const zero = 2 + names.targetUser.length;
+		const user = Buffer.from(names.targetUser);
+		const zero = 2 + user.length;
 		if (
 			p.length !== zero + 1 + PUBLIC_KEY + 1 ||
-			p.toString("latin1", 2, zero) !== names.targetUser ||
+			!p.subarray(2, zero).equals(user) ||
 			p[zero] !== 0 ||
 			(p[p.length - 1] ?? 0) > 1
 		)
@@ -61,26 +60,25 @@ export function maskFirstPayload(
 	if (p[1] !== TAG_PLAIN) return refuse("unknown framing");
 	if (p.readUInt16BE(2) !== p.length - M2_START)
 		return refuse("inner length does not fit");
-	const entries = (() => {
+	/** Is it the identity read, sent by `name`? */
+	const isReadBy = (name: string) => {
 		try {
-			return decodeM2(p.subarray(M2_START)).entries;
+			const seen = decodeM2(p.subarray(M2_START)).entries.map((e) => [
+				`0x${e.fullKey.toString(16).padStart(6, "0")}`,
+				`0x${e.tcode.toString(16)}`,
+				losslessValue(e.value),
+			]);
+			return JSON.stringify(seen) === JSON.stringify(identityRead(name));
 		} catch {
-			return refuse("not an M2 message");
+			return false; // the decoder quotes bytes, so its error is dropped
 		}
-	})();
-	const seen = entries.map((e) => [
-		`0x${e.fullKey.toString(16).padStart(6, "0")}`,
-		`0x${e.tcode.toString(16)}`,
-		losslessValue(e.value),
-	]);
-	if (JSON.stringify(seen) !== JSON.stringify(identityRead(names.agentUser)))
+	};
+	if (!isReadBy(names.agentUser))
 		return refuse("not the expected plaintext message");
-	const { agentUser } = names;
-	let at = p.indexOf(agentUser);
-	while (at >= 0) {
-		const end = at + agentUser.length;
-		p.fill("a", at, end);
-		at = p.indexOf(agentUser, end);
-	}
+	// The name is in two places: inside the trace, and as the last field.
+	const size = Buffer.byteLength(names.agentUser);
+	const trace = p.indexOf(`${TRACE}${names.agentUser}@`) + TRACE.length;
+	for (const at of [trace, p.length - size]) p.fill("a", at, at + size);
+	if (!isReadBy("a".repeat(size))) return refuse("masking went wrong");
 	return { replaced: ["agent user"], payloadHex: p.toString("hex") };
 }
