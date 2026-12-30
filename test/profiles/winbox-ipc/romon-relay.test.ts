@@ -1,0 +1,256 @@
+// Requests through a RoMON link, next to the same ones sent directly, 7.25.3.
+//
+// Schema under test: romon-relay in profiles/winbox-ipc/mproxy.yaml, its
+// routing, link-scope, forwarding, trace and errors. The messages are
+// fixtures/winbox-ipc/7.25.3-romon-relay.jsonl.
+//
+// Rule: the relayed message is predicted from the direct one and the YAML.
+
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import {
+	type FixtureEntry,
+	findEntry,
+	fmtKey,
+	loadYamlDoc,
+	repoPath,
+	required,
+} from "./m2-replay";
+
+interface Message {
+	entries: FixtureEntry[];
+	source: string;
+}
+interface Exchange {
+	request: Message;
+	reply: Message | null;
+}
+type Row =
+	| {
+			kind: "same-request";
+			case: string;
+			direct: Exchange[];
+			relayed: Exchange;
+	  }
+	| ({ kind: "write"; case: string } & Exchange)
+	| { kind: "push"; message: Message }
+	| { kind: "shared-id"; exchanges: Exchange[] }
+	| ({ kind: "link-use"; openedBySession: number[] } & Exchange)
+	| ({ kind: "connect-timeout"; ms: number } & Exchange)
+	| ({ kind: "nested" } & Exchange)
+	| { kind: "forwarded"; forged: string; message: Message };
+
+const relay = loadYamlDoc<{
+	"romon-relay": {
+		errors: { errno: number; name: string; errstr: string | null }[];
+		routing: {
+			"added-keys": { key: number; name: string | null; value: unknown }[];
+			"match-replies-on": string[];
+		};
+		"link-scope": { errno: number; name: string; "missing-keys": number[] };
+		forwarding: { "set-by-agent": number[]; dropped: number[] };
+		trace: { key: number };
+	};
+}>("profiles/winbox-ipc/mproxy.yaml")["romon-relay"];
+const sysKeys = loadYamlDoc<{
+	keys: Record<string, { "canonical-name": string }>;
+}>("profiles/winbox-ipc/sys-keys.yaml").keys;
+const errorNames = loadYamlDoc<{
+	errors: Record<string, { "canonical-name": string }>;
+}>("profiles/winbox-ipc/std-errors.yaml").errors;
+
+const rows: Row[] = readFileSync(
+	repoPath("fixtures/winbox-ipc/7.25.3-romon-relay.jsonl"),
+	"utf8",
+)
+	.trimEnd()
+	.split("\n")
+	.slice(1)
+	.map((l) => JSON.parse(l));
+const of = <K extends Row["kind"]>(kind: K) =>
+	rows.filter((r): r is Extract<Row, { kind: K }> => r.kind === kind);
+
+const sys = (name: string) => {
+	const hit = Object.entries(sysKeys).find(
+		([, k]) => k["canonical-name"] === name,
+	);
+	return fmtKey(Number(required(hit, name)[0]));
+};
+const get = (m: Message, key: string) => findEntry(m.entries, key)?.value;
+const path = (m: Message, name: string) => get(m, sys(name)) as number[];
+const TRACE = fmtKey(relay.trace.key);
+const trace = (m: Message) => get(m, TRACE) as string[];
+const proxies = (m: Message) =>
+	trace(m).filter((s) => s.startsWith("msg-proxy-")).length;
+const added = relay.routing["added-keys"].map((a) => fmtKey(a.key));
+/** Free memory and CPU load of [24,2]: they move between two direct reads. */
+const VOLATILE: Record<string, string[]> = {
+	resource: ["0x000013", "0x000014"],
+};
+const content = (m: Message, skip: string[]) =>
+	Object.fromEntries(
+		m.entries
+			.filter((e) => !skip.includes(e.key))
+			.map((e) => [e.key, [e.tcode, e.value]]),
+	);
+
+describe("romon-relay routing", () => {
+	test("a relayed reply is the direct one plus the listed keys", () => {
+		const cases = of("same-request");
+		expect(cases.length).toBe(13);
+		let answered = 0;
+		let shorter = 0;
+		for (const c of cases) {
+			const direct = c.direct[0]?.reply;
+			const relayed = c.relayed.reply;
+			expect(relayed === null).toBe(direct === null);
+			if (!direct || !relayed) continue;
+			answered++;
+			const skip = [
+				...[sys("SYS_REQID"), sys("SYS_FROM"), TRACE],
+				...(VOLATILE[c.case] ?? []),
+			];
+			expect(content(relayed, [...skip, ...added])).toEqual(
+				content(direct, skip),
+			);
+			for (const key of added) expect(get(direct, key)).toBeUndefined();
+			const [relayPath, link] = path(c.relayed.request, "SYS_TO");
+			expect(path(relayed, "SYS_FROM")).toEqual([
+				relayPath ?? -1,
+				link ?? -1,
+				...path(direct, "SYS_FROM"),
+			]);
+			if (
+				path(relayed, "SYS_FROM").length <
+				path(c.relayed.request, "SYS_TO").length
+			)
+				shorter++;
+			expect([proxies(direct), proxies(relayed)]).toEqual([1, 2]);
+		}
+		expect([answered, shorter]).toEqual([12, 1]);
+	});
+
+	test("the added keys have the listed values, in replies and pushes", () => {
+		const messages = [
+			...of("same-request").flatMap((c) => c.relayed.reply ?? []),
+			...of("push").map((p) => p.message),
+		];
+		expect(messages.length).toBe(17);
+		for (const m of messages)
+			for (const a of relay.routing["added-keys"]) {
+				const value = get(m, fmtKey(a.key));
+				if (a.value === "all zero") expect(value).toMatch(/^hex:0{32}$/);
+				else expect(value).toBe(a.value as number);
+				if (a.name) expect(sys(a.name)).toBe(fmtKey(a.key));
+			}
+	});
+
+	test("one request id on three paths: SYS_FROM tells the replies apart", () => {
+		const { exchanges } = required(of("shared-id")[0], "shared-id");
+		const keyed = (names: string[]) =>
+			new Set(
+				exchanges.map(({ reply }) =>
+					JSON.stringify(
+						names.map((n) => get(required(reply ?? undefined, n), sys(n))),
+					),
+				),
+			).size;
+		expect(exchanges.length).toBe(3);
+		expect(keyed(["SYS_REQID"])).toBe(1);
+		expect(keyed(relay.routing["match-replies-on"])).toBe(3);
+	});
+
+	test("the target user's rights decide on a write", () => {
+		const errno = Object.fromEntries(
+			of("write").map((w) => [
+				w.case,
+				get(required(w.reply ?? undefined, w.case), sys("SYS_ERRNO")),
+			]),
+		);
+		expect(errno).toEqual({
+			"add, relayed": undefined,
+			"target user read-only": 0xfe0009,
+			"agent user read-only": undefined,
+			"control, on the agent": 0xfe0009,
+		});
+	});
+});
+
+describe("romon-relay links", () => {
+	test("a link id works only on the session that opened it", () => {
+		const scope = relay["link-scope"];
+		expect(errorNames[String(scope.errno)]?.["canonical-name"]).toBe(
+			scope.name,
+		);
+		const seen = { answered: 0, refused: 0, silent: 0 };
+		for (const use of of("link-use")) {
+			const to = path(use.request, "SYS_TO");
+			const link = to[1] ?? 0;
+			if (!use.reply) {
+				// Open question: no answer, not even a refusal.
+				expect(link & 0xff).toBe(0);
+				seen.silent++;
+				continue;
+			}
+			expect(path(use.reply, "SYS_FROM")).toEqual(to);
+			const own = use.openedBySession.includes(link);
+			expect(get(use.reply, sys("SYS_ERRNO"))).toBe(
+				own ? undefined : scope.errno,
+			);
+			for (const key of scope["missing-keys"])
+				expect(get(use.reply, fmtKey(key)) === undefined).toBe(!own);
+			seen[own ? "answered" : "refused"]++;
+		}
+		expect(seen).toEqual({ answered: 5, refused: 6, silent: 2 });
+	});
+
+	test("an id nobody has is refused as a timeout after 5 s", () => {
+		const [c, ...more] = of("connect-timeout");
+		expect(more.length).toBe(0);
+		const reply = required(c?.reply ?? undefined, "timeout");
+		const error = required(
+			relay.errors.find((e) => e.errstr === "timeout"),
+			"timeout",
+		);
+		expect(get(reply, sys("SYS_ERRNO"))).toBe(error.errno);
+		expect(get(reply, sys("SYS_ERRSTR"))).toBe("timeout");
+		expect(Math.abs((c?.ms ?? 0) - 5000)).toBeLessThan(50);
+	});
+
+	test("a link through a link passes one proxy more", () => {
+		const [n] = of("nested");
+		const reply = required(n?.reply ?? undefined, "nested");
+		expect(path(reply, "SYS_FROM").length).toBe(6);
+		expect(proxies(reply)).toBe(3);
+	});
+});
+
+describe("romon-relay forwarding", () => {
+	const forwarded = of("forwarded");
+	const plain = required(
+		forwarded.find((f) => f.forged === "nothing forged"),
+		"plain",
+	).message;
+	const { "set-by-agent": own, dropped } = relay.forwarding;
+
+	test("the agent writes its own identity keys over a client's", () => {
+		expect(forwarded.length).toBe(10);
+		for (const { message } of forwarded) {
+			for (const key of own.map(fmtKey)) {
+				expect(get(message, key)).toBeDefined();
+				expect(get(message, key)).toEqual(get(plain, key));
+				expect(message.entries.filter((e) => e.key === key).length).toBe(1);
+			}
+			for (const key of dropped.map(fmtKey))
+				expect(get(message, key)).toBeUndefined();
+		}
+	});
+
+	test("a client's trace entries stay in front", () => {
+		const forged = required(
+			forwarded.find((f) => f.forged === "trace, string array"),
+			"forged trace",
+		).message;
+		expect(trace(forged)).toEqual(["forged-trace", ...trace(plain)]);
+	});
+});

@@ -30,7 +30,7 @@ stop_conditions:
 restore: "both secret lists emptied; read back against the baseline"
 outcomes:
   - "every hashed frame fits HMAC-MD5 with a lab secret: coverage is the whole frame"
-  - "an injected frame we hashed is answered: the formula is complete, nothing else is checked"
+  - "an injected frame we hashed is answered: the formula is complete. The sequence is checked too"
 spend_log:
   - "2026-12-29: r3.ts 21w, 2 connects over both runs; its first run is not evidence, see report.yaml why_over"
   - "2026-12-29: r3.ts again 23w; finding how to write an empty entry 9w; inject.ts 6w; reboot.ts 4w+2r. 63w+2r, over budget"

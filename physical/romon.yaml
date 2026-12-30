@@ -22,8 +22,8 @@ transport:
 scope:
   versions-observed: ["7.25.3"]
   notes: |
-    Untagged frames between two x86_64 CHRs on one link, RoMON secrets not
-    set, WinBox streams only. No frame with more than one hop, no fragment
+    Untagged frames between two x86_64 CHRs on one link, with and without
+    RoMON secrets, WinBox streams only. No frame with more than one hop, no fragment
     and no frame with trailing Ethernet padding was seen.
 
 endian-policy: "every multi-byte integer is big-endian"
@@ -64,13 +64,14 @@ structure:
       - { name: source, offset: 6, encoding: mac48 }
       - { name: ethertype, offset: 12, encoding: u16be, value: 0x88bf }
       - { name: type, offset: 14, encoding: u8, profile-naming: required }
-      - { name: unexplained-15, offset: 15, encoding: bytes, size: 1, unexplained: true }
+      - { name: hashed, offset: 15, encoding: u8, role: "1 in a frame with a digest, 0 in one without; no other value was seen" }
       - { name: length, offset: 16, encoding: u16be, role: "bytes in the whole frame, Ethernet header included" }
-      - { name: unexplained-18, offset: 18, encoding: bytes, size: 24, unexplained: true }
+      - { name: sequence, offset: 18, encoding: u64be, role: "the sender's frame count; 0 without a digest" }
+      - { name: digest, offset: 26, encoding: bytes, size: 16, role: "see `digest` below; zero without one" }
       - name: body
         offset: 42
         switch-on: type
-        cases: { 1: discovery, 2: discovery, 3: data }
+        cases: { 1: discovery, 2: discovery, 3: data, 4: sequence-error, 5: hello }
   discovery:
     seq:
       - { name: first-id, offset: 42, encoding: mac48, profile-naming: required }
@@ -91,6 +92,13 @@ structure:
       - { name: source-port, encoding: u16be }
       - { name: destination-port, encoding: u16be }
       - { name: payload, encoding: bytes, size: eos, profile-naming: required }
+  # Types 4 and 5 have no RoMON ids, no hops and no records.
+  sequence-error:
+    seq:
+      - { name: last-accepted, offset: 42, encoding: u64be, profile-naming: required }
+  hello:
+    seq:
+      - { name: unexplained-42, offset: 42, encoding: bytes, size: 16, unexplained: true }
   hop:
     size: 10
     seq:
@@ -123,6 +131,27 @@ structure:
       - { name: acknowledgement, encoding: u32be }
       - { name: data, encoding: bytes, size: eos }
 
+# Which secret, and what a receiver does with the result, is in
+# profiles/romon/profile.yaml `authentication`.
+digest:
+  algorithm: HMAC-MD5
+  key: "the text of the RoMON secret"
+  over: "the whole Ethernet frame, header included, with the digest's own 16 bytes zero"
+  confidence: observed-only
+  versions-seen: ["7.25.3"]
+  notes: |
+    Fits all 879 frames with a digest that one router's capture holds, types
+    1 to 5, with secrets of 28 and 100 characters. A router answered frames
+    hashed this way by another program. Leaving out the Ethernet header, or
+    MD5 with the secret before or after the frame, fits none. Repeating the
+    count needs the raw captures and lab secrets, which are not published;
+    the committed frames have the digest blanked.
+  evidence:
+    - source: sample
+      ref: "work/2026-11-romon/proof/r3-secrets/control-second-check.json, a check that shares no code with the first; work/2026-11-romon/proof/r3-secrets/control-inject.json"
+    - source: code
+      ref: "RouterOS 7.25.3 x86 nova/bin/romon; see O-hmac in work/2026-11-romon/candidates.yaml"
+
 framing-rule:
   rule: |
     `length` equals the size of the Ethernet frame. A decoder should stop at
@@ -142,14 +171,13 @@ unexplained:
   confidence: observed-only
   versions-seen: ["7.25.3"]
   observed:
-    unexplained-15: "0 in every frame"
-    unexplained-18: "zero in every frame; RoMON secrets were not set"
+    hello.unexplained-42: "different in each of 242 hellos; zero in the committed frames because the value might derive from the secret"
     unexplained-55: "in discovery the second byte (offset 56) equals the hop count, 0 or 1, and the rest is zero; in data all five are zero"
     hop.unexplained-0: "00000005 in every hop, on both routers"
     route-entry.a-unexplained-6: "00000005 on a filled side, zero on an empty one; same at b"
     route-entry.a-unexplained-10: "1500 on a filled side; 0 on the target's side after its interface MTU changed, and still 0 after the MTU was restored. Same place at b, where it stayed 1500. Do not call it an MTU or L2MTU"
     segment.unexplained-1: "0 in every segment"
-  open: "Claims about these bytes from reading the romon binary are in work/2026-11-romon/candidates.yaml (overlay). They wait for captures with secrets and with more than one hop."
+  open: "Claims about these bytes from reading the romon binary are in work/2026-11-romon/candidates.yaml (overlay). They wait for captures with more than one hop."
   evidence:
     - source: sample
       ref: "work/2026-11-romon/proof/r1-r2-header-discovery/control-census.json"
@@ -161,6 +189,7 @@ value-encodings:
   u8: { size: 1, role: "unsigned 8-bit integer" }
   u16be: { size: 2, endian: be, role: "unsigned 16-bit integer, big-endian" }
   u32be: { size: 4, endian: be, role: "unsigned 32-bit integer, big-endian" }
+  u64be: { size: 8, endian: be, role: "unsigned 64-bit integer, big-endian" }
   mac48: { size: 6, role: "six bytes in transmission order: an interface MAC or a RoMON id" }
   text: { size: null, body: utf8, role: "bytes of text, not NUL-terminated" }
   bytes: { size: null, role: "raw bytes, no interpretation" }

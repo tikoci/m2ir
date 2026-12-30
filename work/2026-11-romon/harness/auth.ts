@@ -1,8 +1,8 @@
 // cspell:ignore hmac
 /**
  * RoMON message authentication, as the 7.25.3 binary reads (candidates.yaml
- * O-flag-authenticated, O-sequence, O-hmac). HYPOTHESIS until R3: byte 15 bit 0
- * says the frame is hashed, 18-25 hold a u64 sequence, 26-41 the HMAC-MD5 of
+ * O-flag-authenticated, O-sequence, O-hmac) and R3 confirmed: byte 15 is 1 in a
+ * hashed frame, 18-25 hold a u64 sequence, 26-41 the HMAC-MD5 of
  * the whole Ethernet frame with those 16 bytes zero, keyed by the secret.
  */
 import { createHmac } from "node:crypto";

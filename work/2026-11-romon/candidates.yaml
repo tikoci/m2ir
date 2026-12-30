@@ -23,22 +23,23 @@ corrections_to_the_plan:
   - was: "tag 4 binary version bytes (04 07 0d = 7.13)"
     now: "the sample is 04 04 07 0d 66 00: tag 4, length 4, then 07 0d 66 00. The first 04 is the length."
   - was: "S11's header note disagrees with S4 on type numbering (1 = hello to multicast)"
-    now: "both can be right about what they saw: type 1 is a flood to the multicast address, and type 5 is sent only with secrets (O-hello-needs-secret)"
+    now: "both can be right about what they saw: type 1 is a flood to the multicast address, and type 5 was not seen before a first secret was set (O-hello-body)"
 
 overlay:
   - id: O-type-numbers
     claim: "byte 14 is the message type: 1 Discover, 2 DiscoverResp, 3 Data, 4 SeqErr, 5 Hello"
     sources: [S4, "static: jump table 0x805b988, handlers named by their log strings"]
-    status: observed
-    promoted_part: "profiles/romon/profile.yaml message-types 1 to 3"
+    status: promoted
+    promoted_to: "profiles/romon/profile.yaml message-types"
     tested_by: R1
     result: "all five types seen: 4 and 5 only once secrets had been set (R3)"
   - id: O-flag-authenticated
     claim: "byte 15 bit 0 is set when the frame is authenticated; the receiver drops an unset one ('not hashed') unless the port accepts it"
     sources: ["static: 0x8050786, 0x8050bdf; sender 0x804f392"]
-    status: discriminated
+    status: observed
+    promoted_part: "physical/romon.yaml hashed: the values 1 and 0"
     tested_by: R1, R3
-    result: "1 in every hashed frame, 0 in every other; a frame with a valid digest and the flag cleared is dropped (R3, control-inject.json)"
+    result: "1 in every frame with a digest, 0 in every other; no other value seen, so no single bit is shown. Whether a receiver checks it is open: the frame sent with it cleared had a digest that no longer fitted (R3, control-inject.json)"
   - id: O-length
     claim: "bytes 16-17 are the u16 big-endian frame length, counted from the Ethernet header"
     sources: [S4, S11, "static: 0x8050738"]
@@ -50,38 +51,43 @@ overlay:
     claim: "bytes 18-25 are a u64 big-endian sequence, one counter per router; the receiver keeps the last value per source MAC and drops anything not greater ('bad seq'). Zero without secrets."
     sources: ["static: receive 0x805088a-0x8050aa3, send 0x804f3a3"]
     status: discriminated
+    promoted_part: "profiles/romon/profile.yaml authentication sequence and replay"
     tested_by: R1, R3
-    result: "rises by one per frame over all types; the same or a lower value from one MAC gets a type 4; zero without secrets. One port, so per router or per port is open (R3)"
+    result: "rises with every hashed frame over all types, not always by one on ether2; the same or a lower value from one MAC gets a type 4; zero without secrets. Per router or per port is open: ether1 was not captured (R3)"
   - id: O-hmac
     claim: "bytes 26-41 are HMAC-MD5 over the whole frame, Ethernet header included, with this field zero. The key is the secret's bytes. Zero without secrets."
     sources: ["static: imports HMAC and MD5; 0x8050790-0x8050860", "S1 says MD5"]
-    status: discriminated
+    status: promoted
+    promoted_to: "physical/romon.yaml digest"
     tested_by: R3
-    result: "fits 879 of 879 hashed frames, types 1 to 5, and frames we hashed ourselves are answered (R3)"
+    result: "fits 879 of 879 hashed frames, types 1 to 5, by two programs that share no code; frames we hashed ourselves are answered (R3)"
   - id: O-secret-rotation
     claim: "a sender uses its port's first secret; a receiver tries each non-empty one"
     sources: ["static: send 0x804f3ef, receive 0x80507c9", "S1 rotation procedure"]
     status: discriminated
+    promoted_part: "profiles/romon/profile.yaml authentication sending, accepting and port-list"
     tested_by: R3
-    result: "every rotation step of the manual, half-done ones too; a port list replaces the global one (R3, control-phases.json)"
+    result: "the first entry sends, a later one is accepted; a port list is used instead of the global one. Not shown: plain frames accepted through an empty entry that is second, and the first rotation step half done (R3, control-phases.json)"
   - id: O-seqerr-body
     claim: "type 4 is 50 bytes with no RoMON ids: at 42 the u64 sequence the receiver last accepted. Sent to the frame's source at most once a second; its receiver raises its own counter to it, and only if it is authenticated."
     sources: ["static: build 0x8050b4b, receive 0x8052482"]
     status: discriminated
+    promoted_part: "profiles/romon/profile.yaml message-types 4, without the rate"
     tested_by: R3
     result: "50 bytes, u64 at 42 is the last accepted value; the receiver raises its counter to it only when it is hashed with its secret. Five replays at once got one; a longer series was not tried (R3)"
   - id: O-hello-body
     claim: "type 5 is 58 bytes with no RoMON ids: 16 random-looking bytes at 42, to the multicast address"
     sources: ["static: 0x804f796"]
-    status: observed
+    status: promoted
+    promoted_to: "physical/romon.yaml hello and profiles/romon/profile.yaml message-types 5"
     tested_by: R3
     result: "58 bytes to the multicast address, 242 bodies, none repeated (R3)"
   - id: O-hello-needs-secret
     claim: "a hello counts only when authenticated and on a port with secrets; a port without one for 2 s stops forwarding"
     sources: ["static: 0x805258b, timer 0x7d0", "strings 'first hello', 'hello timeout'"]
-    status: contradicted
+    status: candidate
     tested_by: R3
-    result: "none before the first secret, but plain ones go on every 5 s after the secrets are cleared. A router with a secret sends no discovery until it accepts a hello (R3)"
+    result: "not decided. None was sent before the first secret, and plain ones went on after the secrets were cleared, but that says nothing about which received ones count. Against it: with [S1, empty] a router heard only plain hellos and still sent 6 requests (R3, rotation 2 half way)"
   - id: O-ids
     claim: "types 1, 2 and 3 have the source RoMON id at 42 and the destination id at 48; ff:ff:ff:ff:ff:ff for a flood"
     sources: [S4, "static: 0x8050cad, 0x80520da"]
@@ -233,21 +239,22 @@ relay:
   - id: W-routing
     claim: "SYS_TO [2, link, path...] reaches the target's handler; replies come from the same path"
     sources: [S11]
-    status: discriminated
-    promoted_part: "profiles/winbox-ipc/mproxy.yaml romon-relay routing, two reads"
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/mproxy.yaml romon-relay routing and link-scope"
     tested_by: W2
-    result: "reads, errors, writes, paged lists and pushes match a direct session; a link id works only on the session that opened it, and any other gets 0xfe0002 without a request id (W2)"
+    result: "SYS_FROM is [2, link] plus what the target gives directly, which is shorter than the path for a handler that does not exist. Reads, errors, writes, paged lists and pushes match a direct session; a link id works only on the session that opened it (W2)"
   - id: W-trace
     claim: "0xff001c lists every router a reply passed"
     sources: [S11]
-    status: contradicted
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/mproxy.yaml romon-relay trace"
     tested_by: W2
-    result: "it lists msg-proxy-<version> and tcp-msg(winbox) entries, not router names: two routers of one version look alike. In a request the entries carry users and addresses, and a client can put its own in front (W2)"
+    result: "it counts the routers, 1, 2 and 3 msg-proxy strings for direct, link and nested, but names none. In a request the entries carry users and addresses, and a client can put its own in front (W2)"
   - id: W-errors
     claim: "an unreachable id answers 0xfe0006 `timeout` after about 5 s; a refused target login 0xfe0009; a missing id 0xfe0006 `bad destination or port`"
     sources: [S11]
     status: observed
-    promoted_part: "profiles/winbox-ipc/mproxy.yaml romon-relay errors, without the timeout"
+    promoted_part: "profiles/winbox-ipc/mproxy.yaml romon-relay errors"
     tested_by: W3
     result: "0xfe0009 for a bad login and `bad destination or port` for a missing id; an id nobody has any more gave `timeout` after 5.0 s (W2, control-foreign-link.json). The rest waits for W3"
   - id: W-lost-link
@@ -284,9 +291,10 @@ relay:
   - id: W-forwarded-identity
     claim: "the agent sends its own login name (0xff000a), the client address (0xff0013) and its trace (0xff001c) along with each message to the target"
     sources: ["proof/r1-r2-header-discovery/step-r1-first-message.jsonl, a plaintext 01 stream"]
-    status: discriminated
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/mproxy.yaml romon-relay forwarding, trace and target-view"
     tested_by: W2
-    result: "forged SYS_USER, SYS_POLICY, SYS_RADDR6 and 0xff0010 are replaced; a forged trace is kept in front (W2, step-w2-forwarded.jsonl). The target decides by its own user, and logs both"
+    result: "forged SYS_USER, SYS_POLICY, SYS_RADDR6 and 0xff0010 are replaced; a forged trace is kept in front (W2, step-w2-forwarded.jsonl). Seen on a plaintext link only"
   - id: W-login-delay
     claim: "a target login takes about 310 ms longer right after a refused one, and as the first since boot"
     sources: ["proof/w1-open-link, 19 of 19 logins with a known predecessor; 2 of 2 first logins"]

@@ -1,11 +1,12 @@
+# cspell:ignore seqerr
 # romon profile — MikroTik's Router Management Overlay Network
 #
 # Names the frame grammar in physical/romon.yaml: message types, RoMON ids,
 # discovery records, ports and stream segments, plus when routers send them.
 #
 # Promoted from work/2026-11-romon (pilot legs L0, W1, R1 and R2, checked by
-# a blind review; work/2026-11-romon/proof/pilot-reviewer/report.yaml). The scope is narrow: one
-# version, one hop, no secrets. Opening a link through an agent router is a
+# a blind review; work/2026-11-romon/proof/pilot-reviewer/report.yaml) and leg R3 on secrets
+# (work/2026-11-romon/proof/w2-r3-reviewer/report.yaml). The scope is narrow: one version, one hop. Opening a link through an agent router is a
 # WinBox message, not a RoMON frame: see romon-relay in
 # profiles/winbox-ipc/mproxy.yaml.
 ---
@@ -31,8 +32,8 @@ scope:
   versions-observed: ["7.25.3"]
   architectures-observed: [x86_64]
   topology: "two CHRs, one socket link on ether2, one hop"
-  secrets: "not set on any port"
-  not-covered: "more than one hop, secrets, ping and SSH, any other version"
+  secrets: "types 4 and 5 and `authentication` come from routers with secrets, the rest from routers without"
+  not-covered: "more than one hop, ping and SSH, any other version"
 
 evidence:
   - source: sample
@@ -75,10 +76,11 @@ router-id:
     /tool/romon `id`, or `current-id` when id is 00:00:00:00:00:00. With id
     zero the router picks an address itself, and can pick a different one
     after id is set and cleared again. Read `current-id`; do not derive it
-    from an interface.
+    from an interface. The automatic id can also change at a reboot: one went
+    from ether2's MAC to ether1's.
   evidence:
     - source: sample
-      ref: "work/2026-11-romon/proof/r1-r2-header-discovery/control-run.json (after: current-id changed, id back to zero)"
+      ref: "work/2026-11-romon/proof/r1-r2-header-discovery/control-run.json (after: current-id changed, id back to zero); work/2026-11-romon/proof/w2-routing/control-foreign-link.json (after a reboot)"
 
 # ── message types ────────────────────────────────────────────────────────
 # Keyed by the frame's `type`. first-id and second-id name the two ids of
@@ -132,6 +134,74 @@ message-types:
         ref: "fixtures/romon/7.25.3-streams.jsonl, capture 2: 32 frames"
       - source: sample
         ref: "work/2026-11-romon/proof/d-pilot/control-d-ids.json: every data frame of both captures, counted by direction, ids and MACs"
+  4:
+    name: sequence-error
+    body: sequence-error
+    first-id: null
+    second-id: null
+    confidence: observed-only
+    versions-seen: ["7.25.3"]
+    notes: |
+      The answer to a frame whose digest is good but whose sequence is not
+      higher than the last accepted one. It is hashed, goes to that frame's
+      source MAC, and `last-accepted` is the last sequence accepted from
+      there. A router that gets one hashed with its secret raises its own
+      count to that value and never lowers it; it ignores one that is plain or
+      hashed with another secret.
+    evidence:
+      - source: sample
+        ref: "fixtures/romon/7.25.3-secrets.jsonl; work/2026-11-romon/proof/r3-secrets/control-inject.json (counters)"
+  5:
+    name: hello
+    body: hello
+    first-id: null
+    second-id: null
+    confidence: observed-only
+    versions-seen: ["7.25.3"]
+    notes: |
+      Goes to the multicast address about every 5 s. None was seen before the
+      first secret was set. After the secrets were cleared they went on,
+      without a digest. What a router does with one is open.
+    evidence:
+      - source: sample
+        ref: "fixtures/romon/7.25.3-secrets.jsonl; work/2026-11-romon/proof/r3-secrets/control-hellos.json"
+
+# ── authentication ───────────────────────────────────────────────────────
+# RoMON secrets. The digest itself is in physical/romon.yaml `digest`.
+authentication:
+  confidence: observed-only
+  versions-seen: ["7.25.3"]
+  sending: |
+    A router hashes with the first entry of its secret list. With an empty
+    list, or an empty first entry, it sends plain frames.
+  accepting: |
+    A router also accepts a frame hashed with a later entry of its list. A
+    router whose list has no empty entry does not answer a plain frame. A
+    frame with a wrong digest gets no answer at all, so a wrong secret looks
+    like an absent router.
+  port-list: |
+    A list on the port is used instead of the global one, for sending and for
+    accepting. The port lists were set but not read back.
+  sequence: |
+    One count for all message types. It rises with every frame, but not always
+    by one on a given port. It goes on when the secret changes and starts
+    again from a low number when the router restarts.
+  replay: |
+    A receiver keeps the highest accepted sequence of each source MAC. An
+    equal or lower one is answered with a sequence-error and nothing else;
+    any higher one is accepted, even 2^40. A frame with a wrong digest does
+    not move it.
+  replay-limit: |
+    What a receiver remembers is gone after a restart: a frame it had refused
+    was accepted after it.
+  evidence:
+    - source: sample
+      ref: "work/2026-11-romon/proof/r3-secrets/control-phases.json (lists); work/2026-11-romon/proof/r3-secrets/control-inject.json (replay); work/2026-11-romon/proof/r3-secrets/control-reboot.json (restart)"
+    - source: sample
+      ref: "fixtures/romon/7.25.3-secrets.jsonl"
+    - source: doc
+      ref: "MikroTik manual, RoMON: the procedure for changing secrets, which every step here follows"
+      url: "https://manual.mikrotik.com/docs/management-tools/romon/"
 
 hops:
   confidence: observed-only
@@ -274,7 +344,7 @@ discovery:
     Both ends send requests in bursts that start about 21.5 s apart. A burst
     has three rounds, 0.5 s apart. In the first burst after a link opens each
     end sent two requests per round, in the two after it one. With no stream
-    open the link was silent for 50 s.
+    open, and before any secret was set, the link was silent for 50 s.
   evidence:
     - source: sample
       ref: "work/2026-11-romon/proof/r1-r2-header-discovery/control-refresh.json (one stream open); fixtures/romon/7.25.3-discovery.jsonl"
@@ -336,8 +406,10 @@ stream:
 
 # Ids like O-hmac are rows of work/2026-11-romon/candidates.yaml.
 open-questions:
-  - "Header bytes 15 and 18 to 41 with secrets set: authentication flag, sequence and digest (O-flag-authenticated, O-sequence, O-hmac). Next: leg R3."
-  - "Message types 4 and 5, which grawity's map calls SeqErr and Hello; not seen without secrets. Next: R3."
+  - "Whether a receiver checks byte 15 itself: the frame sent with it cleared had a digest that no longer fitted (O-flag-authenticated). Next: clear it, then hash."
+  - "Whether a router with a secret waits for a hello before it sends, and which hellos count (O-hello-needs-secret). Next: discoveries every 0.5 s right after a change."
+  - "Whether an empty entry that is not the first accepts plain frames, and what a router without secrets does with a hashed one (O-secret-rotation). Next: both kinds sent to each list."
+  - "Whether the sequence counts per router or per port (O-sequence), and how often a sequence-error is sent (O-seqerr-body). Next: R4 and R6."
   - "Whether the first id of a data frame is the end of the stream or the previous router (O-ids). Next: R4, three routers."
   - "Whether more open streams mean more discovery requests; the review saw no higher rate with ten, in a window no committed file holds."
   - "Hops: the four bytes before the MAC, the byte after the hop count, how a router in the middle rewrites the list, and which way sides a and b of its route entry point (O-route-header, O-route-hop, O-tlv-route). Next: R4, three routers."

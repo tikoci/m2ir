@@ -1,6 +1,7 @@
 // RoMON canonical YAML: replay of the pilot's frames.
 //
 // Schema under test: physical/romon.yaml and profiles/romon/profile.yaml.
+// Secrets: leg R3, frames with their digests blanked.
 // Bytes: fixtures/romon/, built by work/2026-11-romon/make-fixtures.ts.
 //
 // The decoder (./romon-frames.ts) takes offsets and names from the YAML. What
@@ -8,6 +9,7 @@
 // row the router printed in the same step, and the arithmetic of the stream.
 
 import { describe, expect, test } from "bun:test";
+import { createHmac } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { decodeFixtureEntries, findEntry } from "../winbox-ipc/m2-replay";
 import {
@@ -470,6 +472,108 @@ describe("romon streams", () => {
 	});
 });
 
+describe("romon frames with secrets", () => {
+	interface SecretRecord {
+		sender: "agent" | "target";
+		key: string;
+		frameHex: string;
+		answersHeaderHex?: string;
+		answersKey?: string;
+	}
+	const secrets = readFixture<SecretRecord>(
+		"fixtures/romon/7.25.3-secrets.jsonl",
+	);
+	const rows = secrets.records.map((r) => ({
+		...r,
+		frame: decodeFrame(r.frameHex),
+	}));
+	/** The header of a frame whose body is not in the fixture. */
+	const header = (hex: string) => {
+		const field = (name: string) => {
+			const item = physical.structure["frame"]?.seq.find(
+				(i) => i.name === name,
+			);
+			const encoding = physical["value-encodings"][item?.encoding ?? ""];
+			const at = item?.offset ?? 0;
+			return Number.parseInt(
+				hex.slice(2 * at, 2 * (at + (encoding?.size ?? 0))),
+				16,
+			);
+		};
+		return { hashed: field("hashed"), sequence: field("sequence") };
+	};
+
+	test("every type decodes, with a secret and without", () => {
+		expect(rows.length).toBe(38);
+		const seen = new Set(rows.map((r) => `${r.frame.type} ${r.frame.hashed}`));
+		expect([...seen].sort()).toEqual(
+			["1 0", "1 1", "2 0", "2 1", "3 0", "3 1", "4 1", "5 0", "5 1"].sort(),
+		);
+	});
+
+	test("hashed is 1 exactly when a secret fits, and only then is there a sequence", () => {
+		for (const { frame, key } of rows) {
+			expect(frame.hashed).toBe(key === "zero" ? 0 : 1);
+			expect(frame.sequence > 0).toBe(frame.hashed === 1);
+		}
+		for (const { frameHex } of [...discovery.records, ...streams.records]) {
+			const { hashed, sequence, digest } = decodeFrame(frameHex);
+			expect([hashed, sequence, digest]).toEqual([0, 0, "00".repeat(16)]);
+		}
+	});
+
+	test("a sender's sequence rises, also into another type", () => {
+		for (const sender of ["agent", "target"]) {
+			const all = rows
+				.filter((r) => r.sender === sender && r.frame.hashed)
+				.map((r) => r.frame.sequence);
+			// The target restarted twice, but the low values are not in the fixture.
+			const drops = all.filter((s, i) => s <= (all[i - 1] ?? 0)).length;
+			expect(all.length).toBeGreaterThan(5);
+			expect(drops).toBe(0);
+		}
+	});
+
+	test("a sequence-error answers a good digest with a sequence not above the last", () => {
+		const errors = rows.filter(
+			(r) => r.frame.type === typeNamed("sequence-error"),
+		);
+		expect(errors.length).toBe(22);
+		for (const e of errors) {
+			const last = e.frame.body["last-accepted"] as number;
+			const answered = header(e.answersHeaderHex ?? "");
+			expect([e.answersKey, answered.hashed]).toEqual([e.key, 1]);
+			expect(answered.sequence).toBeLessThanOrEqual(last);
+			expect(e.frame.length).toBe(50);
+			// It goes to the MAC the answered frame came from.
+			expect((e.answersHeaderHex ?? "").slice(12, 24)).toBe(
+				e.frame.destination.replaceAll(":", ""),
+			);
+		}
+	});
+
+	test("a hello goes to the multicast address", () => {
+		const hellos = rows.filter((r) => r.frame.type === typeNamed("hello"));
+		expect(hellos.length).toBe(4);
+		for (const { frame } of hellos)
+			expect([frame.destination, frame.length]).toEqual([
+				profile.transport.multicast,
+				58,
+			]);
+	});
+
+	test("the digest rule gives a known answer", () => {
+		// Made up, not captured: the value was computed with Python's hmac.
+		const { algorithm, over } = physical.digest;
+		expect(algorithm).toBe("HMAC-MD5");
+		expect(over).toContain("whole Ethernet frame");
+		const frame = Buffer.from(rows[0]?.frameHex ?? "", "hex");
+		expect(createHmac("md5", "m2ir example").update(frame).digest("hex")).toBe(
+			"a30002449dbb598415966a3a21824e3e",
+		);
+	});
+});
+
 describe("romon consumer check", () => {
 	/** What a consumer may say about one record of a frame from `version`. */
 	function explain(r: NamedRecord, version: string) {
@@ -524,8 +628,8 @@ describe("romon consumer check", () => {
 		expect(() => decodeFrame(reply.slice(0, -2))).toThrow("runs past the end");
 		expect(() => decodeFrame(`${reply}00`)).toThrow("runs past the end");
 		expect(() =>
-			decodeFrame(`${reply.slice(0, 28)}04${reply.slice(30)}`),
-		).toThrow("no body for type 4");
+			decodeFrame(`${reply.slice(0, 28)}06${reply.slice(30)}`),
+		).toThrow("no body for type 6");
 		// A data frame that claims no hop, or two.
 		const data = streams.records[0]?.frameHex ?? "";
 		for (const count of ["00", "02"])

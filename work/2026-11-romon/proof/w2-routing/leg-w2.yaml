@@ -39,6 +39,6 @@ stop_conditions:
 restore: "every m2ir-w2 row removed in the leg; users and groups go with lab.ts down"
 outcomes:
   - "S3 refused, then accepted: the target decides by its own user, and the agent user's write policy is not needed"
-  - "S7 answered: any session on the agent can use an open link, so a client must treat link ids as shared"
+  - "S7 refused: a link id works only on the session that opened it (6 of 6 others refused, foreign-link.ts)"
 spend_log:
   - "2026-12-29: w2.ts 612w, 6 connects; forwarded.ts 0w, 1; forged-trace.ts 4w, 1; foreign-link.ts 0w, 3 (one of them refused), after 3 refused ones that led to the changed RoMON id"

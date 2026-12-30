@@ -1,0 +1,232 @@
+# cspell:ignore errno errstr raddr unhashed pcap nossh msgproxy resealed
+# Blind reconstruction of legs W2 and R3, written before any report, leg
+# sheet, candidates row, handoff or plan was opened. Not changed afterwards.
+# "line N" is a 1-based line of the named jsonl file.
+---
+reviewer: claude-opus-5-6, blind evidence reviewer
+date: 2026-12-29
+scope-of-all-evidence: "two RouterOS 7.25.3 x86 CHRs, one socket link, one hop"
+
+attestation:
+  phase: "1, blind"
+  not-opened: >-
+    proof/w2-routing/report.yaml, proof/w2-routing/leg-w2.yaml,
+    proof/r3-secrets/report.yaml, proof/r3-secrets/leg-r3.yaml,
+    candidates.yaml, handoff.yaml, romon-discovery-plan.md,
+    harness/README.md, PR 29, any commit body
+  seen-but-not-asked-for: >-
+    The session's start context showed five commit subject lines, two of them
+    about these legs ("relay routing and secrets measured"). They state no
+    finding. Script comments state conclusions; they were read as claims.
+  opened:
+    - "proof/w2-routing: w2.ts, forwarded.ts, foreign-link.ts, forged-trace.ts, trim.ts, control-results.json, control-w2.json, control-captures.json, control-foreign-link.json, control-forged-trace.json, explain.json, step-w2.jsonl, step-w2-forwarded.jsonl, step-w2-foreign-link.jsonl, lab/explain.json; lab/control-setup.json and lab/control-baseline.json in part"
+    - "proof/r3-secrets: r3.ts, lab-r3.ts, inject.ts, reboot.ts, hellos.ts, control-phases.json, control-hellos.json, control-inject.json, control-reboot.json, control-r3.json, control-captures.json, explain.json, step-r3-frames.jsonl"
+    - "proof/l0-lab: control-captures.json; the other control files only through cmp"
+    - "harness: relay.ts, redact.ts, auth.ts, inject.py, decode-pcap.ts, overlay.ts, pcap.ts, lab.ts, lab-machines.ts, lab-secrets.ts, capture-manifest.ts; lab-setup.ts and tests/relay.test.ts in part; tests/auth.test.ts"
+    - "work/2026-11-winbox-attributes/harness/pump.ts"
+    - "canon: physical/romon.yaml, profiles/romon/profile.yaml, profiles/winbox-ipc/mproxy.yaml, std-errors.yaml, sys-keys.yaml"
+  ran: "own scripts in the scratchpad; bun test on auth, overlay, relay and redact tests (49 pass)"
+
+w2:
+  q1-relayed-reply:
+    finding: >-
+      SYS_FROM is the target's own SYS_FROM with [2, link] in front. Four other
+      things differ: SYS_POLICY 0xff000b = 0, 0xff001b = 1 and SYS_RADDR6
+      0xff0013 = all zero are added, and 0xff001c has three strings instead of
+      one. Key order differs. Values, types, errno and SYS_STATUS are the same.
+      Errors differ in the same way as successes.
+    support:
+      - "step-w2.jsonl lines 5 to 76: 12 requests, each direct twice and relayed once. Recomputed: the only other differences are keys 0x13 and 0x14 of [24,2], which moved from 1640 to 1656"
+      - "errors: lines 64 (0xfe0004), 70 (0xfe0009), 76 (0xfe0002), 89 (0xfe0009)"
+      - "all 31 relayed answers and pushes with one link have the same three added values; the 3 agent refusals (lines 124, 126, 129) have none"
+      - "S5 page sizes: 16963 against 16883 and 4715 against 4635 bytes. The 80 bytes are exactly the envelope: 8 SYS_FROM, 39 trace, 5 + 5 + 20 added keys, 3 for a request id in u32"
+    correction-to-expect: "'SYS_FROM is the request's SYS_TO' is false for a path that does not exist: [2,518,20,999] is answered from [2,518,20] (line 76), as the direct one is from [20]"
+    not-excluded:
+      - "0x13 and 0x14 of [24,2] may simply grow with time; no direct read was made after the relayed one"
+      - "list rows were compared in full only by w2.ts; the transcript keeps one row of each list"
+    scope: "12 requests that answer, on [24,1], [24,2], [20,0], [20,1], [13,4], [20,999]; one more, [250,1], is unanswered both ways after 3 s"
+
+  q2-rights-and-origin:
+    finding: >-
+      The rights of the target user decide. The agent user's lack of write
+      does not limit a relayed write. The target logs and undoes the write as
+      its own user, with a trace that also names the agent's user and address.
+    support:
+      - "line 89: agent user full, target user read,winbox: ADDOBJ NOTALLOWED; line 91: the same link reads"
+      - "line 93: agent user read,winbox,romon, target user full: ADDOBJ ok; line 95: the same agent user is refused on the agent"
+      - "control-results.json S2: history by lab-target, trace tcp-msg(winbox):lab-agent@10.0.2.2/msg-proxy-7.25.3/romon-msg:lab-target@02:46:80:1E:64:E3; the log line has the same trace"
+      - "the target's login log line names only lab-target and the romon address, not the agent user"
+    not-excluded:
+      - "whether the address after romon-msg is the agent's RoMON id or its ether2 MAC: they were equal (control-r3.json current-id, control-captures.json ether2)"
+      - "the agent user had the romon policy; without it is untested"
+    scope: "one ADDOBJ and one handler [20,35] per combination"
+
+  q3-concurrency:
+    pushes: >-
+      SUBSCRIBE, its snapshot, NOTIFY and UNSUBSCRIBE work per link. Each push
+      is from [2, link, 20, 35], has no request id and no SYS_TYPE, and has the
+      same added keys as a reply. After UNSUBSCRIBE on link 1 only link 2 got the
+      next change (lines 96 to 108). The snapshot of link 1 came before the
+      reply of link 2, so pushes and replies mix.
+    pushes-not-shown: "that a push stops after the second UNSUBSCRIBE; no change was made after it"
+    lists: "303 rows in two pages (240 and 63) through the link and direct, same next id 242 and same row ids"
+    in-flight: "300 adds and 303 removes, 20 at a time, on one link: all ok. Only a tally is committed; the seq numbers 50 to 649 and 654 to 1259 leave exactly the room for them"
+    equal-request-ids: >-
+      One id to two links and to the agent gave three replies (lines 117 to
+      122), told apart by SYS_FROM. The replies of the two links came in the
+      other order than the requests.
+    not-excluded: "out-of-order replies inside one link; bulk traffic on more than one link at once"
+
+  q4-foreign-link:
+    finding: >-
+      The agent itself refuses at once (0.5 to 1.2 ms) with SYS_STATUS 2 and
+      SYS_ERRNO 0xfe0002 (ERROR_BRKPATH). The reply has SYS_FROM = the request's
+      SYS_TO, the one-string trace, no request id and no SYS_TYPE. The answer is
+      the same for a link of the same user in another session, for another user
+      and for an id that does not exist, so it does not say which case it is.
+    support:
+      - "step-w2.jsonl lines 123 to 126 and 128 to 129"
+      - "step-w2-foreign-link.jsonl lines 9 to 12 and 15 to 16"
+    misleading-file: "control-results.json S7 calls these three timeouts. The client matched by request id only. The transcript next to it has the answers"
+    low-byte-zero: "the session's own link with 0 in the low byte got no answer in 3 s, twice (step-w2 line 127, step-w2-foreign-link line 17). The link still worked afterwards"
+    scope: "GET [24,1] only; six refusals in two runs. The foreign link was open and in use"
+
+  q5-forwarding:
+    finding:
+      set: "0xff001b = 1; SYS_USER 0xff000a, SYS_POLICY 0xff000b, SYS_USER_ID 0xff0010 and SYS_RADDR6 0xff0013 of the client's session on the agent (lab-agent, 0x9fffe, 3, ::ffff:10.0.2.2); trace strings tcp-msg(winbox):lab-agent@10.0.2.2 and msg-proxy-7.25.3"
+      replaced: "forged SYS_USER, SYS_POLICY, SYS_RADDR6 and 0xff0010"
+      dropped: "SYS_TO loses [2, link]; a raw 0xff0017"
+      kept: "request id, command, SYS_REPLYEXP, key 6, key 9, a raw 0xff0018, a trace string array (put first), a trace of type string as a second 0xff001c entry"
+      rewritten: "SYS_FROM [0,11] becomes [2, 2566, 0, 11]"
+    support: "step-w2-forwarded.jsonl lines 1 to 10; user id 3 is lab-agent's row in lab/control-setup.json"
+    what-2566-is: >-
+      Not the link's id. 2566 is 0xa06, low byte 06, but the link was opened
+      with key 4 only and its frames are plaintext, so its id ends in 01
+      (step-w2.jsonl line 133: 2049 = 0x801). It fits the client's own session
+      on the agent, which takes a value of the same counter. The link id of this
+      run was only printed, not saved.
+    raw-0xff0017: "a boolean 0xff0017 did get through a link: the SUBSCRIBE snapshots of lines 99 and 101 need it. So the drop goes by type or by the kind of link, not by key alone"
+    scope: >-
+      One plaintext link without a user, on which the target answers nothing.
+      What the agent sends on a logged-in link was not seen. Only the trace is
+      supported there, by the target's history.
+
+  q6-trace:
+    in-requests: "a list of hops, each adding to its end. The agent adds user@address of its client and its own version; the target's log shows them and adds romon-msg:user@address"
+    in-replies: >-
+      One msg-proxy-VERSION per router on the way back, with an empty
+      tcp-msg(winbox):@:: between. 1 string direct, 3 through a link, 5 through
+      a nested link (lines 131 and 141).
+    identifies-a-router: "No. A reply has versions only, and both routers had the same one. The number of strings tells an answer of the target (3) from a refusal of the agent (1)"
+    client-can-write-it: "a string array sent by the client comes first in the target's history and log, direct and relayed (control-forged-trace.json). The user in history 'by' stayed lab-target. So the start of a trace is not proof of origin; what the routers add after it is intact"
+
+  q7-nested-and-old-id:
+    nested: >-
+      Command 2001 to [2, link, 2] opened a link from the target back to the
+      agent. The path is [2, link, nested, ...] with 2 before each link id:
+      [2,518,2,1798,24,1] answered romon-agent (lines 138 to 141). The nested
+      id 1798 = 7 << 8 | 6 is from the target's counter: 7 was already taken on
+      the agent. The open took 320 ms.
+    nested-scope: "the far end was the agent itself, over the same link. A third router was not used"
+    old-id: >-
+      After R3 the target's automatic id was its ether1 MAC, before it was its
+      ether2 MAC (control-r3.json, control-foreign-link.json). A connect to the
+      ether2 MAC failed after 5014 ms with ERROR_FAILED and errstr "timeout"
+      (step-w2-foreign-link.jsonl lines 5 and 6). So an interface MAC that is
+      not the current id does not work, and an id nobody has looks like this.
+    old-id-scope: "one try. That the reboot changed the id is likely, but no file has the id right before and right after it"
+
+r3:
+  q8-header:
+    byte-15: "1 on a hashed frame, 0 on another. Committed: header.flags in 39 records. Only 0 and 1 were seen, so whether it is a bit or the whole byte is open"
+    bytes-18-25: >-
+      A u64 big-endian sequence. Committed values rise per sender across types
+      and across a change of secret; 0 on a frame without a hash. The width is
+      supported by 2^40, sent and returned in a type 4 (control-inject.json).
+      One counter over all ports fits the gaps: hellos on ether2 use every
+      second number (control-reboot.json 6000153, 155, 158, 160, 162), but
+      ether1 was not captured.
+    bytes-26-41: >-
+      HMAC-MD5 of the whole frame with these 16 bytes zero, key = the secret.
+      No committed bytes can show it: the digests are redacted, no hashed frame
+      is kept, and the secrets are local. It rests on the scripts' tally (879
+      hashed frames, none without a matching secret, control-hellos.json) and on
+      the target answering frames that harness/auth.ts sealed. I checked
+      auth.ts against Python's hmac on the test's made-up frame: equal.
+    tally-caveat: "the 879 include frames the harness sealed itself and put on the wire, at least the type 4 ones with S2"
+    long-key: "a 100-character secret works between two routers and fits HMAC-MD5"
+
+  q9-lists:
+    sends-with: >-
+      The first entry of the list, or no hash when the first entry is empty or
+      there is no list. A port list replaces the global one. Every tallied frame
+      fits, in all 15 phases and in the link.
+    accepts:
+      shown-by-an-answer:
+        - "target [\"\",S1] answers a frame hashed with S1 (rotation 2, half way)"
+        - "target [S1,S2] answers S2 (change, agent sends S2)"
+        - "agent [S2,S1] answers S1 (same phase, agent type 2: 2 frames)"
+      shown-refused:
+        - "target [S1] does not answer 3 unhashed requests (target only)"
+        - "agent with port list S2 over global S1 does not answer 1 request with S1"
+        - "target [S1] does not answer S2 or no hash (control-inject.json)"
+      not-shown: >-
+        "agent only" and "mismatch": the agent sent no discovery at all in the
+        window, so answered = false is silence, not a refusal. Whether a router
+        without a secret accepts a hashed frame is open.
+    listed-is-worthless: "`listed` equals `answered` of the phase before, in 14 of 14 steps. It lags one phase and shows nothing about acceptance by the agent"
+    read-back: "yes for the global lists, with the empty entry (readBack in control-phases.json). No for the two port lists: only the value sent is in the script, and no read-back is saved"
+    link: "a WinBox link with S1 on both: open in 17 ms, GET ok, 18 data frames, all S1"
+
+  q10-types-4-and-5:
+    type-4:
+      does: "answers a frame that has a good digest but a sequence not above the last accepted one from that MAC. Unicast to that MAC, hashed. A router that gets one with a good digest continues above the value in it, and never goes down"
+      holds: "u64 at offset 42: the last accepted sequence; 50 bytes in all"
+      support:
+        - "control-inject.json: same bytes again, 999, 1002 after 2^40, the agent's own old frame"
+        - "counters: not hashed 5000133, S2 5000137, S1 6000130, S1 with 10: 6000134"
+        - "control-reboot.json: target back with 2, agent answers type 4 with 511, target's next hello is 513"
+      rate: "five refused frames in one burst gave one type 4. The interval was not measured"
+      committed-bytes: none
+    type-5:
+      does: "a multicast frame every 5 s per router (192 of 204 gaps are 4.9 to 5.1 s), 58 bytes, hashed as other frames are"
+      holds: "16 bytes at 42, different in all 242 frames. Meaning unknown"
+      when: >-
+        Never in the 229.85 s before the first secret was set, and with a
+        hashed frame at once then. It goes on, unhashed, after the secrets are
+        cleared. So "only with a secret" is wrong; "once a secret has been set"
+        fits. Whether a reboot without secrets ends it is untested.
+      committed-bytes: "one record, step-r3-frames.jsonl line 3, body redacted, length 58, sequence 0"
+
+  q11-replay:
+    stops-it: "the receiver keeps the highest accepted sequence per source MAC and refuses an equal or lower one. A frame with a bad digest does not move it: 1001 was still accepted after six refused frames with 1001"
+    ends:
+      - "a reboot of the receiver: the 4000 frame refused before was answered after (control-reboot.json)"
+      - "a list that allows an empty entry: unhashed frames all have sequence 0 and are taken again and again"
+    not-excluded: "that the memory ends with time. Agent remembered 511 across a gap of 14.18 s; the reboot test was about 17 s after the refusal. Longer was not tried without a reboot"
+    not-tested: "a replay after the secret changed; a replay of a data frame"
+
+  q12-injected-frames:
+    positive-control: "yes: valid 1001 is answered straight after the six negatives, valid 2^40 after that"
+    arrival: "every frame is in the target's capture (arrived 1, or 5 of 5)"
+    explained-by-the-one-change:
+      - "same bytes, 999, 1002, 1003, the agent's old frame: the type 4 names the reason"
+      - "hashed with S2: only sequence, flag and digest differ from valid 1001"
+      - "not hashed at all"
+    second-cause-possible:
+      - "destination MAC changed: also makes a unicast request without hops, which no router was seen to send. No hashed control of that shape"
+      - "source MAC changed: the body still has the other MAC and id. No resealed control"
+      - "last byte changed: it is part of the route entry's MAC. No resealed control"
+      - "flag cleared: the digest covers byte 15 too, so it is either"
+    order-or-rate: "each case waited 1250 ms; no silence can come from the type 4 limit, because a type 2 or a type 4 was seen at the same spacing before and after"
+    not-visible: "a type 2 sent to the agent's MAC would not be counted in the last case; only type 4 is"
+
+harness-faults:
+  - "w2.ts matched replies by request id only, so control-results.json S7 says timeout for three answered requests. foreign-link.ts and relay.ts fix it; the old file still says it"
+  - "r3.ts `answered` cannot tell refusal from silence, and `listed` lags a phase"
+  - "control-phases.json distinct-hello-bodies = 1 counts one hello; it says nothing"
+  - "port lists are not read back"
+  - "forwarded.ts prints the link id and does not save it"
+  - "inject.ts hides a type 2 to the agent in its last case"
+  - "inject.ts was run before: the agent's counter was already 5000124, and there are three unhashed and three S2 type 4 frames for one of each in the run. Only the last run is saved"
+  - "lab/control-setup.json, control-baseline.json and explain.json are byte-identical to l0-lab. The MACs come from the names, so this can be real, but the files cannot show that they are from the new lab"

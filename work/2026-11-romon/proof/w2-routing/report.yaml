@@ -11,27 +11,28 @@ tooling:
   validation: "every REST command passed centrs explain (explain.json); check-redaction.ts: 0 leaks here and in the raw pcaps"
 coverage: "13 requests direct twice and relayed; ADDOBJ, REMOVEOBJ, SUBSCRIBE and UNSUBSCRIBE on [20,35]; both routers 7.25.3 x86, one hop, no RoMON secrets"
 proven:
-  - "P-w2-same-reply: 13 of 13 requests, errors included, give the same content relayed and direct. A relayed reply adds SYS_POLICY 0, u32 0xff001b 1 and an all-zero SYS_RADDR6; two values of [24,2] (0x13, 0x14) differed, which also move with time (control-results.json S1)"
-  - "P-w2-latency: relayed requests took 1 to 2 ms, direct ones 0 to 1 ms, with all on one host (S1)"
+  - "P-w2-same-reply: 12 of 13 requests, errors included, give the same content relayed and direct; [250,1] is silent both ways. A relayed reply adds SYS_POLICY 0, u32 0xff001b 1 and an all-zero SYS_RADDR6, has [2, link] in front of SYS_FROM and more strings in 0xff001c; two values of [24,2] (0x13, 0x14) differed, which also move with time (control-results.json S1)"
+  - "P-w2-latency: relayed requests took 1 to 2 ms, direct ones mostly 0 to 1 ms and once 2.6 ms, with all on one host (S1)"
   - "P-w2-rights: the target user's rights decide. An add was refused (0xfe0009) for a read-only target user behind a full agent user, and accepted for a full target user behind an agent user with only read, winbox and romon, whose own add on the agent was refused (S3)"
-  - "P-w2-attribution: the target's history names the target user in `by`, and in `trace` the whole way: tcp-msg(winbox):<agent user>@<client address>/msg-proxy-7.25.3/romon-msg:<target user>@<agent RoMON id>. The log line has the same text (S2)"
+  - "P-w2-attribution: the target's history names the target user in `by`, and in `trace` the whole way: tcp-msg(winbox):<agent user>@<client address>/msg-proxy-7.25.3/romon-msg:<target user>@<address>, where the address is the agent's RoMON id or its ether2 MAC, which were equal. The log line has the same text (S2)"
   - "P-w2-pushes: two links on one session each get their own CMD_NOTIFY, from [2, link, 20, 35]; an UNSUBSCRIBE on one leaves the other subscribed (S4)"
   - "P-w2-pipeline: 300 adds, 20 in flight, were each answered once, in 142 ms. The list of 303 rows came back in two pages with the same row ids as a direct read (S5)"
   - "P-w2-request-ids: three requests with one SYS_REQID, to two links and the agent, gave three replies told apart by SYS_FROM (S6)"
   - "P-w2-link-scope: a link id works only on the session that opened it. Any other session, of the same user or another, gets 0xfe0002 ERROR_BRKPATH within 1 ms, the same as a link id nobody has (control-foreign-link.json)"
   - "P-w2-no-request-id: that refusal carries no SYS_REQID and no SYS_CMD. SYS_FROM is the only link to the request (step-w2-foreign-link.jsonl)"
-  - "P-w2-forwarded: the agent sets SYS_USER (its own login name), SYS_POLICY, SYS_RADDR6 (the client's address), 0xff0010 = 3 and 0xff001b = 1 itself, and drops a client's SYS_RMACADDR; forged values are replaced. SYS_FROM becomes [2, <session>, 0, <client handler>] and the request id is kept (step-w2-forwarded.jsonl)"
-  - "P-w2-trace-prefix: a client's own 0xff001c string array is kept in front of the agent's entries. On a direct and a relayed write it came first in the target's history and log line (control-forged-trace.json). So only entries after a router's own are that router's"
+  - "P-w2-forwarded: on a plaintext link without a user, the only kind seen here, the agent sets SYS_USER (its own login name), SYS_POLICY, SYS_RADDR6 (the client's address), SYS_USER_ID 0xff0010 (3, lab-agent's own id) and 0xff001b = 1 itself, and drops a client's raw 0xff0017 (SYS_RMACADDR); forged values are replaced. SYS_FROM becomes [2, <session>, 0, <client handler>] and the request id is kept (step-w2-forwarded.jsonl)"
+  - "P-w2-trace-prefix: a client's own 0xff001c string array is kept in front of the agent's entries. On a direct and a relayed write it came first in the target's history and log line (control-forged-trace.json). A client can copy any entry, so only the last one, added by the router that logs it, can be trusted"
   - "P-w2-nested: command 2001 to [2, link, 2] opens a second link through the first, and [2, link, 2, link2, 24, 1] answers; the trace grows from 3 to 5 entries (S9)"
   - "P-w2-old-id: the target's automatic RoMON id was ether2's MAC and became ether1's after a reboot. A connect to the old id failed with 0xfe0006 `timeout` after 5.0 s (control-foreign-link.json)"
 disproven:
-  - "W-trace's reading that 0xff001c names routers: a reply holds msg-proxy-<version> and tcp-msg(winbox):@::, so two routers with one version look alike"
+  - "Only the reading that 0xff001c says which routers a reply passed: it holds msg-proxy-<version> and tcp-msg(winbox):@::, so two routers with one version look alike. It does count them: 1, 2 and 3 msg-proxy strings for a direct reply, a link and a nested link"
 unresolved:
   - "U-w2-trace-versions: which entry is whose in a reply. Next: a rerun with different versions"
   - "U-w2-low-byte-0: a request to [2, link with 0 in the low byte, ...] got no answer at all, 2 of 2. Next: W3"
   - "U-w2-romon-key: raw 0xff0018 (SYS_ROMON) from a client is forwarded unchanged. Whether a target uses it is not tested. Next: W3"
   - "U-w2-no-such-process: [250,1] gets no answer, relayed or direct; same behaviour, so not a relay finding"
 corrections:
+  - "The blind review (work/2026-11-romon/proof/w2-r3-reviewer/report.yaml) narrowed P-w2-same-reply, latency, attribution, forwarded and trace-prefix, W-trace and tiers. They are corrected above; the review quotes the old wording"
   - "control-results.json S7 says timeout for a foreign and an unknown link. The refusal was there without a request id, and the client matched by request id only. relay.ts now also matches such a refusal by path (tests/relay.test.ts), and foreign-link.ts repeats the step"
   - "S8 in w2.ts forged the trace as a string, another typed key, which is why it passed as an extra field. forwarded.ts repeats it with the right type"
 evidence_paths:
@@ -43,4 +44,4 @@ evidence_paths:
   - work/2026-11-romon/proof/w2-routing/step-w2-foreign-link.jsonl
   - work/2026-11-romon/proof/w2-routing/control-w2.json
 restore: "every m2ir-w2 row removed in the leg (control-w2.json, after); the machines were removed with lab.ts down"
-tiers: "TIER 1: transcripts and forwarded messages. Row counts and page sizes of S5 are in control-results.json only; trim.ts dropped those messages"
+tiers: "TIER 1: transcripts and forwarded messages. trim.ts dropped the 600 adds and removes of S5; its list pages are there"
