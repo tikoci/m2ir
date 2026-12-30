@@ -38,7 +38,13 @@ type Row =
 	| ({ kind: "link-use"; openedBySession: number[] } & Exchange)
 	| ({ kind: "connect-timeout"; ms: number } & Exchange)
 	| ({ kind: "nested" } & Exchange)
-	| { kind: "forwarded"; forged: string; message: Message };
+	| { kind: "snapshot"; request: Message; push: Message | null }
+	| {
+			kind: "forwarded";
+			forged: string;
+			sent: FixtureEntry[];
+			message: Message;
+	  };
 
 const relay = loadYamlDoc<{
 	"romon-relay": {
@@ -90,19 +96,16 @@ const added = relay.routing["added-keys"].map((a) => fmtKey(a.key));
 const VOLATILE: Record<string, string[]> = {
 	resource: ["0x000013", "0x000014"],
 };
+const ROWS = "0xfe0002";
+/** Rows a list reply had. The fixture keeps the first and this number. */
+const rowCount = (e: FixtureEntry) =>
+	(e as { "rows-in-reply"?: number })["rows-in-reply"] ?? null;
 /** Of a list, the fixture keeps the first row and the number of rows. */
 const content = (m: Message, skip: string[]) =>
 	Object.fromEntries(
 		m.entries
 			.filter((e) => !skip.includes(e.key))
-			.map((e) => [
-				e.key,
-				[
-					e.tcode,
-					e.value,
-					(e as { "rows-in-reply"?: number })["rows-in-reply"] ?? null,
-				],
-			]),
+			.map((e) => [e.key, [e.tcode, e.value, rowCount(e)]]),
 	);
 
 describe("romon-relay routing", () => {
@@ -145,6 +148,25 @@ describe("romon-relay routing", () => {
 		}
 		// Twice, once for each direct run.
 		expect([answered, shorter]).toEqual([12, 2]);
+	});
+
+	test("the row counts that the comparison uses are there", () => {
+		const counts = Object.fromEntries(
+			of("same-request").flatMap((c) => {
+				const replies = [...c.direct, c.relayed].flatMap((x) => x.reply ?? []);
+				const all = replies.map((r) => {
+					const list = findEntry(r.entries, ROWS);
+					return list ? rowCount(list) : null;
+				});
+				return all.some((n) => n !== null) ? [[c.case, all]] : [];
+			}),
+		);
+		expect(counts).toEqual({
+			interfaces: [3, 3, 3],
+			"interfaces, config only": [3, 3, 3],
+			policies: [36, 36, 36],
+			sessions: [8, 8, 8],
+		});
 	});
 
 	test("the added keys have the listed values, in replies and pushes", () => {
@@ -274,20 +296,57 @@ describe("romon-relay forwarding", () => {
 	).message;
 	const { "set-by-agent": own, dropped } = relay.forwarding;
 
-	test("the agent writes its own identity keys over a client's", () => {
+	test("the YAML predicts what becomes of every entry a client adds", () => {
 		expect(forwarded.length).toBe(10);
-		for (const { message } of forwarded) {
+		const fate = { replaced: 0, dropped: 0, kept: 0, prefixed: 0 };
+		const plainKeys = new Set(plain.entries.map((e) => `${e.key}/${e.tcode}`));
+		for (const { sent, message } of forwarded) {
 			for (const key of own.map(fmtKey)) {
-				expect(get(message, key)).toBeDefined();
-				expect(get(message, key)).toEqual(get(plain, key));
+				expect(get(message, key)).toEqual(required(get(plain, key), key));
 				expect(message.entries.filter((e) => e.key === key).length).toBe(1);
 			}
-			for (const d of dropped)
-				expect(
-					message.entries.some(
-						(e) => e.key === fmtKey(d.key) && Number(e.tcode) === d.tcode,
-					),
-				).toBe(false);
+			const expected: FixtureEntry[] = [];
+			for (const e of sent) {
+				if (own.map(fmtKey).includes(e.key)) fate.replaced++;
+				else if (
+					dropped.some(
+						(d) => fmtKey(d.key) === e.key && d.tcode === Number(e.tcode),
+					)
+				)
+					fate.dropped++;
+				else if (e.key === TRACE && Array.isArray(e.value)) fate.prefixed++;
+				else {
+					expected.push(e);
+					fate.kept++;
+				}
+			}
+			// Nothing else is new, and nothing that should be there is missing.
+			expect(
+				message.entries.filter((e) => !plainKeys.has(`${e.key}/${e.tcode}`)),
+			).toEqual(expect.arrayContaining(expected));
+			expect(message.entries.length).toBe(
+				plain.entries.length + expected.length,
+			);
+		}
+		expect(fate).toEqual({ replaced: 4, dropped: 1, kept: 4, prefixed: 1 });
+	});
+
+	test("the boolean 0xff0017 is not dropped: it still gives a snapshot", () => {
+		const snapshots = of("snapshot");
+		expect(snapshots.length).toBe(2);
+		for (const { request, push } of snapshots) {
+			const flag = required(
+				findEntry(request.entries, sys("SYS_SNAPSHOT")),
+				"SYS_SNAPSHOT",
+			);
+			expect(
+				dropped.some(
+					(d) => fmtKey(d.key) === flag.key && d.tcode === Number(flag.tcode),
+				),
+			).toBe(false);
+			// Three rows were there; a push for one change holds one row.
+			const rows = findEntry(required(push ?? undefined, "push").entries, ROWS);
+			expect(rowCount(required(rows, "rows"))).toBe(3);
 		}
 	});
 

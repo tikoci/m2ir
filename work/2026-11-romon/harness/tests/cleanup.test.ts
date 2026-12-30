@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+	evidenceName,
 	inFlight,
 	removeRows,
 	requireNoRows,
@@ -43,18 +44,46 @@ describe("rows", () => {
 });
 
 describe("rows, when a removal fails", () => {
-	test("the others are still removed, and the list is read back", async () => {
+	const failing = (ids: string[], how: (message: string) => Promise<null>) => {
 		const r = fakeRouter(rows());
 		const rest = r.rest.bind(r);
-		r.rest = async (method: string, path: string) => {
-			if (method === "DELETE" && path.endsWith("*1"))
-				throw new Error("REST 500");
-			return rest(method, path);
+		r.rest = (method: string, path: string) => {
+			const id = path.split("/").at(-1) ?? "";
+			return method === "DELETE" && ids.includes(id)
+				? how(`REST 500 ${id}`)
+				: rest(method, path);
 		};
-		const run = removeRows(r, "mine");
-		await expect(run).rejects.toThrow("1 rows of mine left, Error: REST 500");
+		return r;
+	};
+	const thrown = async (run: Promise<unknown>) =>
+		(await run.catch((e: Error) => e)) as Error & { cause: AggregateError };
+
+	test("the others are removed, the list is read back, every cause is kept", async () => {
+		const one = failing(["*1"], (m) => Promise.reject(new Error(m)));
+		const e = await thrown(removeRows(one, "mine"));
+		expect(e.message).toBe("cleanup: 1 rows of mine left, 1 removals failed");
+		expect(one.rows.map((x) => x[".id"])).toEqual(["*1", "*2"]);
+		const both = failing(["*1", "*3"], (m) => Promise.reject(new Error(m)));
+		const f = await thrown(removeRows(both, "mine"));
+		expect(f.cause.errors.map((x: Error) => x.message)).toEqual([
+			"REST 500 *1",
+			"REST 500 *3",
+		]);
+	});
+
+	test("also when the request throws before it returns a promise", async () => {
+		const r = failing(["*1"], (m) => {
+			throw new Error(m);
+		});
+		const e = await thrown(removeRows(r, "mine"));
+		expect(e.message).toContain("1 rows of mine left");
 		expect(r.rows.map((x) => x[".id"])).toEqual(["*1", "*2"]);
 	});
+});
+
+test("a failed run gets evidence files of its own", () => {
+	expect(evidenceName("a.json", undefined)).toBe("a.json");
+	expect(evidenceName("a.json", new Error("x"))).toBe("failed-a.json");
 });
 
 describe("inFlight", () => {

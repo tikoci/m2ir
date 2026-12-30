@@ -10,6 +10,7 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isLinkRefusal } from "./harness/refusal.ts";
 
 const HERE = "work/2026-11-romon/proof";
 const repo = join(import.meta.dir, "../..");
@@ -198,8 +199,6 @@ const same = (p: number[], q: number[]) =>
 /** `from` is `to`, or the part of it that exists when a handler does not. */
 const answers = (from: number[], to: number[]) =>
 	same(from, to.slice(0, from.length));
-const [SYS_STATUS, SYS_ERRNO] = ["0xff0004", "0xff0008"];
-const [STATUS_ERROR, ERROR_BRKPATH] = [2, 0xfe0002];
 const part = (m: Row | undefined) =>
 	m ? { entries: m.decode.entries, source: m.source } : null;
 
@@ -217,14 +216,7 @@ function relayRecords(rel: string): object[] {
 				(m) =>
 					get(m, SYS_REQID) === get(tx, SYS_REQID) &&
 					answers(path(m, SYS_FROM), path(tx, SYS_TO)),
-			) ??
-			later.find(
-				(m) =>
-					get(m, SYS_REQID) === undefined &&
-					get(m, SYS_STATUS) === STATUS_ERROR &&
-					get(m, SYS_ERRNO) === ERROR_BRKPATH &&
-					same(path(m, SYS_FROM), path(tx, SYS_TO)),
-			)
+			) ?? later.find((m) => isLinkRefusal(m.decode.entries, path(tx, SYS_TO)))
 		);
 	};
 	const exchange = (tx: Row) => ({ request: part(tx), reply: part(reply(tx)) });
@@ -259,6 +251,18 @@ function relayRecords(rel: string): object[] {
 	for (const m of all)
 		if (m.direction === "rx" && get(m, SYS_CMD) === CMD_NOTIFY)
 			out.push({ kind: "push", message: part(m) });
+	// A SUBSCRIBE with the boolean SYS_SNAPSHOT, and the first push it gave.
+	for (const note of ["S4 link 1", "S4 link 2"])
+		for (const tx of sent(note)) {
+			const push = all.find(
+				(m) =>
+					m.seq > tx.seq &&
+					m.session === tx.session &&
+					get(m, SYS_CMD) === CMD_NOTIFY &&
+					same(path(m, SYS_FROM), path(tx, SYS_TO)),
+			);
+			out.push({ kind: "snapshot", request: part(tx), push: part(push) });
+		}
 	const shared = sent("S6 shared id");
 	if (shared.length)
 		out.push({ kind: "shared-id", exchanges: shared.map(exchange) });
@@ -297,18 +301,20 @@ write(
 	{
 		...lab,
 		report: `${HERE}/w2-routing/report.yaml`,
-		note: "decoded M2 entries. same-request: one request sent twice direct to the target and once through a link. link-use: a read of the target's identity through a link id, with the ids that session had opened. forwarded: what the agent sent on over a plaintext link, read from the overlay. A null reply means no answer",
+		note: "decoded M2 entries. same-request: one request sent twice direct to the target and once through a link. link-use: a read of the target's identity through a link id, with the ids that session had opened. forwarded: the extra entries a client sent, and what the agent sent on over a plaintext link, read from the overlay. snapshot: a SUBSCRIBE with SYS_SNAPSHOT and the first push after it. A null reply means no answer",
 	},
 	[
 		...relayRecords("w2-routing/step-w2.jsonl"),
 		...relayRecords("w2-routing/step-w2-foreign-link.jsonl"),
 		...jsonl<{
 			forged: string;
+			sent: Entry[];
 			forwarded: { entries: Entry[] };
 			source: string;
-		}>("w2-routing/step-w2-forwarded.jsonl").map((r) => ({
+		}>("w2-routing/step-w2-forwarded-rerun.jsonl").map((r) => ({
 			kind: "forwarded",
 			forged: r.forged,
+			sent: r.sent,
 			message: { entries: r.forwarded.entries, source: r.source },
 		})),
 	],

@@ -13,7 +13,7 @@ import {
 	encU32,
 	findEntry,
 } from "../../../2026-10-chr-extraction/ws3c/m2.ts";
-import { removeRows, withCleanup } from "../../harness/cleanup.ts";
+import { evidenceName, removeRows, withCleanup } from "../../harness/cleanup.ts";
 import { AGENT, TARGET } from "../../harness/lab.ts";
 import {
 	liveMachines,
@@ -95,7 +95,7 @@ await run("relayed", agent, linkPath(link.link, ROWS));
 	(failure) => {
 		if (failure) out["failure"] = String(failure);
 		writeFileSync(
-			join(import.meta.dir, "control-forged-trace.json"),
+			join(import.meta.dir, evidenceName("control-forged-trace.json", failure)),
 			`${JSON.stringify(out, null, "\t")}\n`,
 		);
 	},

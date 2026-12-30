@@ -14,6 +14,7 @@ import {
 import type { CorrelatedTransport } from "../../../2026-11-winbox-attributes/harness/correlate.ts";
 import { requireOwned } from "../lab-machines.ts";
 import { findLeaks } from "../redact.ts";
+import { isLinkRefusal } from "../refusal.ts";
 import {
 	AgentSession,
 	connectFields,
@@ -179,6 +180,19 @@ describe("a refusal without a request id", () => {
 		const r = await s.request([2, 9, 24, 1], 7, [], { timeoutMs: 30 });
 		expect(r.status).toBe("timeout");
 		expect(s.take(() => true).length).toBe(2);
+	});
+	test("a message with a command is not one", () => {
+		const entries = [
+			{ key: "0xff0002", value: [2, 9, 24, 1] },
+			{ key: "0xff0004", value: 2 },
+			{ key: "0xff0008", value: 0xfe0002 },
+		];
+		expect(isLinkRefusal(entries, [2, 9, 24, 1])).toBe(true);
+		for (const key of ["0xff0006", "0xff0007"])
+			expect(
+				isLinkRefusal([...entries, { key, value: 5 }], [2, 9, 24, 1]),
+			).toBe(false);
+		expect(isLinkRefusal(entries, [2, 9, 24, 10])).toBe(false);
 	});
 	test("another error, or a path without a link, is not one", async () => {
 		const cases: [number[], number?][] = [[[2, 9, 24, 1], 0xfe0009], [[24, 1]]];

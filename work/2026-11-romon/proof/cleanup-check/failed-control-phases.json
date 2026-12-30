@@ -1,0 +1,64 @@
+{
+	"phases": [
+		{
+			"phase": "no secret",
+			"set": {
+				"romon-agent": [],
+				"romon-target": []
+			},
+			"readBack": {
+				"romon-agent": [],
+				"romon-target": []
+			},
+			"settledMs": null,
+			"answered": true,
+			"listed": true,
+			"frames": {
+				"agent type 1": {
+					"frames": 6,
+					"hashed": 0,
+					"keys": {
+						"zero": 6
+					},
+					"sequence": {
+						"first": "0",
+						"last": "0",
+						"rises": true
+					}
+				},
+				"target type 2": {
+					"frames": 6,
+					"hashed": 0,
+					"keys": {
+						"zero": 6
+					},
+					"sequence": {
+						"first": "0",
+						"last": "0",
+						"rises": true
+					}
+				}
+			}
+		},
+		{
+			"phase": "agent only",
+			"set": {
+				"romon-agent": [
+					"S1"
+				],
+				"romon-target": []
+			},
+			"readBack": {
+				"romon-agent": [
+					"S1"
+				],
+				"romon-target": []
+			},
+			"settledMs": null,
+			"answered": false,
+			"listed": true,
+			"frames": {}
+		}
+	],
+	"failure": "Error: injected: phase"
+}

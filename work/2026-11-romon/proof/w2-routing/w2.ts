@@ -29,6 +29,7 @@ import type {
 	PumpRecord,
 } from "../../../2026-11-winbox-attributes/harness/pump.ts";
 import {
+	evidenceName,
 	inFlight,
 	removeRows,
 	requireNoRows,
@@ -371,7 +372,12 @@ const t0 = performance.now();
 const adds = await inFlight(
 	Array.from({ length: BULK }, (_, i) => i + 10),
 IN_FLIGHT,
-	(h) => add(a, via(l1), h, "S5 add"),
+	async (h) => {
+		// A refusal or a timeout is a failure here: it stops the other adds.
+		const o = await add(a, via(l1), h, "S5 add");
+		if (o.status !== "ok") throw new Error(`w2: S5 add ${h} ${o.status}`);
+		return o;
+	},
 );
 const addMs = Math.round(performance.now() - t0);
 for (const o of adds) keep(o);
@@ -496,19 +502,19 @@ await withCleanup(leg, [
 	},
 	() => Promise.all(sessions.map((s) => s.close())),
 	(failure) =>
-		save("control-results.json", {
+		save(evidenceName("control-results.json", failure), {
 			...results,
 			...(failure ? { failure: String(failure) } : {}),
 		}),
-	() => writeFileSync(
-	join(import.meta.dir, "step-w2.jsonl"),
+	(failure) => writeFileSync(
+	join(import.meta.dir, evidenceName("step-w2.jsonl", failure)),
 	records
 		.filter((r) => !/^S5 (add|remove)/.test(r.note ?? ""))
 		.map((r) => `${JSON.stringify(r)}\n`)
 		.join(""),
 ),
-	async () =>
-		save("control-w2.json", {
+	async (failure) =>
+		save(evidenceName("control-w2.json", failure), {
 			before,
 			after: await snapshot(),
 			writes,

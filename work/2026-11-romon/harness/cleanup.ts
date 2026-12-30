@@ -24,7 +24,7 @@ export async function requireNoRows(
 	const left = await rowsOf(router, list);
 	if (left.length > 0)
 		throw new Error(
-			`cleanup: ${left.length} rows of ${list} left${cause ? `, ${cause}` : ""}`,
+			`cleanup: ${left.length} rows of ${list} left${cause instanceof Error ? `, ${cause.message}` : ""}`,
 			{ cause },
 		);
 }
@@ -36,12 +36,18 @@ export async function requireNoRows(
 export async function removeRows(router: Rest, list: string): Promise<number> {
 	const ids = await rowsOf(router, list);
 	const failures: unknown[] = [];
-	await inFlight(ids, 10, (id) =>
-		router
-			.rest("DELETE", `${PATH}/${id}`)
-			.catch((e: unknown) => failures.push(e)),
-	);
-	await requireNoRows(router, list, failures[0]);
+	await inFlight(ids, 10, async (id) => {
+		try {
+			await router.rest("DELETE", `${PATH}/${id}`);
+		} catch (e) {
+			failures.push(e);
+		}
+	});
+	const cause =
+		failures.length > 0
+			? new AggregateError(failures, `${failures.length} removals failed`)
+			: undefined;
+	await requireNoRows(router, list, cause);
 	return ids.length;
 }
 
@@ -97,3 +103,10 @@ export async function withCleanup(
 	if (failures.length > 1)
 		throw new AggregateError(failures, failures.map(String).join("; "));
 }
+
+/**
+ * The name of an evidence file. A failed run gets one of its own, so that it
+ * never overwrites the evidence of a complete one.
+ */
+export const evidenceName = (name: string, failure: unknown) =>
+	failure ? `failed-${name}` : name;

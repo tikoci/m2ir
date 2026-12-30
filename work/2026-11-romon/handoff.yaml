@@ -62,13 +62,14 @@ budgets_approved_vs_spent:
   W2-routing: {approved: "620w+0r, 15 sessions", spent: "616w+0r, 14 sessions", result: "a link acts like a direct session; proof/w2-routing/report.yaml"}
   R3-secrets-discrimination: {approved: "45w+1r, 3 sessions", spent: "63w+2r, 2 sessions", result: "OVER BUDGET, reruns after script faults, own CHRs only; header auth fields grounded; proof/r3-secrets/report.yaml"}
   W2-cleanup-rerun: {approved: "none set, own CHRs", spent: "about 1540w+0r, 11 sessions, on a lab of its own", result: "the scripts fixed after CodeRabbit's review work, also when a step fails; proof/w2-routing/control-rerun.json"}
-  PR29-codex-rerun: {approved: "none set, own CHRs", spent: "about 860w+0r, 14 sessions, on a lab of its own", result: "the scripts fixed after codex's review work, also when an add or a phase fails; proof/r3-secrets/control-rerun.json"}
-  TOTAL: {approved: "695w+1r", spent: "709w+2r", note: "without the two reruns"}
+  PR29-codex-rerun: {approved: "none set, own CHRs", spent: "about 860w+0r, 14 sessions, on a lab of its own", result: "the scripts fixed after codex's review work, also when an add or a phase fails; proof/r3-secrets/control-rerun.json as of commit 3b1c640"}
+  PR29-codex-rerun-2: {approved: "none set, own CHRs", spent: "842w+0r on two labs", result: "the scripts fixed after codex's second review. The R3 runs of the first lab are discarded: two may have overlapped. Now in both control-rerun.json files and proof/cleanup-check"}
+  TOTAL: {approved: "695w+1r", spent: "709w+2r", note: "without the three reruns"}
 counts_now:
   profiles: "profiles/romon (new), physical/romon.yaml (new), romon-relay in profiles/winbox-ipc/mproxy.yaml"
   fields: "message types 5, discovery records 5, segment types 5, ports 1, authentication; command 2001 with 4 arguments and 3 errors, routing, link scope, forwarding and trace"
   evidence: "L0, W1, R1, R2, D-pilot, W2 and R3 under proof/; fixtures/romon/ and fixtures/winbox-ipc/7.25.3-romon-{connect,relay}.jsonl"
-  tests: "797 pass / 0 fail, 87 files (bun run test), plus 64 pass in work/2026-11-romon/harness"
+  tests: "802 pass / 0 fail, 87 files (bun run test), plus 67 pass in work/2026-11-romon/harness"
   lint: "bun run lint:ci green at the W2/R3 promotion"
 vm_state:
   all_stopped: true
@@ -92,11 +93,11 @@ since_r0:
 since_d_pilot:
   - "W2 and R3 were blind-reviewed (ACCEPT WITH CORRECTIONS, proof/w2-r3-reviewer) and promoted: physical/romon.yaml, profiles/romon and romon-relay in mproxy.yaml, with fixtures and tests. Its corrections are in both reports and the ledger."
   - "R3-open-cases, cheap on the next lab: (1) clear byte 15, then hash, then a normal frame; (2) a discovery every 0.5 s right after a secret change, against both sides' hellos; (3) a plain and a hashed request into each list arrangement; (4) capture ether1 too."
-  - "W3 should use harness/cleanup.ts: withCleanup around the leg, inFlight for parallel requests, removeRows by list name, requireNoRows before going on. Checkpoints in a running capture come from pcapEnd (harness/pcap.ts)."
+  - "W3 should use harness/cleanup.ts: withCleanup around the leg, inFlight for parallel requests (throw on a router error, or it goes on), evidenceName for failed runs, removeRows by list name, requireNoRows before going on. Checkpoints in a running capture come from pcapEnd (harness/pcap.ts)."
   - "inject.ts clears the flag after hashing, so its flag case shows nothing. Do not reuse it as it is."
   - "A refused link path is answered without a request id. relay.ts now matches it by path; before that fix it looked like a timeout. W3 depends on it."
   - "A target's automatic RoMON id can change at a reboot, so a leg that reboots must read current-id again."
-  - "Our settling rule after a secret change: wait for one type 5 from each router, up to 5 s (r3.ts settle). It is a lab procedure; whether a router needs an accepted hello is open (R3-open-cases 2)."
+  - "Our settling rule after a secret change: wait for one type 5 from each router, up to 6 s, and then go on anyway with settledMs null (r3.ts settle). In the rerun the first two phases, without and with a secret on one side, ran out the 6 s. It is a lab procedure; whether a router needs an accepted hello is open (R3-open-cases 2)."
   - "harness/inject.py writes frames to one router's end of the link; harness/auth.ts hashes them."
 since_review:
   - "D-pilot promoted the review's ready and narrow_first lists. Header bytes 15 and 18 to 41 and the other waiting bytes are in physical/romon.yaml as unexplained-<offset>, with what they held and no meaning."

@@ -72,16 +72,21 @@ const opened = await session.connect([
 	encBytes(4, parseRomonId(owned(TARGET).networks[1]?.mac ?? "")),
 ]);
 if (opened.status !== "open") throw new Error(`forwarded: ${opened.status}`);
+/** The extra entries of each request, read back from its bytes. */
+const sent: unknown[] = [];
 for (const [i, [, extra]] of FORGED.entries()) {
-	await session.send(
-		buildRequest(
-			linkPath(opened.link, [24, 1]),
-			CMD_GET,
-			session.sourceId,
-			100 + i,
-			extra,
-		),
+	const plain = buildRequest(
+		linkPath(opened.link, [24, 1]),
+		CMD_GET,
+		session.sourceId,
+		100 + i,
+		extra,
 	);
+	const m = redactM2(plain, secrets);
+	if (!m.ok) throw new Error(`forwarded: ${m.error}`);
+	const keys = extra.map((e) => e.fullKey);
+	sent.push(m.entries.filter((e) => keys.includes(Number(e.key))));
+	await session.send(plain);
 	await Bun.sleep(50);
 }
 await Bun.sleep(700);
@@ -94,6 +99,8 @@ const { records } = readCaptureFile(
 	nic,
 	`${AGENT}/ether2`,
 );
+// The agent may send a segment twice; the copy has the same bytes.
+const seen = new Set<string>();
 const rows: unknown[] = [];
 for (const r of records) {
 	const f = (name: string) => field(r.decode, name);
@@ -101,13 +108,16 @@ for (const r of records) {
 		continue;
 	const payload = Buffer.from(String(f("data.payload") ?? ""), "hex");
 	if (f("stream.type") !== DATA_SEGMENT || payload[1] !== PLAIN) continue;
+	const bytes = payload.toString("hex");
+	if (seen.has(bytes)) continue;
+	seen.add(bytes);
 	// A message of 255 bytes or more has a 2-byte head every 255 bytes.
 	const parts: Buffer[] = [];
 	for (let o = 0; o < payload.length; o += 2 + (payload[o] ?? 0))
 		parts.push(payload.subarray(o + 2, o + 2 + (payload[o] ?? 0)));
 	const m = redactM2(Buffer.concat(parts).subarray(2), secrets);
-	const forged = m.ok ? FORGED[(m.reqId ?? 0) - 100]?.[0] : null;
-	rows.push({ forged, forwarded: m });
+	const i = m.ok ? (m.reqId ?? 0) - 100 : -1;
+	rows.push({ forged: FORGED[i]?.[0] ?? null, sent: sent[i], forwarded: m });
 }
 if (rows.length !== FORGED.length)
 	throw new Error(`forwarded: ${rows.length} of ${FORGED.length} in the capture`);

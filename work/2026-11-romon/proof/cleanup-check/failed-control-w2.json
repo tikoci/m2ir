@@ -1,0 +1,48 @@
+{
+	"before": {
+		"romon-agent": {
+			"address-list": [],
+			"users": [
+				"admin:full",
+				"quickchr:full",
+				"lab-agent:full",
+				"lab-agent-noromon:lab-noromon"
+			]
+		},
+		"romon-target": {
+			"address-list": [],
+			"users": [
+				"admin:full",
+				"quickchr:full",
+				"lab-target:full",
+				"lab-target-nowinbox:lab-nowinbox",
+				"lab-target-nossh:lab-nossh"
+			]
+		}
+	},
+	"after": {
+		"romon-agent": {
+			"address-list": [],
+			"users": [
+				"admin:full",
+				"quickchr:full",
+				"lab-agent:full",
+				"lab-agent-noromon:lab-noromon",
+				"romon-agent-ro:lab-ro"
+			]
+		},
+		"romon-target": {
+			"address-list": [],
+			"users": [
+				"admin:full",
+				"quickchr:full",
+				"lab-target:full",
+				"lab-target-nowinbox:lab-nowinbox",
+				"lab-target-nossh:lab-nossh",
+				"romon-target-ro:lab-ro"
+			]
+		}
+	},
+	"writes": 150,
+	"connects": 4
+}

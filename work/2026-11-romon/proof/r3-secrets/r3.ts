@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CMD_GET } from "../../../2026-10-chr-extraction/ws3c/probe.ts";
 import { readAuth } from "../../harness/auth.ts";
-import { withCleanup } from "../../harness/cleanup.ts";
+import { evidenceName, withCleanup } from "../../harness/cleanup.ts";
 import { toFrameRecord } from "../../harness/decode-pcap.ts";
 import { AGENT, TARGET } from "../../harness/lab.ts";
 import {
@@ -76,16 +76,19 @@ async function post(m: Machine, path: string, body: Json): Promise<unknown> {
 	return r;
 }
 /** The list as names, so that a value never reaches a file. */
-const names = (list: unknown) =>
-	String(list ?? "") === ""
+const names = (list: unknown) => {
+	// An absent list is not an empty one: nothing would then be known.
+	if (typeof list !== "string") throw new Error("r3: no secret list in reply");
+	return list === ""
 		? []
-		: String(list)
+		: list
 				.split(",")
 				.map(
 					(v) =>
 						Object.entries({ "": "", ...SECRETS }).find(([, s]) => s === v)?.[0] ??
 						"unknown",
 				);
+};
 async function snapshot(m: Machine): Promise<Json> {
 	const romon = (await m.rest.rest("GET", "/tool/romon")) as Json;
 	const ports = (await m.rest.rest("GET", "/tool/romon/port")) as Json[];
@@ -312,24 +315,29 @@ await withCleanup(leg, [
 		() => post(m, "/tool/romon/set", { secrets: "" }),
 	]),
 	(failure) =>
-		save("control-phases.json", {
+		save(evidenceName("control-phases.json", failure), {
 			phases,
 			...results,
 			...(failure ? { failure: String(failure) } : {}),
 		}),
-	() =>
+	(failure) =>
 		writeFileSync(
-			join(import.meta.dir, "step-r3-frames.jsonl"),
+			join(import.meta.dir, evidenceName("step-r3-frames.jsonl", failure)),
 			records.map((r) => `${JSON.stringify(r)}\n`).join(""),
 		),
-	async () => {
-		const after = {
-			[AGENT]: await snapshot(agent),
-			[TARGET]: await snapshot(target),
-		};
+	async (failure) => {
+		// Each router on its own: one that fails must not hide the other.
+		const states = await Promise.allSettled([snapshot(agent), snapshot(target)]);
+		const after = Object.fromEntries(
+			states.map((x, i) => [
+				[AGENT, TARGET][i] ?? "",
+				x.status === "fulfilled" ? x.value : { unread: String(x.reason) },
+			]),
+		);
 		restored = JSON.stringify(before) === JSON.stringify(after);
-		save("control-r3.json", { before, after, restored, writes });
-		if (!restored) throw new Error("r3: not restored, see control-r3.json");
+		const name = evidenceName("control-r3.json", failure ?? !restored);
+		save(name, { before, after, restored, writes });
+		if (!restored) throw new Error(`r3: not restored, see ${name}`);
 	},
 ]);
 console.log(`${writes}w, restored ${restored}`);

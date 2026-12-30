@@ -47,7 +47,8 @@ unresolved:
   - "U-r3-flag: whether a frame with byte 15 cleared and a digest that fits is dropped. Next: clear it first, then hash, then a normal frame as control"
   - "U-r3-hello-gate: whether a router waits for a hello, and which ones count. Next: a discovery every 0.5 s right after a change, set against both sides' hellos"
 corrections:
-  - "codex (Sol 6.2, high) on PR 29: P-r3-replay and P-r3-port-list narrowed. r3.ts now refuses to start on routers with secrets, restores also after a failure, and takes its checkpoints at record boundaries; the committed evidence is from the version in commit 804e1c4. On a fresh lab the new r3.ts gave the same outcome in all 15 phases (control-rerun.json, 23w), restored both routers after a phase made to fail (5w), and inject.ts got the same answers in all 14 cases (2w)"
+  - "codex (Sol 6.2, high) on PR 29: P-r3-replay and P-r3-port-list narrowed. r3.ts now refuses to start on routers with secrets, restores also after a failure, and takes its checkpoints at record boundaries; the committed evidence is from the version in commit 804e1c4."
+  - "codex's second review: an absent secret list counted as empty, one unreadable router hid the state of the other, and a failed run overwrote the evidence of a complete one. Fixed. The reruns are from a fresh lab, one after the other. r3.ts in full (control-rerun.json, 23w): `answered` and the lists read back are the same in all 15 phases. Not the same: the CLI's `listed` in rotation 1 (false, then true), and which frames fell inside each phase. The one-sided port list has no S1 request in its capture this time, so P-r3-port-list rests on the one request of the first run there. r3.ts with a phase made to fail: both routers restored (proof/cleanup-check/failed-control-r3.json, 5w). inject.ts: same answer types in all 14 cases (control-inject-rerun.json, 2w)"
   - "The blind review (work/2026-11-romon/proof/w2-r3-reviewer/report.yaml) found P-r3-flag, U-r3-port-counter and the disproven item wrong, and P-r3-accept, P-r3-hello-gate and P-r3-sequence too broad. They are corrected above; the review quotes the old wording"
 notes:
   - "inject.ts and reboot.ts ran again after a script fault and overwrote their first output, which agreed where the two can be compared. Their type 4 frames are in the raw capture and in step-r3-auth-frames.jsonl"
@@ -61,6 +62,8 @@ evidence_paths:
   - work/2026-11-romon/proof/r3-secrets/control-second-check.json
   - work/2026-11-romon/proof/r3-secrets/control-inject.json
   - work/2026-11-romon/proof/r3-secrets/control-rerun.json
+  - work/2026-11-romon/proof/r3-secrets/control-inject-rerun.json
+  - work/2026-11-romon/proof/cleanup-check/failed-control-r3.json
   - work/2026-11-romon/proof/r3-secrets/control-reboot.json
   - work/2026-11-romon/proof/r3-secrets/control-r3.json
   - work/2026-11-romon/proof/r3-secrets/control-captures.json

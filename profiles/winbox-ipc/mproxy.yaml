@@ -232,9 +232,11 @@ romon-relay:
       - { key: 0xff0002, name: SYS_FROM, compare: link-prefix }
     notes: |
       One request id sent to two links and to the agent gave three replies,
-      so the id alone does not say whose reply it is. Use each request id once
-      per link, or once per session, and a reply can match only one request.
-      The refusal in `link-scope` is the exception: it has no id. GET, GETALL, GETOBJ and
+      so the id alone does not say whose reply it is. For a request to a nested
+      link the prefix is still the outer link, so both share its ids. Advice,
+      not router behaviour: use each request id once per session, and leave a
+      reply that matches several pending requests unassigned. The refusal in
+      `link-scope` has no id, see there. GET, GETALL, GETOBJ and
       GETPOLICIES were compared with a direct session on six paths. ADDOBJ,
       REMOVEOBJ, SUBSCRIBE, its CMD_NOTIFY pushes, UNSUBSCRIBE and a GETALL of
       two pages were checked on [20,35], with up to 20 requests in flight.
@@ -269,8 +271,9 @@ romon-relay:
     notes: |
       The user, policy, user id and address are those of the client's session
       on the agent. A client's own values are replaced. 0xff0017 is dropped
-      only as a raw value; as the boolean SYS_SNAPSHOT it works through a
-      link. The request id is kept.
+      as a short raw value, 6 bytes with tcode 0x31, the only raw form tried. As
+      the boolean SYS_SNAPSHOT it works through a link. The other entries
+      tried were passed on as sent. The request id is kept.
     evidence:
       - source: sample
         ref: "fixtures/winbox-ipc/7.25.3-romon-relay.jsonl, kind forwarded"
