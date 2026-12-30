@@ -3,7 +3,11 @@
 // administered MACs. Offsets and lengths are literals, not computed
 // by the codec.
 import { describe, expect, test } from "bun:test";
-import { readCaptureFile } from "../decode-pcap.ts";
+import {
+	type FrameRecord,
+	readCaptureFile,
+	withoutPayload,
+} from "../decode-pcap.ts";
 import { decodeOverlay, field, isRomon } from "../overlay.ts";
 import { parsePcap } from "../pcap.ts";
 
@@ -299,6 +303,54 @@ describe("pcap", () => {
 			expect(r.records[0]?.decode.ok).toBe(false);
 			expect(r.records[0]?.frameHex).toBeUndefined();
 			expect(JSON.stringify(r)).not.toContain("5a".repeat(16));
+		}
+	});
+});
+
+describe("withoutPayload", () => {
+	const record = (frame: Uint8Array): FrameRecord => ({
+		seq: 1,
+		direction: "tx",
+		capture_point: "test",
+		ts: "redacted",
+		tMs: 0,
+		frameHex: Buffer.from(frame).toString("hex"),
+		decode: decodeOverlay(frame),
+	});
+	/** CONNECT turned into a segment that carries "SECRET". */
+	const DATA = CONNECT.replace("03 00 00 54", "03 00 00 5a")
+		.replace("00 c0 05 b0", "02 c0 05 b0")
+		.concat(" 53 45 43 52 45 54");
+
+	test("keeps the headers and the first bytes, zeroes the rest", () => {
+		const frame = bytes(DATA);
+		const out = withoutPayload(record(frame), 2);
+		expect(out.length).toBe(frame.length);
+		expect(out.subarray(0, 86).equals(frame.subarray(0, 86))).toBe(true);
+		expect(out.subarray(86).toString("hex")).toBe("00000000");
+		const empty = bytes(CONNECT);
+		expect(withoutPayload(record(empty), 2).equals(empty)).toBe(true);
+		for (const keep of [-1, Number.NaN])
+			expect(() => withoutPayload(record(frame), keep)).toThrow("`keep`");
+	});
+
+	test("refuses every frame it cannot place whole", () => {
+		const secret = "SECRET";
+		const refused: Record<string, string> = {
+			"no stream segment": DATA.replace("48 f7 00 04", "48 f7 00 09"),
+			"a fragment": DATA.replace("01 00 00 00 00 00", "01 00 00 07 00 01"),
+			"a wrong length": DATA.replace("03 00 00 5a", "03 00 00 56"),
+			"an unknown type": DATA.replace("03 00 00 5a", "09 00 00 5a"),
+			"a discovery frame": DISCOVER,
+		};
+		for (const [name, frame] of Object.entries(refused)) {
+			const r = record(bytes(frame));
+			expect(() => withoutPayload(r, 2), name).toThrow(/^withoutPayload: /);
+			try {
+				withoutPayload(r, 2);
+			} catch (e) {
+				expect((e as Error).message).not.toContain(secret);
+			}
 		}
 	});
 });

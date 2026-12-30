@@ -4,7 +4,7 @@ Profile-agnostic wire grammars. Each file describes how bytes turn into
 typed values *without* picking names for those values — naming is the
 profile's job (see `/profiles/`).
 
-Two grammars:
+Three grammars:
 
 - [`nv-message.yaml`](nv-message.yaml) — the M2 / `nv::message` TLV
   format. Shared by `winbox-ipc`, `dude-on-disk`, and `winbox-cdb`.
@@ -16,3 +16,6 @@ Two grammars:
   then BE u16 type/length records to the exact end of the payload, plus
   the value encodings. Used by `profiles/mndp/`. Promoted from
   `work/2026-11-mndp-grounding/FINDINGS.md`.
+- [`romon.yaml`](romon.yaml) — the RoMON Ethernet frame: a 42-byte start,
+  then a body by message type with hops, u8 tag/length records or a stream
+  segment. Used by `profiles/romon/`. Promoted from `work/2026-11-romon/`.

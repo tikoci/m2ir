@@ -77,6 +77,13 @@ little-endian uptime; it also corroborates the big-endian TLV header
 grammar. Only names, numbers
 and byte order were taken. License: GPL-2.0-or-later.
 
+### [grawity / wireshark-romon](https://github.com/grawity/wireshark-romon)
+
+The first public map of RoMON frames (RouterOS 7.13 samples, notes and Lua
+dissectors). It gave the header, hop, record and port leads that m2ir's own
+captures then checked for `physical/romon.yaml` and `profiles/romon/`. Only
+facts were taken, no code. License: MIT.
+
 ## Adding a new source
 
 If you drain a substantial new source — a project repo, a research

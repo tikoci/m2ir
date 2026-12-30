@@ -64,6 +64,36 @@ export function toFrameRecord(
 	};
 }
 
+const SEGMENT_HEADER_END = "stream.acknowledgement";
+
+/**
+ * The frame of a stream segment with every payload byte after the first
+ * `keep` written as 00. Throws unless the whole frame decoded as one segment,
+ * so bytes the decoder did not place can never pass through.
+ */
+export function withoutPayload(r: FrameRecord, keep: number): Buffer {
+	const refuse = (why: string): never => {
+		throw new Error(`withoutPayload: frame ${r.seq} ${why}`);
+	};
+	if (!(keep >= 0)) return refuse("needs a `keep` of 0 or more");
+	if (!r.frameHex) return refuse("is authenticated");
+	if (!r.decode.ok) return refuse("did not decode");
+	const bytes = Buffer.from(r.frameHex, "hex");
+	if (field(r.decode, "header.length") !== bytes.length)
+		return refuse("has another length than its header says");
+	const { fields } = r.decode;
+	const header = fields.findIndex((x) => x.name === SEGMENT_HEADER_END);
+	const end = fields[header];
+	if (!end) return refuse("is no stream segment");
+	const after = fields.slice(header + 1);
+	if (after.length > 1 || after.some((x) => x.name !== "data.payload"))
+		return refuse("has bytes that are not payload after the segment header");
+	const start = end.off + end.len;
+	if (start + (after[0]?.len ?? 0) !== bytes.length)
+		return refuse("is not covered by its fields");
+	return bytes.fill(0, Math.min(start + keep, bytes.length));
+}
+
 export function readCaptureFile(
 	bytes: Uint8Array,
 	nic: string,

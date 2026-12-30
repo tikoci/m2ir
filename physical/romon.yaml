@@ -1,0 +1,166 @@
+# RoMON frame grammar — wire format of MikroTik's management overlay
+#
+# How the bytes of a RoMON Ethernet frame (EtherType 0x88bf) divide into
+# fields. Not an nv::message variant: there is no "M2" magic and no tcode
+# byte. M2 messages appear only inside the WinBox stream that some frames
+# carry, in the framing profiles/winbox-ipc/transport.yaml describes.
+#
+# Naming is the profile's job. profiles/romon/profile.yaml says what the
+# message types, ids, records, ports and segment types mean, with the
+# confidence and evidence of each. A field with `unexplained: true` is named
+# after its offset and must stay unread by a consumer.
+---
+m2ir-version: 0.1
+schema-version: 0.1
+
+id: romon
+title: RoMON frame grammar
+transport:
+  protocol: ethernet
+  ethertype: 0x88bf
+
+scope:
+  versions-observed: ["7.25.3"]
+  notes: |
+    Untagged frames between two x86_64 CHRs on one link, RoMON secrets not
+    set, WinBox streams only. No frame with more than one hop, no fragment
+    and no frame with trailing Ethernet padding was seen.
+
+endian-policy: "every multi-byte integer is big-endian"
+
+confidence: observed-only
+notes: |
+  Offsets count from the start of the Ethernet header, as the length field
+  does. All 3078 RoMON frames of the pilot capture divide this way with no
+  byte left over.
+evidence:
+  - source: sample
+    ref: "m2ir RoMON pilot, 7.25.3; see work/2026-11-romon/proof/r1-r2-header-discovery/control-census.json and work/2026-11-romon/proof/r1-r2-header-discovery/report.yaml"
+  - source: sample
+    ref: "fixtures/romon/7.25.3-discovery.jsonl, fixtures/romon/7.25.3-streams.jsonl"
+  - source: code
+    ref: "grawity/wireshark-romon, rom.txt and the Lua dissectors: the first map of the header, the hops and the records"
+    url: "https://github.com/grawity/wireshark-romon"
+revision-history:
+  - date: 2026-12-29
+    belief: "a u16 packet type at 14, a u16 length, then the two ids (grawity, rom.txt)"
+    outcome: superseded
+    evidence:
+      - source: sample
+        ref: "fixtures/romon/7.25.3-discovery.jsonl: the length only fits with 24 more bytes between it and the ids. That the type is one byte is grawity's own later reading (romon.lua); byte 15 was always 0"
+
+# ── structure ────────────────────────────────────────────────────────────
+# A `seq` item has an `encoding` from value-encodings and, when that encoding
+# has no size of its own, a `size` (bytes, or the name of an earlier field).
+# `offset` is given where it is fixed. `kind` names another structure here,
+# repeated `repeat` times: a field name, or `eos` for up to the end of the
+# frame. `switch-on` picks one structure by the value of an earlier field.
+# `size: eos` runs to the end of the frame. `supported` lists the values this
+# grammar was checked with: refuse another one, its layout is not known.
+structure:
+  frame:
+    seq:
+      - { name: destination, offset: 0, encoding: mac48 }
+      - { name: source, offset: 6, encoding: mac48 }
+      - { name: ethertype, offset: 12, encoding: u16be, value: 0x88bf }
+      - { name: type, offset: 14, encoding: u8, profile-naming: required }
+      - { name: unexplained-15, offset: 15, encoding: bytes, size: 1, unexplained: true }
+      - { name: length, offset: 16, encoding: u16be, role: "bytes in the whole frame, Ethernet header included" }
+      - { name: unexplained-18, offset: 18, encoding: bytes, size: 24, unexplained: true }
+      - name: body
+        offset: 42
+        switch-on: type
+        cases: { 1: discovery, 2: discovery, 3: data }
+  discovery:
+    seq:
+      - { name: first-id, offset: 42, encoding: mac48, profile-naming: required }
+      - { name: second-id, offset: 48, encoding: mac48, profile-naming: required }
+      - { name: hop-count, offset: 54, encoding: u8, supported: [0, 1] }
+      - { name: unexplained-55, offset: 55, encoding: bytes, size: 7, unexplained: true }
+      - { name: hops, offset: 62, kind: hop, repeat: hop-count }
+      - { name: records, kind: record, repeat: eos }
+  data:
+    seq:
+      - { name: first-id, offset: 42, encoding: mac48, profile-naming: required }
+      - { name: second-id, offset: 48, encoding: mac48, profile-naming: required }
+      - { name: hop-count, offset: 54, encoding: u8, supported: [1] }
+      - { name: unexplained-55, offset: 55, encoding: bytes, size: 5, unexplained: true }
+      - { name: hops, offset: 60, kind: hop, repeat: hop-count }
+      # At 70 and 72 with one hop, the only count seen (2094 of 2094 frames).
+      # Whether they follow an even number of hops directly is open.
+      - { name: source-port, encoding: u16be }
+      - { name: destination-port, encoding: u16be }
+      - { name: payload, encoding: bytes, size: eos, profile-naming: required }
+  hop:
+    size: 10
+    seq:
+      - { name: unexplained-0, encoding: bytes, size: 4, unexplained: true }
+      - { name: mac, encoding: mac48 }
+  record:
+    seq:
+      - { name: tag, encoding: u8 }
+      - { name: length, encoding: u8, role: "byte count of `value`" }
+      - { name: value, encoding: bytes, size: length, profile-naming: required }
+  # The value of the record that profiles/romon names `route`.
+  route-entry:
+    size: 34
+    seq:
+      - { name: node, encoding: mac48 }
+      - { name: a-unexplained-6, encoding: bytes, size: 4, unexplained: true }
+      - { name: a-unexplained-10, encoding: bytes, size: 2, unexplained: true }
+      - { name: a-cost, encoding: u16be }
+      - { name: a-mac, encoding: mac48 }
+      - { name: b-unexplained-20, encoding: bytes, size: 4, unexplained: true }
+      - { name: b-unexplained-24, encoding: bytes, size: 2, unexplained: true }
+      - { name: b-cost, encoding: u16be }
+      - { name: b-mac, encoding: mac48 }
+  # The payload on ports that profiles/romon lists with `payload: segment`.
+  segment:
+    seq:
+      - { name: type, encoding: u8, profile-naming: required }
+      - { name: unexplained-1, encoding: bytes, size: 1, unexplained: true }
+      - { name: sequence, encoding: u32be }
+      - { name: acknowledgement, encoding: u32be }
+      - { name: data, encoding: bytes, size: eos }
+
+framing-rule:
+  rule: |
+    `length` equals the size of the Ethernet frame. A decoder should stop at
+    `length` and treat a larger value than the frame holds, a record that runs
+    past it, or bytes that do not form a whole record as malformed.
+  confidence: observed-only
+  versions-seen: ["7.25.3"]
+  notes: |
+    Only the equality was observed: 3078 of 3078 frames. What a router does with a malformed frame
+    was not tested.
+  evidence:
+    - source: sample
+      ref: "work/2026-11-romon/proof/r1-r2-header-discovery/control-census.json, 'frame length differs from header.length': 0"
+
+# What the unexplained bytes held. Zeros say nothing about a field's meaning.
+unexplained:
+  confidence: observed-only
+  versions-seen: ["7.25.3"]
+  observed:
+    unexplained-15: "0 in every frame"
+    unexplained-18: "zero in every frame; RoMON secrets were not set"
+    unexplained-55: "in discovery the second byte (offset 56) equals the hop count, 0 or 1, and the rest is zero; in data all five are zero"
+    hop.unexplained-0: "00000005 in every hop, on both routers"
+    route-entry.a-unexplained-6: "00000005 on a filled side, zero on an empty one; same at b"
+    route-entry.a-unexplained-10: "1500 on a filled side; 0 on the target's side after its interface MTU changed, and still 0 after the MTU was restored. Same place at b, where it stayed 1500. Do not call it an MTU or L2MTU"
+    segment.unexplained-1: "0 in every segment"
+  open: "Claims about these bytes from reading the romon binary are in work/2026-11-romon/candidates.yaml (overlay). They wait for captures with secrets and with more than one hop."
+  evidence:
+    - source: sample
+      ref: "work/2026-11-romon/proof/r1-r2-header-discovery/control-census.json"
+
+# ── value encodings ──────────────────────────────────────────────────────
+# The closed set of encodings this file and profiles/romon use. `size` is in
+# bytes; `null` means the field gives it.
+value-encodings:
+  u8: { size: 1, role: "unsigned 8-bit integer" }
+  u16be: { size: 2, endian: be, role: "unsigned 16-bit integer, big-endian" }
+  u32be: { size: 4, endian: be, role: "unsigned 32-bit integer, big-endian" }
+  mac48: { size: 6, role: "six bytes in transmission order: an interface MAC or a RoMON id" }
+  text: { size: null, body: utf8, role: "bytes of text, not NUL-terminated" }
+  bytes: { size: null, role: "raw bytes, no interpretation" }

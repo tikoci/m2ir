@@ -6,8 +6,8 @@
 family. The wire format ("nv::message", informally "M2" after its
 `4D 32` magic) is shared across many RouterOS surfaces: WinBox IPC over
 TCP/8291, the WinBox client's saved-connections file (CDB), The Dude's
-on-disk object store (`dude.db`), RouterOS-internal IPC, mproxy,
-suspected RoMON tunneling, and more. MNDP is a different TLV grammar
+on-disk object store (`dude.db`), RouterOS-internal IPC, mproxy, WinBox
+sessions relayed over RoMON, and more. MNDP is a different TLV grammar
 but conveys the same semantic values (identity, board, MAC, uptime).
 
 The point of m2ir is to capture that knowledge once, durably, in a form
@@ -111,6 +111,7 @@ BOOTSTRAP.md        # repo plumbing (cortex.db, hooks, lint, scripts)
 physical/           # profile-agnostic wire grammars
   nv-message.yaml   # M2 wire grammar
   mndp.yaml         # MNDP datagram grammar
+  romon.yaml        # RoMON frame grammar
 
 concepts/           # cross-profile semantic identity (placeholder)
 
@@ -121,6 +122,7 @@ profiles/
   dude-on-disk/     # initial object-class and field catalogs
   winbox-cdb/       # saved-connections container, encryption, record keys
   mndp/             # MNDP TLVs, requests, layouts, timing
+  romon/            # RoMON message types, discovery records, streams
 
 fixtures/           # sanitized evidence; winbox-ipc/ has plaintext replay JSON
 
