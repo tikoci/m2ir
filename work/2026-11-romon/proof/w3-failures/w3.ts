@@ -151,7 +151,7 @@ async function open(
 	label: string,
 	m: Machine,
 	user: string,
-	idleTimeoutMs?: number,
+	loginTimeoutMs?: number,
 ) {
 	const s = await AgentSession.open(
 		{ host: "127.0.0.1", port: m.winbox, user, pass: labSecret(user) },
@@ -159,7 +159,7 @@ async function open(
 			label,
 			secrets,
 			onRecord: (r) => records.push({ ...r, at: Date.now() - T0 }),
-			...(idleTimeoutMs === undefined ? {} : { idleTimeoutMs }),
+			...(loginTimeoutMs === undefined ? {} : { loginTimeoutMs }),
 		},
 	);
 	sessions.push(s);
@@ -322,7 +322,7 @@ async function refuse(): Promise<void> {
 			first.status === "open" ? brief(await read(s, first.link, name)) : null;
 		const old = await read(b, witness, `witness read, ${name}`);
 		// The control for "winbox service off": it must stop a direct login.
-		// Its socket closes itself after 4 s of silence, so none is left behind.
+		// After 4 s its socket is closed, so no login is left to finish late.
 		const directly = await open("direct", target, "lab-target", 4000).then(
 			() => "open",
 			(e: Error) => `failed: ${e.message}`,

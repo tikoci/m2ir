@@ -64,7 +64,13 @@ async function call(m: Machine, method: string, path: string, body?: Json) {
 const setGlobal = (m: Machine, secrets: string) =>
 	call(m, "POST", "/tool/romon/set", { secrets });
 const PORTS = "/tool/romon/port";
+/** Written before the request, so a row whose reply is lost is known too. */
+const askedPorts = new Map<Machine, Set<unknown>>([
+	[agent, new Set()],
+	[target, new Set()],
+]);
 async function addPort(m: Machine, body: Json): Promise<string> {
+	askedPorts.get(m)?.add(body["interface"]);
 	const r = (await call(m, "PUT", PORTS, body)) as Json;
 	return String(r[".id"]);
 }
@@ -282,6 +288,9 @@ async function counter(): Promise<void> {
 			type: typeOf(f),
 			n: readAuth(f.bytes, SECRETS).sequence,
 		}));
+		// An open link sends acks and discoveries of its own, on ether2 only.
+		if (list.some((x) => x.type !== HELLO))
+			throw new Error("r3-open: a link is open; run counter on a new lab");
 		report({
 			label,
 			frames: list.map((x) => `type ${x.type} ${x.n}`),
@@ -314,10 +323,17 @@ const knownPorts = new Map([
 	[agent, await portIds(agent)],
 	[target, await portIds(target)],
 ]);
-const removePorts = (m: Machine) => async () => {
-	requireOwned(m.name, recordedMachines(), liveMachines());
-	writes += await removeNewRows(m.rest, PORTS, knownPorts.get(m) ?? new Set());
-};
+const removePorts = (m: Machine) => () =>
+	removeNewRows(
+		{
+			// `call` counts each removal, also when a later one fails.
+			rest: (method, path) =>
+				method === "GET" ? m.rest.rest(method, path) : call(m, method, path),
+		},
+		PORTS,
+		knownPorts.get(m) ?? new Set(),
+		(row) => askedPorts.get(m)?.has(row["interface"]) ?? false,
+	);
 
 await withCleanup(part, [
 	removePorts(agent),

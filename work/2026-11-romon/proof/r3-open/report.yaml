@@ -34,6 +34,7 @@ notes:
   - "The one step of 1 in the counter fits the two ports' hellos changing order. ether1 was not captured, so that is inferred"
   - "control-hello.json: `requests before the first answer` was 2 in the two `target first` rounds and is now 1, counted from the timeline in the same file. The script compared rounded times, and a request shared the answer's millisecond (CodeRabbit, PR 30). No finding used the number"
   - "`hello` and `counter` ran again on two new routers after CodeRabbit's review of PR 30, with the same result and no odd step in the counter (control-rerun.json)"
+  - "A third run of `counter`, right after `w3.ts refuse`, had acks and discoveries among the hellos, because a link was still open. They took their numbers from the same count. The script now stops when it sees one; that run is not kept"
 evidence_paths:
   - work/2026-11-romon/proof/r3-open/control-rerun.json
   - work/2026-11-romon/proof/r3-open/control-lists.json

@@ -460,14 +460,16 @@ function failureRecords(): object[] {
 		const link = path(tx, SYS_TO)[1] ?? 0;
 		const reply = lost.replyTo(tx);
 		// The next case starts with a connect of its own; what follows is not ours.
-		const next = lost.all.find(
-			(m) =>
-				m.seq > tx.seq &&
+		// By place in the transcript: two rows can share a millisecond.
+		const next = lost.all.findIndex(
+			(m, i) =>
+				i > lost.all.indexOf(tx) &&
 				m.direction === "tx" &&
 				(m.note ?? "").startsWith("link for "),
 		);
+		const thisCase = next < 0 ? lost.all : lost.all.slice(0, next);
 		const ended = lost.logouts.filter(
-			(m) => lost.linkOf(m) === link && m.at < (next?.at ?? Infinity),
+			(m) => lost.linkOf(m) === link && thisCase.includes(m),
 		);
 		if (when === "during")
 			out.push({

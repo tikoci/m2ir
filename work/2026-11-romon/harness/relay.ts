@@ -143,11 +143,8 @@ export interface AgentOptions {
 	/** Receives each redacted record as it happens. */
 	onRecord?: (r: TranscriptRecord) => void;
 	requestTimeoutMs?: number;
-	/**
-	 * Close the socket after this long without traffic, also during the login.
-	 * Long by default, so a leg can watch an idle link.
-	 */
-	idleTimeoutMs?: number;
+	/** Give the login up and close its socket after this long, traffic or not. */
+	loginTimeoutMs?: number;
 }
 
 export interface AgentLogin {
@@ -197,13 +194,24 @@ export class AgentSession {
 	}
 
 	static async open(to: AgentLogin, o: AgentOptions): Promise<AgentSession> {
+		const deadline = new AbortController();
+		const timer =
+			o.loginTimeoutMs === undefined
+				? undefined
+				: setTimeout(
+						() => deadline.abort(new Error("relay: login deadline")),
+						o.loginTimeoutMs,
+					);
 		const s = await login(to.host, to.port, to.user, to.pass, {
 			innerTag: false,
 			padded32: false,
-			timeoutMs: o.idleTimeoutMs ?? 3_600_000,
+			// Socket idle limit. Long, so a leg can watch an idle link; each
+			// request has its own timeout.
+			timeoutMs: 3_600_000,
+			signal: deadline.signal,
 			fromGuess: 11,
 			accountName: to.user.split("+")[0] ?? to.user,
-		});
+		}).finally(() => clearTimeout(timer));
 		if ("mschap" in s) throw new Error("relay: router took the MSCHAP branch");
 		return new AgentSession(
 			encrypted(s.conn, s.keys),

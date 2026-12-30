@@ -152,22 +152,25 @@ describe("withCleanup", () => {
 
 describe("rows that were not there before", () => {
 	const known = new Set(["*1"]);
+	const ours = (r: Record<string, string>) =>
+		["ether1", "ether9"].includes(r["interface"] ?? "");
 	const ports = (): Record<string, string>[] => [
 		{ ".id": "*1", interface: "all" },
 		{ ".id": "*2", interface: "ether1" },
 		{ ".id": "*3", interface: "ether9", dynamic: "true" },
+		{ ".id": "*4", interface: "ether2" },
 	];
 
-	test("a row is removed without its id from a reply", async () => {
+	test("only the row the leg asked for is removed, without its id", async () => {
 		const r = fakeRouter(ports());
-		expect(await removeNewRows(r, "/ports", known)).toBe(1);
-		expect(r.rows.map((x) => x[".id"])).toEqual(["*1", "*3"]);
-		expect(await removeNewRows(r, "/ports", known)).toBe(0);
+		await removeNewRows(r, "/ports", known, ours);
+		// Known, dynamic, and new but somebody else's.
+		expect(r.rows.map((x) => x[".id"])).toEqual(["*1", "*3", "*4"]);
 	});
 
 	test("a row that stays is an error", async () => {
 		const r = fakeRouter(ports(), ["*2"]);
-		await expect(removeNewRows(r, "/ports", known)).rejects.toThrow(
+		await expect(removeNewRows(r, "/ports", known, ours)).rejects.toThrow(
 			"1 new rows of /ports left",
 		);
 	});

@@ -51,40 +51,43 @@ export async function removeRows(router: Rest, list: string): Promise<number> {
 	return ids.length;
 }
 
+type Row = Record<string, string>;
 /**
- * Remove the static rows of `path` whose ids are not in `known`, the ids read
- * before the leg. For menus without a name of the leg's own; a row whose reply
- * was lost is found too. Returns the number removed.
+ * Remove the static rows of `path` that the leg made: `ours` tells them by what
+ * it asked for, and `known` has the ids from before it. For menus where a row
+ * cannot carry a name; one whose reply was lost is found too.
  */
 export async function removeNewRows(
 	router: Rest,
 	path: string,
 	known: ReadonlySet<string>,
-): Promise<number> {
-	const found = await newRows(router, path, known);
+	ours: (row: Row) => boolean,
+): Promise<void> {
 	const failures: unknown[] = [];
-	for (const id of found)
+	for (const id of await newRows(router, path, known, ours))
 		try {
 			await router.rest("DELETE", `${path}/${id}`);
 		} catch (e) {
 			failures.push(e);
 		}
-	const left = await newRows(router, path, known);
+	const left = await newRows(router, path, known, ours);
 	if (left.length > 0)
 		throw new AggregateError(
 			failures,
 			`cleanup: ${left.length} new rows of ${path} left`,
 		);
-	return found.length;
 }
 async function newRows(
 	router: Rest,
 	path: string,
 	known: ReadonlySet<string>,
+	ours: (row: Row) => boolean,
 ): Promise<string[]> {
-	const rows = (await router.rest("GET", path)) as Record<string, string>[];
+	const rows = (await router.rest("GET", path)) as Row[];
 	return rows
-		.filter((r) => r["dynamic"] !== "true" && !known.has(r[".id"] ?? ""))
+		.filter(
+			(r) => r["dynamic"] !== "true" && !known.has(r[".id"] ?? "") && ours(r),
+		)
 		.map((r) => r[".id"] ?? "");
 }
 

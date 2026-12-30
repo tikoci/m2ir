@@ -77,12 +77,18 @@ export class ChunkConn {
 		host: string,
 		port: number,
 		timeoutMs: number,
+		/** Closes the socket when it aborts, connected or not. */
+		signal?: AbortSignal,
 	): Promise<ChunkConn> {
 		return new Promise((resolve, reject) => {
 			const sock = connect({ host, port });
 			sock.setTimeout(timeoutMs);
 			sock.once("connect", () => resolve(new ChunkConn(sock)));
 			sock.once("error", (e: Error) => reject(e));
+			signal?.addEventListener("abort", () => {
+				reject(signal.reason);
+				sock.destroy(signal.reason);
+			});
 		});
 	}
 

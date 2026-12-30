@@ -307,24 +307,45 @@ describe("lab ownership", () => {
 	});
 });
 
-describe("a login that gets no answer", () => {
-	test("ends at the idle limit and closes its socket", async () => {
+describe("a login that does not finish", () => {
+	/** A server that sends `chunk` every 20 ms once somebody connects. */
+	async function giveUp(chunk: string) {
 		const closed = Promise.withResolvers<void>();
-		const silent = Bun.listen({
+		let ticks: Timer | undefined;
+		const server = Bun.listen({
 			hostname: "127.0.0.1",
 			port: 0,
-			socket: { data() {}, close: () => closed.resolve() },
+			socket: {
+				open(s) {
+					ticks = setInterval(() => s.write(chunk), 20);
+				},
+				data() {},
+				close: () => closed.resolve(),
+			},
 		});
+		const t0 = performance.now();
 		try {
 			await expect(
 				AgentSession.open(
-					{ host: "127.0.0.1", port: silent.port, user: "bob", pass: PASS },
-					{ label: "direct", secrets: [PASS], idleTimeoutMs: 100 },
+					{ host: "127.0.0.1", port: server.port, user: "bob", pass: PASS },
+					{ label: "direct", secrets: [PASS], loginTimeoutMs: 200 },
 				),
-			).rejects.toThrow("socket timeout");
+			).rejects.toThrow("login deadline");
 			await closed.promise;
+			return performance.now() - t0;
 		} finally {
-			silent.stop(true);
+			clearInterval(ticks);
+			server.stop(true);
 		}
+	}
+
+	// The first byte announces 100 bytes, more than come before the deadline.
+	test.each([
+		["silent", ""],
+		["busy, but never done", "\x64"],
+	])("%s: its socket is closed at the deadline", async (_, chunk) => {
+		const ms = await giveUp(chunk);
+		expect(ms).toBeGreaterThan(190);
+		expect(ms).toBeLessThan(1000);
 	});
 });

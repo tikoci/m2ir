@@ -151,12 +151,13 @@ romon-relay:
           True when the login to the target worked, absent when it did not. A
           reply with a link id but without this key is a dead link.
     timing: |
-      A login took 10 to 17 ms, or 214 to 325 ms right after a refused login
-      and for the first login after boot. Do not read a slow open as a
-      failure.
+      A login took 9 to 17 ms, or 309 to 325 ms right after a refused login
+      and for the first login after boot. Two of three took 214 and 221 ms
+      0.4 s after a refused one, though one in between took 12 or 14 ms. Do not
+      read a slow open as a failure.
     evidence:
       - source: sample
-        ref: "work/2026-11-romon/proof/w3-failures/control-rerun.json (214 ms); step-w3-refuse.jsonl beside it (10 ms)"
+        ref: "work/2026-11-romon/proof/w3-failures/control-rerun.json, both lists of connects (214 and 221 ms); step-w3-refuse.jsonl beside it (9 ms)"
       - source: sample
         ref: "fixtures/winbox-ipc/7.25.3-romon-connect.jsonl"
       - source: sample

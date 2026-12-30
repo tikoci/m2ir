@@ -278,9 +278,11 @@ export async function login(
 		fromGuess: number;
 		/** Name hashed into the proof, when `user` carries login options (`name+r`). */
 		accountName?: string;
+		/** Closes the socket when it aborts, at any point of the login. */
+		signal?: AbortSignal;
 	},
 ): Promise<Authed | { mschap: true }> {
-	const conn = await ChunkConn.open(host, port, opts.timeoutMs);
+	const conn = await ChunkConn.open(host, port, opts.timeoutMs, opts.signal);
 	try {
 		const kp = keygen();
 		const enc = new TextEncoder().encode(user);

@@ -44,7 +44,7 @@ notes:
   - "One dead link can end others on the same path: its logout, passed on by the agent, is a message they do not get acknowledged"
   - "The user without the winbox policy never logged in anywhere, so its password was not shown to be right. The setup made it the same way as the other users"
   - "control-odd.json was written by an earlier w3.ts. Its stream times start at -534 ms, by the clock difference above"
-  - "`refuse` ran again on two new routers after CodeRabbit's review of PR 30, with the same answers (control-rerun.json). There the login after the refused one, of the user without ssh, took 214 ms, not 13"
+  - "`refuse` ran again on two new routers after CodeRabbit's review of PR 30 and on two more after codex's, with the same answers (control-rerun.json). There the user without ssh took 214 and 221 ms, not 13. That was 0.4 s after the refused login, with another login of about 12 ms in between. The cause is open"
 evidence_paths:
   - work/2026-11-romon/proof/w3-failures/control-rerun.json
   - work/2026-11-romon/proof/w3-failures/control-stream-ends.json
