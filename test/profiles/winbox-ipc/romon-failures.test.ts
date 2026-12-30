@@ -200,7 +200,8 @@ describe("romon-relay lost links", () => {
 		expect(get(b.reply, sys("SYS_REQID"))).toBe(id as number);
 		const [to, from] = [sys("SYS_TO"), sys("SYS_FROM")];
 		const path = get(b.request, to) as number[];
-		expect(path).toEqual([2, expect.any(Number), 24, 1]);
+		// 0x6306, the link its connect opened.
+		expect(path).toEqual([2, 25350, 24, 1]);
 		expect(get(b.reply, from)).toEqual(path);
 		const client = get(b.request, from) as number[];
 		expect(client).toEqual([0, expect.any(Number)]);

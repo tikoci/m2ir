@@ -1,5 +1,6 @@
 // cspell:ignore nnew madmin
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
+import { Socket } from "node:net";
 import {
 	ChunkConn,
 	frameMessage,
@@ -384,29 +385,19 @@ describe("a login that does not finish", () => {
 	});
 
 	test("nothing is connected once the limit has passed", async () => {
-		let connects = 0;
-		const server = Bun.listen({
-			hostname: "127.0.0.1",
-			port: 0,
-			socket: {
-				open() {
-					connects++;
-				},
-				data() {},
-			},
-		});
+		const connects = spyOn(Socket.prototype, "connect");
 		try {
 			const open = (signal?: AbortSignal) =>
-				ChunkConn.open("127.0.0.1", server.port, 1000, signal);
+				ChunkConn.open("127.0.0.1", 1, 1000, signal);
 			await expect(
 				open(AbortSignal.abort(new Error("too late"))),
 			).rejects.toThrow("too late");
-			// One that does connect, later: the server has seen all before it.
-			(await open()).close();
-			await Bun.sleep(50);
-			expect(connects).toBe(1);
+			expect(connects).toHaveBeenCalledTimes(0);
+			// The spy does see an open that gets as far as connecting.
+			await expect(open()).rejects.toThrow();
+			expect(connects).toHaveBeenCalledTimes(1);
 		} finally {
-			server.stop(true);
+			connects.mockRestore();
 		}
 	});
 });
