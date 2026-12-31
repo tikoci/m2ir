@@ -321,10 +321,15 @@ describe("romon-relay link-end by-agent", () => {
 		}
 	});
 
-	test("a login is refused when no link is silent for long enough", () => {
+	// The refused logins are not in the capture, so the ages are those at the
+	// connect right before; how much later the login came was not measured.
+	test("before two refused logins no link had been silent for long enough", () => {
 		const refused = checks.filter((c) => c.by.startsWith("refused"));
-		expect(refused.length).toBe(2);
+		expect(refused.map((c) => Math.max(...targetAges(c.kept)))).toEqual([
+			1446, 1015,
+		]);
 		for (const c of refused) {
+			expect(c.time).toStartWith("the answer to the last connect");
 			expect(c.ended).toEqual([]);
 			expect(c.kept.length).toBeGreaterThanOrEqual(relay.slots.sessions);
 			expect(Math.max(...targetAges(c.kept))).toBeLessThan(

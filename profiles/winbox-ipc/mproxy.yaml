@@ -463,8 +463,11 @@ romon-relay:
         measured: { kept-up-to-ms: 1490, ended-from-ms: 1502 }
         notes: |
           All links silent for that long end, whoever opened them, and the
-          login works. If there is none, the login is refused. Below the limit
-          a login ends none. A connect does not end any. `measured` is from the
+          login works. Two logins were refused and ended none. When the connect
+          right before each was answered, no link had been silent for more
+          than 1446 and 1015 ms; the time from there to the login was not
+          measured, so that a login is refused when no link is silent for
+          1.5 s is inferred. Below the limit a login ends none. A connect does not end any. `measured` is from the
           first lab and counts to the agent's first close, some ms after the
           login. In a second lab 1508 ms was on both sides in one round.
       notes: |
