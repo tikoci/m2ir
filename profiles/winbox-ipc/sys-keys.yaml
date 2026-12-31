@@ -135,7 +135,7 @@ keys:
     canonical-name: SYS_ERRSTR
     physical: { tcodes: [0x20, 0x21] }
     semantic: utf8-string
-    role: "human-readable error string riding some ERROR replies (last key, after SYS_REQID)"
+    role: "human-readable error string riding some ERROR replies (last key, after SYS_REQID); the console usually prints it as `failure: {string}` (reply-to-text in console-errors.yaml)"
     confidence: documented
     notes: "First sighting anywhere (queue-3 census): bare GET on [13,6]/[13,7] -> FAILED + 0xff0009/0x21='no user name provided' (len 0x15=21, wire tail `0900ff21156e6f2075736572206e616d652070726f7669646564`), identical all 3 versions x both handlers (6 replies). Absent on every other census reply (all BRKPATH/NOTIMP/UNKNOWNID/timeout legs + all oks). TOOBIG/MISSING/BUSY errstr legs stay open. Second sighting, write path (queue-3 item 3, [13,7], 7.25): SET{} -> FAILED + the identical string."
     evidence:

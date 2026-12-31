@@ -1,0 +1,320 @@
+# Console error text — what RouterOS prints when a command fails
+#
+# The console program turns error replies (std-errors.yaml) and its own
+# checks into text. A client that runs commands over SSH, Telnet or the
+# WinBox terminal sees only this text.
+---
+m2ir-version: 0.1
+schema-version: 0.1
+
+profile: winbox-ipc
+maturity: exploratory
+
+programs:
+  - { path: /nova/bin/parser, major: 7 }
+  - { path: /nova/bin/console, major: 6 }
+
+versions-read:
+  notes: |
+    Every v7 long-term release MikroTik lists (7.20.7 to 7.24.8), the
+    latest v6 long-term, and stable and testing on 2026-12-30. `from`, `to`
+    and `absent-in` below use only these versions; a missing `from` or `to`
+    means the first or last one read.
+  versions: ["6.49.24", "7.20.7", "7.20.8", "7.21.4", "7.21.5", "7.23.4", "7.23.5", "7.23.6", "7.23.7", "7.23.8", "7.24.6", "7.24.7", "7.24.8", "7.25.3", "7.26rc4"]
+  tested-live: ["6.49.24", "7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"]
+
+evidence:
+  - source: code
+    ref: "RouterOS console program in the x86 packages of versions-read; see work/2026-12-console-errors/README.md"
+  - source: sample
+    ref: "commands run on CHRs of tested-live, 2026-12-30 — fixtures/console-errors/rejections.jsonl"
+
+# How the console words an error reply (SYS_STATUS = 2). First match wins.
+# This is the routine most commands use. Other parts of the console print
+# errors their own way.
+reply-to-text:
+  confidence: documented
+  default-errno: 0xfe0001
+  rules:
+    - { errno: 0xfd0001, text: "interrupted" }
+    - { errstr: true, text: "failure: {errstr}" }
+    - { errno-class-not: { mask: 0xff0000, value: 0xfe0000 }, text: "failure" }
+    - { text: "{console-text} ({number})" }
+  notes: |
+    default-errno stands in for a missing SYS_ERRNO. {number} is the low 16
+    bits of SYS_ERRNO and {console-text} its text in the error-text table of
+    std-errors.yaml; a number above 14 has the text of 14, `error`. So
+    `no such item (4)` is 0xfe0004 without a string, and `no such item`
+    without a number is a check the console made itself. SYS_ERRSTR hides
+    the number: `failure: already have such address` does not show it.
+    The mask ignores the top byte. Errors nested in field 0x450 are copied
+    first; how they print was not read.
+  evidence:
+    - source: code
+      ref: "7.25.3 /nova/bin/parser 0x80a6d8a (isError, 0xfd0001, 0x450, errstr, and 0xff0000 at 0x80a6e76, table 0x8105620, format '%s (%d)' at 0x80fa4f6); same branches in 6.49.24 and 7.26rc4"
+    - source: code
+      ref: "7.25.3 libumsg.so nv::isError 0x3539f: SYS_ERRNO read with default 0xfe0001"
+
+# Where the text of a failure ends up.
+#
+# To find the messages in a reply:
+# 1. On v7, take the locations off the end of each line, one after the other.
+#    Stop after `(:error; line N)`: the reply is an error, and what comes
+#    before is the text of a script, whatever it says.
+# 2. Leave out the indent and match each line against `messages`, or against
+#    `parser-errors` if it ends in a line and column.
+# 3. A message with `{value}` can run over several lines, so match it from the
+#    start of each line to the end of the reply. Output can come before it.
+output:
+  parser-errors:
+    form: "{message} (line {n} column {n})"
+    pattern: '^(?:Script Error: )?(?:syntax error|(?:bad|expected|missing) .+) \(line \d+ column \d+\)$'
+    messages: "`syntax error`, or a text that starts with `bad`, `expected` or `missing`"
+    notes: "The wording changed: an unknown argument is `expected end of command` up to 7.21.5 and, for most commands, `bad parameter {name}` from 7.23.4 (live from 7.23.8). An error in the command itself has no location. One in an imported file starts with `Script Error:` and can have the location of the import."
+  location:
+    form: "{message} ({command path}; line {n})"
+    pattern: ' ?\([/:][^()\r\n]*(?:\([^()\r\n]*\))?; line \d+\)$| ?\([/:][^()\r\n]* \*[0-9A-F]+(?: = \*[0-9A-F]+)?\)$'
+    notes: |
+      Optional: it does not tell an error from output. v6 adds none. On v7
+      most errors over SSH exec have one, and an interactive terminal shows
+      none of its own. An argument error names the argument:
+      `(/ip/address/add (address); line 1)`. An interrupted command names the
+      item instead of the line: `(/system/script/job/remove *0)`, or
+      `*0 = *0` on 7.23.8 and 7.24.8.
+
+      Seen over SSH exec without one:
+      - 7.20.8 and 7.21.5: errors in an expression, such as `division by zero`
+        and most `Script Error:` texts, `no such item (4)`, `interrupted` and
+        a few others. These have one from 7.23.8.
+      - all v7 versions: parser errors of the command, `cannot make shallow copy`,
+        `maximum execution depth reached in '{text}' script`, wrong columns
+        of print (`input does not match any value of value-name`), errors of
+        `/import verbose=yes`, and some argument errors, such as `leds` of
+        `/system/leds/add`.
+
+      Locations add up at the end of the reply. The last line of a nested
+      error has its own and then that of the outer error, whose own line has
+      none: `... value of id (/routing/ospf/instance/add (id); line 1)
+      (/routing/ospf/instance/add (router-id); line 1)`. `/import` passes on
+      the location inside the file, on a terminal too, and SSH exec adds that
+      of the import: `(/ip/address/add (interface); line 2) (:import; line 1)`.
+      It can also follow a parser error:
+      `Script Error: expected message value (line 3 column 1) (:import; line 1)`.
+  nested:
+    form: "invalid value for argument {name}:"
+    notes: "When every accepted form of a value fails, the reason for each follows on its own line, indented four spaces. A reason can be nested itself, with its reasons indented eight."
+  other-lines:
+    notes: "Some commands print more before the message: `Saving system configuration`, the fields `status: failed` and `downloaded: 0KiB` of `/tool/fetch`, or `SSH error` and `telnet error`. `/system/telnet` and `/system/ssh` run another program on a terminal. If it cannot connect, only its own text shows, such as `telnet: connect() failed: Connection refused`, and then `Welcome back!`."
+  terminal-only:
+    notes: "`/file/edit` prints why it refused a directory or a large file only on a terminal. SSH exec returns the location without a message."
+  script-error-command:
+    notes: "`:error \"text\"` prints only its own text on a terminal, so nothing marks it as an error. Nor does anything in the reply of v6 over SSH exec, only the exit status. On v7 SSH exec adds `(:error; line N)`, also when a function or `:do` runs the command. That location is the only sure sign, since the text matches no message and the exit status can be 0 (see ssh-exec-exit-status)."
+  console-crash:
+    notes: |
+      A command that crashes the console, such as endless recursion of a
+      function, ends on a terminal with `Console has crashed, attempting to
+      reconnect... success`. If that fails, the line ends in `failure` and
+      `Could not reconnect to the console` follows. The texts come from
+      /nova/bin/login. SSH exec shows none of them: the reply just stops. The
+      exit status is then 126 on 6.49.24 but 0 on 7.20.8 to 7.25.3, so nothing
+      tells it from success. On 7.20.8 to 7.25.3 the third run in a row did not
+      end within 10 seconds; on 7.26rc4 the first did not.
+
+ssh-exec-exit-status:
+  role: "1 when the command failed, 0 when it succeeded"
+  confidence: observed-only
+  notes: |
+    Before 7.26 a failed command can return 0, so check the text as well. No
+    command that succeeded returned 1.
+    - 7.20.8 to 7.25.3 return 0 for most failed commands while the CPU of the
+      router is busy: 161 of 175 runs, against 17 of 300 on an idle router
+      (backup commands and console crashes not counted). Running the command
+      again does not help: even on an idle router, one returned 0 five times
+      in a row.
+    - 6.49.24 and 7.20.8 return 0 each time `/system/backup/save` or
+      `/system/backup/load` fails, busy or not. Only the text tells.
+    - 7.26rc4 returned 1 for every failed command, busy or not. The changelog
+      of 7.26beta3 has "ssh - fix a failed command returning a successful exit
+      status".
+    A command that crashes the console is a separate case, see console-crash.
+  evidence:
+    - source: sample
+      ref: "fixtures/console-errors/exit-status.jsonl: up to five runs of each command per version, on an idle and on a busy CHR"
+    - source: sample
+      ref: "fixtures/console-errors/rejections.jsonl: `exit` holds the status of one attempt per version"
+    - source: doc
+      ref: "RouterOS changelog 7.26beta3, ssh"
+
+# `{name}` is one word, usually the argument (`%n` in the program). `{text}`
+# is any text. `{value}` is what the user typed: any text, which can be empty
+# or have line breaks (see `output`).
+#
+# `errno` lists the error numbers a text stands for; the low 16 bits then
+# follow as `(4)`. `errno-above` adds every higher number. Only the texts with
+# `number: always` never come without the number: in all versions-read the
+# program has them as messages only in the number table. `seen-live` lists the tested-live
+# versions whose replies had the message.
+#
+# Left out: prompts, native API replies (`missing =name=`), background-task
+# and safe-mode notices, and internal messages. Also the errors about
+# aliases, such as `alias limit reached`, in the program from 7.23.4: no
+# version read live has a menu for aliases.
+#
+# The backup texts come from the command data in
+# /nova/lib/console/1073741824.mem.
+messages:
+  any-command:
+    - { text: "failure: {text}", seen-live: all }
+    - { text: "failure" }
+    - { text: "interrupted", seen-live: all }
+    - { text: "Script Error: {text}", seen-live: all }
+    - { text: "Cannot open import file, {text}", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "Cannot read import file", from: "7.20.7" }
+    - { text: "Cannot read import file, {text}", from: "7.20.7" }
+    - { text: "cannot open import file, {text}", from: "6.49.24", to: "6.49.24", seen-live: ["6.49.24"] }
+    - { text: "no such item", errno: [0xfe0004], seen-live: all }
+    - { text: "item already exists", errno: [0xfe0007], number: always }
+    - { text: "item with this name already exists" }
+    - { text: "item with such name already exists" }
+    - { text: "item referred by 'place-before' does not exist", errno: [0xfe000b], number: always, seen-live: all }
+    - { text: "destination item in source list" }
+    - { text: "invalid internal item number", seen-live: all }
+    - { text: "not enough permissions", errno: [0xfe0009], seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "action failed", errno: [0xfe0006], number: always }
+    - { text: "action timed out - try again, {text}", errno: [0xfe000d], number: always }
+    - { text: "request timed out", from: "7.20.7" }
+    - { text: "system is busy", errno: [0xfe000c], number: always }
+    - { text: "internal error", from: "7.20.7" }
+    - { text: "out of memory", from: "7.24.6" }
+    - { text: "runtime limit exceeded" }
+    - { text: "action cancelled" }
+    - { text: "action cancelled, {text}", from: "7.20.7" }
+    - { text: "Console has crashed, {text}", from: "7.20.7", program: /nova/bin/login, seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "Could not reconnect to the console", from: "7.20.7", program: /nova/bin/login }
+    - { text: "this command requires user input" }
+    - { text: "incomplete input: {text}", from: "6.49.24", to: "6.49.24" }
+    - { text: "ambiguous input ({text})" }
+    - { text: "no such command or directory ({text})" }
+    - { text: "unknown parameter {name}", from: "7.20.7" }
+    - { text: "error", errno: [0xfe0000, 0xfe0001, 0xfe0008, 0xfe000e], errno-above: 0xfe000e, number: always }
+    - { text: "error - contact MikroTik support and send a supout file", errno: [0xfe0002, 0xfe0003, 0xfe000a], number: always }
+    - { text: "cannot open file", from: "7.23.6" }
+    - { text: "cannot open output file" }
+    - { text: "cannot write file", from: "7.23.6" }
+    - { text: "\"{text}\" is a directory", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "\"{text}\" is too large for editing", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "file operation error" }
+    - { text: "Failed to save system configuration backup", program: /nova/lib/console/1073741824.mem, seen-live: all }
+    - { text: "Failed to restore system configuration", program: /nova/lib/console/1073741824.mem, seen-live: all }
+    - { text: "setup aborted, missing page information" }
+    - { text: "cannot execute setup in safe mode" }
+    - { text: "Failed to determine file size", from: "7.20.7" }
+    - { text: "failed to write file contents", from: "7.20.7" }
+    - { text: "invalid path \"{text}\"", from: "7.23.6" }
+    - { text: "cannot set {name}" }
+  argument-value:
+    - { text: "input does not match any value of {name}", seen-live: all }
+    - { text: "ambiguous value of {name}, more than one possible value matches input", seen-live: ["7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "invalid value for argument {name}", seen-live: all }
+    - { text: "invalid time value for argument {name}", seen-live: all }
+    - { text: "invalid or unexpected {text}", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "invalid interface value", from: "7.20.7" }
+    - { text: "invalid prefix route distinguisher value", from: "7.20.7" }
+    - { text: "unexpected interface value", from: "7.20.7" }
+    - { text: "unexpected route distinguisher value", from: "7.20.7" }
+    - { text: "invalid value of {name}, {text}", seen-live: all }
+    - { text: "invalid value of \"counter\"" }
+    - { text: "invalid value {value} for {name}, {text}", seen-live: all }
+    - { text: "invalid netmask value {name} for {name}", seen-live: all }
+    - { text: "incorrectly formed hexadecimal value of {name}", from: "7.20.7" }
+    - { text: "incorrectly formed value of {name}", from: "6.49.24", to: "6.49.24" }
+    - { text: "separator character should not be last in the value of {name}" }
+    - { text: "{name} must be an even number" }
+    - { text: "value of {name} out of range" }
+    - { text: "value of {name} out of range ({text})", seen-live: all }
+    - { text: "value of {name} is out of range" }
+    - { text: "value of {name} is out of range ({text})", seen-live: all }
+    - { text: "value of {name} expects {text}", seen-live: all }
+    - { text: "value of {name} contains {text}", seen-live: all }
+    - { text: "value of {name} cannot {text}", seen-live: all }
+    - { text: "value of {name} must {text}", seen-live: all }
+    - { text: "value of {name} should {text}", seen-live: all }
+    - { text: "start value of {name} should be less {text}", seen-live: all }
+    - { text: "while resolving {name}: could not get answer from dns server", seen-live: ["6.49.24", "7.20.8"] }
+    - { text: "while resolving {name}: name does not exist", seen-live: ["6.49.24", "7.20.8"] }
+    - { text: "missing value of argument {name}", seen-live: all }
+    - { text: "missing value(s) of argument(s) {text}", seen-live: all }
+    - { text: "missing values", errno: [0xfe0005], number: always }
+    - { text: "invalid date", seen-live: all }
+    - { text: "invalid time", seen-live: all }
+    - { text: "invalid file name", seen-live: all }
+    - { text: "invalid filename", from: "7.20.7" }
+    - { text: "invalid log topic" }
+    - { text: "invalid regex pattern", from: "7.20.7" }
+    - { text: "incorrect usage, a comma-separated list is expected", from: "7.20.7" }
+  print-and-import:
+    - { text: "{name} and {name} cannot be used together", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "config and default-config flags cannot be used together", from: "7.20.7" }
+    - { text: "group-by is to be used with count-only or show-ids", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "order-by can be used with up to three columns", from: "7.24.6", seen-live: ["7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "column \"{name}\" already used in order-by", from: "7.24.6", seen-live: ["7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "\"about\" already used in order-by", from: "7.24.6" }
+    - { text: "unknown column name {name}", from: "7.20.7" }
+    - { text: "maximum of 3 arguments can be used in group-by", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "cannot use both as-value and filename parameters", from: "7.20.7" }
+    - { text: "dry-run parameter cannot be used in non-verbose mode", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+  script:
+    - { text: "script not found", from: "6.49.24", to: "7.23.8" }
+    - { text: "could not run script {text}", from: "6.49.24", to: "7.23.8" }
+    - { text: "not enough permissions to run script {text}", from: "6.49.24", to: "7.23.8", seen-live: ["7.20.8", "7.21.5", "7.23.8"] }
+    - { text: "cannot run script {text}" }
+    - { text: "maximum execution depth reached in '{text}' script", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "conditional is not boolean", seen-live: all }
+    - { text: "conditional not boolean" }
+    - { text: "division by zero", seen-live: all }
+    - { text: "shift count is negative", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "shift count out of range", from: "7.23.6", seen-live: ["7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "shift count too big", from: "7.23.4" }
+    - { text: ":break is not in a loop", from: "7.23.4", seen-live: ["7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: ":continue is not in a loop", from: "7.23.4", seen-live: ["7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "invalid variable", from: "7.23.4" }
+    - { text: "invalid variable count", from: "7.23.4" }
+    - { text: "invalid variable type", from: "7.23.4" }
+    - { text: "step value of ':for' loop can't be zero", seen-live: all }
+    - { text: "invalid array index", from: "7.26rc4" }
+    - { text: "invalid assignment target", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "invalid json", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "invalid json options", from: "7.26rc4" }
+    - { text: "invalid script", from: "7.23.4" }
+    - { text: "invalid delimiter", from: "7.20.7" }
+    - { text: "invalid delimiter specified", from: "7.21.4" }
+    - { text: "invalid delimiter value", from: "7.20.7" }
+    - { text: "delimiter not specified", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "{name} parameter has no effect in json mode", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "unsupported options", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "invalid options", from: "7.20.7" }
+    - { text: "unsupported mode", from: "7.20.7" }
+    - { text: "quote mismatch, line {name}", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "column/value count mismatch, line {name}", from: "7.20.7" }
+    - { text: "column name not a string", from: "7.20.7" }
+    - { text: "order is not an array", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "input not an array", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "input is not a string", from: "7.21.4" }
+    - { text: "not an array", from: "7.20.7" }
+    - { text: "array size mismatch", from: "7.20.7" }
+    - { text: "cannot make shallow copy", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "cannot dereference unique destrination", from: "7.20.7" }
+    - { text: "afraid to create strings larger than 64kB", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "not enough random values left on device", from: "7.20.7" }
+    - { text: "size of the ranged array is too large (max {text})", from: "7.20.7" }
+    - { text: "value out of range", from: "7.23.6" }
+    - { text: "too many parallel jobs", from: "7.20.7", absent-in: ["7.24.6", "7.24.7", "7.24.8"] }
+    - { text: "not allowed to change script owner" }
+    - { text: "user's policy does not allow {text}" }
+  port-and-container:
+    - { text: "could not start {name} on this port", from: "7.20.7" }
+    - { text: "{name} already running on this port", from: "6.49.24", to: "7.23.8" }
+    - { text: "{name} not in use on this port", from: "7.20.7" }
+    - { text: "port not open in {name} mode", from: "7.24.6" }
+    - { text: "failed to release port, {text}", from: "7.24.6" }
+    - { text: "container not running", from: "7.20.7" }

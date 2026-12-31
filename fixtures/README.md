@@ -108,3 +108,16 @@ parses them against the YAML.
 The Dude fixture collection remains unpopulated. Broader format
 discovery starts at the [profile index](../profiles/README.md); a profile
 placeholder does not imply a decoder or fixture corpus exists.
+
+## Console errors
+
+[`console-errors/rejections.jsonl`](console-errors/rejections.jsonl) holds one
+line per failed command and distinct reply on seven CHR versions. The commands
+and names were made up for the test.
+[`exit-status.jsonl`](console-errors/exit-status.jsonl) holds the SSH exec exit
+statuses of repeated runs, of commands that fail and that succeed, on an idle
+and on a busy CHR; null means no end within 10 seconds.
+[`number-texts.json`](console-errors/number-texts.json) holds the two number
+tables as read from RouterOS 7.25.3. See
+[`console-errors.yaml`](../profiles/winbox-ipc/console-errors.yaml) and
+[`console-errors.test.ts`](../test/profiles/winbox-ipc/console-errors.test.ts).
