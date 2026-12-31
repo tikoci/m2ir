@@ -1,0 +1,279 @@
+{
+	"cases": [
+		{
+			"case": "as set up",
+			"opened": 300,
+			"refusal": null,
+			"listed": {
+				"agent": 2,
+				"target": 300
+			},
+			"full": {
+				"another session's connect": {
+					"status": "open",
+					"ms": 15
+				},
+				"direct login, agent": "failed after 21 ms: ws3c: socket closed",
+				"direct login, target": "failed after 18 ms: ws3c: socket closed",
+				"links that answer": 300
+			},
+			"after the opener closed": {
+				"connect": {
+					"status": "open",
+					"ms": 1021
+				},
+				"direct login, agent": "failed after 18 ms: ws3c: socket closed"
+			},
+			"links ended by that": 1,
+			"log": {
+				"agent": [
+					"warning: too many winbox/dude sessions, drop connect from 10.0.2.2"
+				],
+				"target": [
+					"warning: too many winbox/dude sessions, drop connect from 10.0.2.2"
+				]
+			}
+		},
+		{
+			"case": "target max-sessions 5",
+			"opened": 12,
+			"refusal": null,
+			"listed": {
+				"agent": 2,
+				"target": 12
+			},
+			"full": {
+				"another session's connect": {
+					"status": "open",
+					"ms": 9
+				},
+				"direct login, agent": "open",
+				"direct login, target": "open",
+				"links that answer": 12
+			},
+			"after the opener closed": {
+				"connect": {
+					"status": "open",
+					"ms": 10
+				},
+				"direct login, agent": "open"
+			},
+			"links ended by that": 2,
+			"log": {
+				"agent": [],
+				"target": []
+			}
+		},
+		{
+			"case": "agent max-sessions 5",
+			"opened": 12,
+			"refusal": null,
+			"listed": {
+				"agent": 2,
+				"target": 12
+			},
+			"full": {
+				"another session's connect": {
+					"status": "open",
+					"ms": 8
+				},
+				"direct login, agent": "open",
+				"direct login, target": "open",
+				"links that answer": 12
+			},
+			"after the opener closed": {
+				"connect": {
+					"status": "open",
+					"ms": 10
+				},
+				"direct login, agent": "open"
+			},
+			"links ended by that": 2,
+			"log": {
+				"agent": [],
+				"target": []
+			}
+		},
+		{
+			"case": "as set up, again",
+			"opened": 300,
+			"refusal": null,
+			"listed": {
+				"agent": 2,
+				"target": 300
+			},
+			"full": {
+				"another session's connect": {
+					"status": "open",
+					"ms": 14
+				},
+				"direct login, agent": "failed after 20 ms: ws3c: socket closed",
+				"direct login, target": "failed after 18 ms: ws3c: socket closed",
+				"links that answer": 300
+			},
+			"after the opener closed": {
+				"connect": {
+					"status": "open",
+					"ms": 1024
+				},
+				"direct login, agent": "open"
+			},
+			"links ended by that": 292,
+			"log": {
+				"agent": [
+					"warning: too many winbox/dude sessions, drop connect from 10.0.2.2"
+				],
+				"target": [
+					"warning: too many winbox/dude sessions, drop connect from 10.0.2.2"
+				]
+			}
+		}
+	],
+	"before": {
+		"agent": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent-noromon",
+					"group": "lab-noromon",
+					"address": ""
+				}
+			]
+		},
+		"target": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nowinbox",
+					"group": "lab-nowinbox",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nossh",
+					"group": "lab-nossh",
+					"address": ""
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent-noromon",
+					"group": "lab-noromon",
+					"address": ""
+				}
+			]
+		},
+		"target": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nowinbox",
+					"group": "lab-nowinbox",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nossh",
+					"group": "lab-nossh",
+					"address": ""
+				}
+			]
+		}
+	},
+	"writes": 14
+}

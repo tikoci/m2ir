@@ -5,7 +5,7 @@
  *
  * Offline, and needs no raw capture. Each file is JSON lines: line 1 is the
  * provenance, each later line one record that names its source line. The tests
- * in test/profiles/romon/ and test/profiles/winbox-ipc/romon-connect.test.ts
+ * in test/profiles/romon/ and test/profiles/winbox-ipc/romon-*.test.ts
  * replay them against the YAML.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -192,6 +192,8 @@ write(
 // ── requests through a link ──────────────────────────────────────────────
 type Row = Message & { source: string };
 const [SYS_TO, SYS_FROM] = ["0xff0001", "0xff0002"];
+const [SYS_STATUS, SYS_ERRNO] = ["0xff0004", "0xff0008"];
+const STATUS_ERROR = 2;
 const CMD_NOTIFY = 0xfe000b;
 const path = (m: Message, key: string) => get(m, key) as number[];
 const same = (p: number[], q: number[]) =>
@@ -532,4 +534,256 @@ write(
 		note: "decoded M2 entries, credentials redacted. A null reply means none came: for a connect in 12 s, in `break` in 15 s or until the link's logout, in low-byte in 3 s. afterMs counts from the request, in idle-end from the last answer. A logout names the session that got it",
 	},
 	failureRecords(),
+);
+
+// ── how a link ends, and what a router has room for ──────────────────────
+interface Control<T> {
+	cases: T[];
+}
+const control = <T>(rel: string) =>
+	(JSON.parse(text(rel)) as Control<T>).cases.map((c, i) => ({
+		...c,
+		source: `${HERE}/${rel} cases[${i}]`,
+	}));
+const REMOVEOBJ = 0xfe0006;
+const W4 = "w4-lifetime";
+type Sourced = Message & { source: string };
+function linkEndRecords(): object[] {
+	const out: object[] = [];
+	/** The reply to `tx`, and the logouts of `link`, by default in the next second. */
+	const after = <T extends Sourced>(
+		all: T[],
+		tx: T,
+		link: number,
+		inTime = (m: T) => m.tMs < tx.tMs + 1000,
+	) => {
+		const later = all.filter(
+			(m) =>
+				m.direction === "rx" &&
+				m.seq > tx.seq &&
+				inTime(m) &&
+				m.session === tx.session,
+		);
+		return {
+			// By the id, if the request had one. A link id that has ended is
+			// refused without it, so an error from the same path counts too.
+			reply: part(
+				later.find(
+					(m) =>
+						get(tx, SYS_REQID) !== undefined &&
+						get(m, SYS_REQID) === get(tx, SYS_REQID),
+				) ??
+					later.find(
+						(m) =>
+							get(m, SYS_REQID) === undefined &&
+							get(m, SYS_CMD) === undefined &&
+							get(m, SYS_STATUS) === STATUS_ERROR &&
+							get(m, SYS_ERRNO) !== undefined &&
+							same(path(m, SYS_FROM), path(tx, SYS_TO)),
+					),
+			),
+			logouts: later
+				.filter(
+					(m) =>
+						get(m, SYS_CMD) === CMD_DISCONNECTED &&
+						path(m, SYS_FROM)[1] === link,
+				)
+				.map((m) => ({ afterMs: m.tMs - tx.tMs, ...part(m) })),
+		};
+	};
+	const linkOf = (all: Sourced[], tx: Sourced) =>
+		get(
+			all.find(
+				(m) =>
+					m.direction === "rx" &&
+					m.session === tx.session &&
+					get(m, SYS_REQID) === get(tx, SYS_REQID),
+			) as Message,
+			"0xfe0001",
+		) as number;
+
+	// Each request a client tried on a link of its own. The push of the first run
+	// had request id 0, so the one without an id is from the run on a third lab.
+	type Way = { case: string; row: number; source: string };
+	const [PUSH, ID_ZERO] = [
+		"logout push to [2, link]",
+		"logout with request id 0 to [2, link]",
+	];
+	const rerun = JSON.parse(text(`${W4}/control-rerun-2.json`)) as {
+		end: Control<Way>;
+		full: Control<{ case: string }>;
+		row: Control<{ case: string; "group row": string }>;
+	};
+	const runs: Array<[Sourced[], Way[]]> = [
+		[
+			jsonl<Message>(`${W4}/step-w4-end.jsonl`),
+			control<Way>(`${W4}/control-end.json`),
+		],
+		[
+			jsonl<Message>(`${W4}/step-w4-end-rerun.jsonl`),
+			rerun.end.cases.filter((c) => c.case === PUSH),
+		],
+	];
+	for (const [run, [end, way]] of runs.flatMap(([e, ways], i) =>
+		ways.map((w) => [i, [e, w]] as const),
+	)) {
+		const connect = end.find(
+			(m) => m.direction === "tx" && m.note === way.case,
+		);
+		const read = end.find((m) => m.note === `after ${way.case}`);
+		if (!connect || !read) throw new Error(`make-fixtures: ${way.case}`);
+		const link = linkOf(end, connect);
+		const tx = end.find(
+			(m) => m.note === "way" && m.seq > connect.seq && m.seq < read.seq,
+		);
+		if (!tx) continue; // nothing sent, or removed on the target
+		out.push({
+			kind: "client-request",
+			way: run === 0 && way.case === PUSH ? ID_ZERO : way.case,
+			link,
+			row: way.row,
+			request: part(tx),
+			...after(end, tx, link),
+			readAfter: after(end, read, link).reply,
+		});
+	}
+
+	// The same removal by users whose group has one policy more than read and winbox.
+	// From the run that notes when it began to remove a refused link itself: later
+	// logouts are the work of the script.
+	const policy = jsonl<Message & { at: number }>(
+		`${W4}/step-w4-policy-rerun.jsonl`,
+	);
+	const removals = policy.filter(
+		(m) => m.direction === "tx" && get(m, SYS_CMD) === REMOVEOBJ,
+	);
+	const results = (
+		JSON.parse(text(`${W4}/control-rerun-4.json`)) as {
+			policy: Control<{ "removed by the script at"?: number }>;
+		}
+	).policy.cases;
+	if (results.length !== removals.length)
+		throw new Error(`make-fixtures: ${removals.length} removals`);
+	for (const [i, tx] of removals.entries()) {
+		const script = results[i]?.["removed by the script at"] ?? Infinity;
+		const link = path(tx, SYS_TO)[1] ?? 0;
+		const connect = policy.findLast(
+			(m) =>
+				m.direction === "tx" &&
+				m.seq < tx.seq &&
+				get(m, SYS_CMD) === CMD_ROMON_CONNECT,
+		);
+		// Without a removal of its own the script watched for 1.5 s at most.
+		const done = after(policy, tx, link, (m) =>
+			script === Infinity ? m.at < tx.at + 1500 : m.at < script,
+		);
+		out.push({
+			kind: "policy",
+			policies: connect?.note,
+			request: part(tx),
+			...done,
+		});
+	}
+
+	// Rows of [13, 4] for users of groups whose number is known.
+	type Field = Record<string, unknown>;
+	const seen = new Set<unknown>();
+	const lists = rerun.row.cases as unknown as Array<{
+		"group row": string;
+		"sessions as the link lists them": { "rows of this part"?: Field[] };
+	}>;
+	const groupRow = (group: string) =>
+		rerun.row.cases.find((c) => c.case === group)?.["group row"];
+	for (const [i, c] of lists.entries()) {
+		const listed = c["sessions as the link lists them"]["rows of this part"];
+		for (const fields of listed ?? []) {
+			const id = fields["0xfe0001"];
+			if (seen.has(id)) continue;
+			seen.add(id);
+			// Users of this leg are named after their group; lab-target is in full.
+			const user = String(fields[USER]);
+			const group = user === "lab-target" ? "full" : user.slice(11);
+			out.push({
+				kind: "session-row",
+				group,
+				groupRow: groupRow(group),
+				fields,
+				source: `${HERE}/${W4}/control-rerun-2.json row.cases[${i}]`,
+			});
+		}
+	}
+
+	// What the agent ends by itself.
+	for (const [lab, rel] of [
+		[1, `${W4}/control-ends.json`],
+		[2, `${W4}/control-ends-rerun.json`],
+	] as const) {
+		const { moments } = JSON.parse(text(rel)) as { moments: object[] };
+		for (const [i, m] of moments.entries())
+			out.push({
+				...m,
+				kind: "agent-check",
+				lab,
+				by: (m as { kind: string }).kind,
+				source: `${HERE}/${rel} moments[${i}]`,
+			});
+	}
+
+	for (const c of control<{ case: string }>(`${W4}/control-full.json`))
+		if (!c.case.startsWith("last")) out.push({ kind: "eviction", ...c });
+	// The count, from the runs that read the sessions before each login; the last
+	// one also looked for links that a login ended. The run on the fourth lab had
+	// a link too many, see the report.
+	const latest = JSON.parse(text(`${W4}/control-rerun-4.json`)) as {
+		count: Control<{ case: string }>;
+	};
+	for (const [lab, name, part] of [
+		[3, "control-rerun-2.json full", rerun.full],
+		[5, "control-rerun-4.json count", latest.count],
+	] as const)
+		for (const [i, c] of part.cases.entries())
+			if (c.case.startsWith("direct logins to"))
+				out.push({
+					kind: "slots",
+					lab,
+					...c,
+					source: `${HERE}/${W4}/${name}.cases[${i}]`,
+				});
+	// Connects answered before the login had finished; one link got requests.
+	for (const c of control<{ link?: string; reply?: Entry[] }>(
+		`${W4}/control-late-login.json`,
+	))
+		if (c.reply)
+			out.push({
+				kind: "early-reply",
+				...c,
+				reply: { entries: c.reply },
+			});
+	for (const c of control<{
+		case: string;
+		"read back": { service: Field[]; user: Field };
+		relayed: { status: string };
+		read: { status: string };
+		"direct login": string;
+	}>(`${W4}/control-address.json`))
+		out.push({
+			kind: "address-list",
+			case: c.case,
+			service: c["read back"].service[0]?.["available-from"],
+			user: c["read back"].user["address"],
+			relayed: c.relayed.status,
+			read: c.read.status,
+			direct: c["direct login"] === "open" ? "open" : "refused",
+			source: c.source,
+		});
+	return out;
+}
+write(
+	"fixtures/winbox-ipc/7.25.3-romon-link-end.jsonl",
+	{
+		...lab,
+		report: `${HERE}/${W4}/report.yaml`,
+		note: "decoded M2 entries. A null reply means none came in 1 s. In agent-check each pair is the ms since the last new data of [the target, the agent] on one open link; `ended` and `kept` are the links the agent ended and left at that moment",
+	},
+	linkEndRecords(),
 );

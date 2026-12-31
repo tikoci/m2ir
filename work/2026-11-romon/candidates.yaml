@@ -270,15 +270,17 @@ relay:
   - id: W-close
     claim: "nothing the client sends ends a link; the agent reaps dead ones after 30 s to minutes, or when its slots fill"
     sources: [S11]
-    status: observed
-    promoted_part: "profiles/winbox-ipc/mproxy.yaml romon-relay link-end.not-ended-by"
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/mproxy.yaml romon-relay link-end by-client, not-ended-by and by-agent"
     tested_by: W4
-    result: "closing the agent session leaves links open: 10 of 10 still exchanged ACKs 3 to 5 minutes later. The reaping rule waits for W4"
+    result: "disproven for 7.25.3 by W4: REMOVEOBJ of the link's own row in the target's [13, 4], through the link, ends it, for a user with the reboot policy. Eight other requests did not. The agent sweeps every 180 s and ends links without data from the target for 120 s; a full agent ends those without for 1.5 s when somebody logs in directly. Closing the client's session ends nothing: ten links still exchanged acks minutes later (W1, W4)"
   - id: W-session-limit
     claim: "an agent holds 100 WinBox and Dude sessions, dead links included"
     sources: [S11, "static_recon_r01: string 'too many winbox/dude sessions'"]
-    status: candidate
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/mproxy.yaml romon-relay slots"
     tested_by: W4
+    result: "100 is the limit for direct logins, on the agent and on the target, and links count for it; no connect was refused for lack of room up to 301 links. On the agent links without data from the target for 1.5 s give way. max-sessions of the winbox service, 20, does not limit links"
   - id: W-romon-handlers
     claim: "[127,1] ports (1 interface, 2 forbid, 3 cost, 4 secrets), [127,2] settings (1 enabled, 2 id, 3 secrets, 0x65 current id) and ping, [127,4] discovery (1 address to 0xa uptime)"
     sources: ["static: roteros .jg in 7.25.3", S11]
@@ -286,7 +288,7 @@ relay:
     tested_by: W1, R2
 
   - id: W-link-id
-    claim: "the link id is the agent's session counter in the high bits and the framing tag (06, 05 or 01) in the low byte. The logout of a timed-out 05 link has 0 there; that of a refused login keeps 06"
+    claim: "the link id is the agent's session counter in the high bits and the framing tag (06, 05 or 01) in the low byte; a reply that comes before the login is done has 05 there although the framing is 06 (W4, P-w4-early-reply). The logout of a timed-out 05 link has 0 there; that of a refused login keeps 06"
     sources: ["proof/w1-open-link"]
     status: promoted
     promoted_to: "profiles/winbox-ipc/mproxy.yaml romon-relay link-id"

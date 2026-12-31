@@ -1,0 +1,310 @@
+{
+	"cases": [
+		{
+			"case": "read and winbox",
+			"result": {
+				"status": "router-error",
+				"ms": 2,
+				"errno": "0xfe0009",
+				"errstr": null
+			}
+		},
+		{
+			"case": "read, winbox and local",
+			"result": {
+				"status": "router-error",
+				"ms": 2,
+				"errno": "0xfe0009",
+				"errstr": null
+			}
+		},
+		{
+			"case": "read, winbox and telnet",
+			"result": {
+				"status": "router-error",
+				"ms": 3,
+				"errno": "0xfe0009",
+				"errstr": null
+			}
+		},
+		{
+			"case": "read, winbox and ssh",
+			"result": {
+				"status": "router-error",
+				"ms": 5,
+				"errno": "0xfe0009",
+				"errstr": null
+			}
+		},
+		{
+			"case": "read, winbox and reboot",
+			"result": "removed"
+		},
+		{
+			"case": "read, winbox and test",
+			"result": {
+				"status": "router-error",
+				"ms": 2,
+				"errno": "0xfe0009",
+				"errstr": null
+			}
+		},
+		{
+			"case": "read, winbox and password",
+			"result": {
+				"status": "router-error",
+				"ms": 2,
+				"errno": "0xfe0009",
+				"errstr": null
+			}
+		},
+		{
+			"case": "read, winbox and web",
+			"result": {
+				"status": "router-error",
+				"ms": 2,
+				"errno": "0xfe0009",
+				"errstr": null
+			}
+		},
+		{
+			"case": "read, winbox and sniff",
+			"result": {
+				"status": "router-error",
+				"ms": 2,
+				"errno": "0xfe0009",
+				"errstr": null
+			}
+		},
+		{
+			"case": "read, winbox and sensitive",
+			"result": {
+				"status": "router-error",
+				"ms": 2,
+				"errno": "0xfe0009",
+				"errstr": null
+			}
+		},
+		{
+			"case": "read, winbox and api",
+			"result": {
+				"status": "router-error",
+				"ms": 2,
+				"errno": "0xfe0009",
+				"errstr": null
+			}
+		},
+		{
+			"case": "read, winbox and romon",
+			"result": {
+				"status": "router-error",
+				"ms": 2,
+				"errno": "0xfe0009",
+				"errstr": null
+			}
+		},
+		{
+			"case": "read, winbox and rest-api",
+			"result": {
+				"status": "router-error",
+				"ms": 4,
+				"errno": "0xfe0009",
+				"errstr": null
+			}
+		},
+		{
+			"case": "read, winbox and ftp",
+			"result": {
+				"status": "router-error",
+				"ms": 2,
+				"errno": "0xfe0009",
+				"errstr": null
+			}
+		},
+		{
+			"case": "read, winbox and write",
+			"result": {
+				"status": "router-error",
+				"ms": 2,
+				"errno": "0xfe0009",
+				"errstr": null
+			}
+		},
+		{
+			"case": "read, winbox and policy",
+			"result": {
+				"status": "router-error",
+				"ms": 2,
+				"errno": "0xfe0009",
+				"errstr": null
+			}
+		},
+		{
+			"case": "the read group's own",
+			"policies": [
+				"local",
+				"telnet",
+				"ssh",
+				"reboot",
+				"read",
+				"test",
+				"winbox",
+				"password",
+				"web",
+				"sniff",
+				"sensitive",
+				"api",
+				"romon",
+				"rest-api"
+			],
+			"result": "removed"
+		}
+	],
+	"before": {
+		"agent": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent-noromon",
+					"group": "lab-noromon",
+					"address": ""
+				}
+			]
+		},
+		"target": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nowinbox",
+					"group": "lab-nowinbox",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nossh",
+					"group": "lab-nossh",
+					"address": ""
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent-noromon",
+					"group": "lab-noromon",
+					"address": ""
+				}
+			]
+		},
+		"target": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nowinbox",
+					"group": "lab-nowinbox",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nossh",
+					"group": "lab-nossh",
+					"address": ""
+				}
+			]
+		}
+	},
+	"writes": 36
+}

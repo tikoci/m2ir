@@ -1,0 +1,476 @@
+{
+	"cases": [
+		{
+			"case": "nothing",
+			"row": 63,
+			"answer": null,
+			"logout ms": null,
+			"still listed on the target": true,
+			"read afterwards": {
+				"status": "ok",
+				"ms": 3,
+				"errno": null,
+				"errstr": null
+			},
+			"pushes": [],
+			"stream": [
+				"0 agent 2 212B",
+				"1 target 2 454B"
+			]
+		},
+		{
+			"case": "logout request to [2, link]",
+			"row": 64,
+			"answer": {
+				"status": "timeout",
+				"ms": 1500
+			},
+			"logout ms": null,
+			"still listed on the target": true,
+			"read afterwards": {
+				"status": "ok",
+				"ms": 3,
+				"errno": null,
+				"errstr": null
+			},
+			"pushes": [],
+			"stream": [
+				"0 agent 2 212B",
+				"2524 agent 2 212B",
+				"2525 target 2 454B"
+			]
+		},
+		{
+			"case": "logout push to [2, link]",
+			"row": 65,
+			"answer": null,
+			"logout ms": null,
+			"still listed on the target": true,
+			"read afterwards": {
+				"status": "ok",
+				"ms": 3,
+				"errno": null,
+				"errstr": null
+			},
+			"pushes": [],
+			"stream": [
+				"0 agent 2 212B",
+				"1019 agent 2 212B",
+				"1020 target 2 454B"
+			]
+		},
+		{
+			"case": "logout request to [0xff0003, link]",
+			"row": 66,
+			"answer": {
+				"status": "timeout",
+				"ms": 1500
+			},
+			"logout ms": null,
+			"still listed on the target": true,
+			"read afterwards": {
+				"status": "ok",
+				"ms": 3,
+				"errno": null,
+				"errstr": null
+			},
+			"pushes": [
+				{
+					"session": "a",
+					"ms": 1,
+					"from": [
+						16711683,
+						12038
+					],
+					"cmd": null,
+					"errno": "0xfe0002"
+				}
+			],
+			"stream": [
+				"0 agent 2 212B",
+				"1 target 2 454B"
+			]
+		},
+		{
+			"case": "logout request to [2] with the id",
+			"row": 67,
+			"answer": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0009",
+				"errstr": null
+			},
+			"logout ms": null,
+			"still listed on the target": true,
+			"read afterwards": {
+				"status": "ok",
+				"ms": 3,
+				"errno": null,
+				"errstr": null
+			},
+			"pushes": [],
+			"stream": [
+				"0 agent 2 212B",
+				"1 target 2 454B"
+			]
+		},
+		{
+			"case": "remove from [2] with the id",
+			"row": 68,
+			"answer": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0003",
+				"errstr": null
+			},
+			"logout ms": null,
+			"still listed on the target": true,
+			"read afterwards": {
+				"status": "ok",
+				"ms": 3,
+				"errno": null,
+				"errstr": null
+			},
+			"pushes": [],
+			"stream": [
+				"0 agent 2 212B",
+				"1 target 2 454B"
+			]
+		},
+		{
+			"case": "logout request to [2, link, 2]",
+			"row": 69,
+			"answer": {
+				"status": "router-error",
+				"ms": 2,
+				"errno": "0xfe0009",
+				"errstr": null
+			},
+			"logout ms": null,
+			"still listed on the target": true,
+			"read afterwards": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			},
+			"pushes": [],
+			"stream": [
+				"0 agent 2 212B",
+				"1 target 2 132B",
+				"1024 agent 2 212B",
+				"1025 target 2 454B"
+			]
+		},
+		{
+			"case": "logout request to [2, link, 13, 4]",
+			"row": 70,
+			"answer": {
+				"status": "router-error",
+				"ms": 2,
+				"errno": "0xfe0009",
+				"errstr": null
+			},
+			"logout ms": null,
+			"still listed on the target": true,
+			"read afterwards": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			},
+			"pushes": [],
+			"stream": [
+				"0 agent 2 212B",
+				"1 target 2 132B",
+				"1021 agent 2 212B",
+				"1022 target 2 454B"
+			]
+		},
+		{
+			"case": "remove its own row in [13, 4], through the link",
+			"row": 71,
+			"answer": {
+				"who am I": {
+					"reply": {
+						"status": "ok",
+						"ms": 2,
+						"errno": null,
+						"errstr": null
+					},
+					"sys-to": [
+						0,
+						11
+					]
+				},
+				"remove": {
+					"status": "timeout",
+					"ms": 1500
+				}
+			},
+			"logout ms": 6,
+			"still listed on the target": false,
+			"read afterwards": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0002",
+				"errstr": null
+			},
+			"pushes": [
+				{
+					"session": "a",
+					"ms": 6,
+					"from": [
+						2,
+						13318
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 9,
+					"from": [
+						16711683,
+						13318
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 13,
+					"from": [
+						2,
+						13318
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 1509,
+					"from": [
+						2,
+						13318,
+						24,
+						2
+					],
+					"cmd": null,
+					"errno": "0xfe0002"
+				}
+			],
+			"stream": [
+				"0 agent 2 212B",
+				"1 target 2 374B",
+				"2 agent 2 228B",
+				"3 target 4 0B",
+				"4 agent 4 0B"
+			]
+		},
+		{
+			"case": "removed from /user/active on the target",
+			"row": 72,
+			"answer": null,
+			"logout ms": 76,
+			"still listed on the target": false,
+			"read afterwards": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0002",
+				"errstr": null
+			},
+			"pushes": [
+				{
+					"session": "a",
+					"ms": 76,
+					"from": [
+						2,
+						13574
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 80,
+					"from": [
+						16711683,
+						13574
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 85,
+					"from": [
+						2,
+						13574
+					],
+					"cmd": "0xfe0014",
+					"errno": null
+				},
+				{
+					"session": "a",
+					"ms": 88,
+					"from": [
+						2,
+						13574,
+						24,
+						2
+					],
+					"cmd": null,
+					"errno": "0xfe0002"
+				}
+			],
+			"stream": [
+				"0 target 4 0B",
+				"1 agent 4 0B"
+			]
+		}
+	],
+	"before": {
+		"agent": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent-noromon",
+					"group": "lab-noromon",
+					"address": ""
+				}
+			]
+		},
+		"target": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nowinbox",
+					"group": "lab-nowinbox",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nossh",
+					"group": "lab-nossh",
+					"address": ""
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent-noromon",
+					"group": "lab-noromon",
+					"address": ""
+				}
+			]
+		},
+		"target": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nowinbox",
+					"group": "lab-nowinbox",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nossh",
+					"group": "lab-nossh",
+					"address": ""
+				}
+			]
+		}
+	},
+	"writes": 1
+}

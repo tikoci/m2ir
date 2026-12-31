@@ -1,0 +1,384 @@
+{
+	"cases": [
+		{
+			"case": "last direct login that worked",
+			"agent": {
+				"links": 98,
+				"other sessions": 1
+			},
+			"target": {
+				"links": 99,
+				"other sessions": 0
+			}
+		},
+		{
+			"case": "nothing",
+			"round": 1,
+			"opened in ms": 1247,
+			"opener closed at": 1247,
+			"ended in the 3 s before": {
+				"n": 0,
+				"first": null,
+				"last": null
+			},
+			"triggered at": 4254,
+			"answer": null,
+			"took ms": 0,
+			"answer 4 s later": null,
+			"ended in the end": {
+				"n": 0,
+				"first": null,
+				"last": null
+			},
+			"left on the target": 120
+		},
+		{
+			"case": "a connect of another session",
+			"round": 1,
+			"opened in ms": 1237,
+			"opener closed at": 1237,
+			"ended in the 3 s before": {
+				"n": 0,
+				"first": null,
+				"last": null
+			},
+			"triggered at": 4242,
+			"answer": {
+				"status": "open",
+				"ms": 15
+			},
+			"took ms": 17,
+			"answer 4 s later": {
+				"status": "open",
+				"ms": 14
+			},
+			"ended in the end": {
+				"n": 0,
+				"first": null,
+				"last": null
+			},
+			"left on the target": 122
+		},
+		{
+			"case": "a direct login to the agent",
+			"round": 1,
+			"opened in ms": 1812,
+			"opener closed at": 1812,
+			"ended in the 3 s before": {
+				"n": 0,
+				"first": null,
+				"last": null
+			},
+			"triggered at": 4814,
+			"answer": "open",
+			"took ms": 142,
+			"answer 4 s later": "open",
+			"ended in the end": {
+				"n": 120,
+				"first": 4838,
+				"last": 4839
+			},
+			"left on the target": 0
+		},
+		{
+			"case": "a direct login to the target",
+			"round": 1,
+			"opened in ms": 1734,
+			"opener closed at": 1734,
+			"ended in the 3 s before": {
+				"n": 0,
+				"first": null,
+				"last": null
+			},
+			"triggered at": 4736,
+			"answer": "failed after 20 ms: ws3c: socket closed",
+			"took ms": 20,
+			"answer 4 s later": "failed after 22 ms: ws3c: socket closed",
+			"ended in the end": {
+				"n": 0,
+				"first": null,
+				"last": null
+			},
+			"left on the target": 120
+		},
+		{
+			"case": "a direct login to the agent, opener still there",
+			"round": 1,
+			"opened in ms": 1566,
+			"opener closed at": null,
+			"ended in the 3 s before": {
+				"n": 0,
+				"first": null,
+				"last": null
+			},
+			"triggered at": 4570,
+			"answer": "open",
+			"took ms": 175,
+			"answer 4 s later": "open",
+			"ended in the end": {
+				"n": 120,
+				"first": 4658,
+				"last": 4683
+			},
+			"left on the target": 0
+		},
+		{
+			"case": "nothing",
+			"round": 2,
+			"opened in ms": 1585,
+			"opener closed at": 1585,
+			"ended in the 3 s before": {
+				"n": 0,
+				"first": null,
+				"last": null
+			},
+			"triggered at": 4588,
+			"answer": null,
+			"took ms": 0,
+			"answer 4 s later": null,
+			"ended in the end": {
+				"n": 0,
+				"first": null,
+				"last": null
+			},
+			"left on the target": 120
+		},
+		{
+			"case": "a connect of another session",
+			"round": 2,
+			"opened in ms": 1596,
+			"opener closed at": 1596,
+			"ended in the 3 s before": {
+				"n": 0,
+				"first": null,
+				"last": null
+			},
+			"triggered at": 4598,
+			"answer": {
+				"status": "open",
+				"ms": 15
+			},
+			"took ms": 16,
+			"answer 4 s later": {
+				"status": "open",
+				"ms": 16
+			},
+			"ended in the end": {
+				"n": 0,
+				"first": null,
+				"last": null
+			},
+			"left on the target": 122
+		},
+		{
+			"case": "a direct login to the agent",
+			"round": 2,
+			"opened in ms": 1584,
+			"opener closed at": 1584,
+			"ended in the 3 s before": {
+				"n": 0,
+				"first": null,
+				"last": null
+			},
+			"triggered at": 4585,
+			"answer": "open",
+			"took ms": 122,
+			"answer 4 s later": "open",
+			"ended in the end": {
+				"n": 120,
+				"first": 4606,
+				"last": 4610
+			},
+			"left on the target": 0
+		},
+		{
+			"case": "a direct login to the target",
+			"round": 2,
+			"opened in ms": 1584,
+			"opener closed at": 1584,
+			"ended in the 3 s before": {
+				"n": 0,
+				"first": null,
+				"last": null
+			},
+			"triggered at": 4585,
+			"answer": "failed after 24 ms: ws3c: socket closed",
+			"took ms": 24,
+			"answer 4 s later": "failed after 23 ms: ws3c: socket closed",
+			"ended in the end": {
+				"n": 0,
+				"first": null,
+				"last": null
+			},
+			"left on the target": 120
+		},
+		{
+			"case": "a direct login to the agent, opener still there",
+			"round": 2,
+			"opened in ms": 1575,
+			"opener closed at": null,
+			"ended in the 3 s before": {
+				"n": 0,
+				"first": null,
+				"last": null
+			},
+			"triggered at": 4578,
+			"answer": "open",
+			"took ms": 171,
+			"answer 4 s later": "open",
+			"ended in the end": {
+				"n": 120,
+				"first": 4645,
+				"last": 4678
+			},
+			"left on the target": 0
+		}
+	],
+	"before": {
+		"agent": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent-noromon",
+					"group": "lab-noromon",
+					"address": ""
+				}
+			]
+		},
+		"target": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nowinbox",
+					"group": "lab-nowinbox",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nossh",
+					"group": "lab-nossh",
+					"address": ""
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent-noromon",
+					"group": "lab-noromon",
+					"address": ""
+				}
+			]
+		},
+		"target": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nowinbox",
+					"group": "lab-nowinbox",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nossh",
+					"group": "lab-nossh",
+					"address": ""
+				}
+			]
+		}
+	},
+	"writes": 22
+}

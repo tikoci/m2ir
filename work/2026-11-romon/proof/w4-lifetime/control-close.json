@@ -1,0 +1,283 @@
+{
+	"cases": [
+		{
+			"case": "gone: client closed its socket",
+			"at": 160
+		},
+		{
+			"case": "gone: session removed on the agent",
+			"at": 389,
+			"error": "ws3c: socket closed"
+		},
+		{
+			"case": "in use",
+			"link": 31494,
+			"row": 161,
+			"logout at ms": null,
+			"last segment at s": 720.1,
+			"last data at s": 717.5,
+			"ends": []
+		},
+		{
+			"case": "idle, session open",
+			"link": 31750,
+			"row": 162,
+			"logout at ms": 299549,
+			"last segment at s": 299.5,
+			"last data at s": 122.2,
+			"ends": [
+				"299.5 agent 4",
+				"299.5 target 4"
+			]
+		},
+		{
+			"case": "client closed its socket",
+			"link": 32262,
+			"row": 163,
+			"logout at ms": 299550,
+			"last segment at s": 299.5,
+			"last data at s": 122.8,
+			"ends": [
+				"299.5 agent 4",
+				"299.5 target 4"
+			]
+		},
+		{
+			"case": "client closed its socket",
+			"link": 32518,
+			"row": 164,
+			"logout at ms": 299550,
+			"last segment at s": 299.5,
+			"last data at s": 121.8,
+			"ends": [
+				"299.5 agent 4",
+				"299.5 target 4"
+			]
+		},
+		{
+			"case": "client closed its socket",
+			"link": 32774,
+			"row": 165,
+			"logout at ms": 299550,
+			"last segment at s": 299.5,
+			"last data at s": 121.9,
+			"ends": [
+				"299.5 agent 4",
+				"299.5 target 4"
+			]
+		},
+		{
+			"case": "session removed on the agent",
+			"link": 33286,
+			"row": 166,
+			"logout at ms": 299550,
+			"last segment at s": 299.5,
+			"last data at s": 122.8,
+			"ends": [
+				"299.5 agent 4",
+				"299.5 target 4"
+			]
+		},
+		{
+			"case": "session removed on the agent",
+			"link": 33542,
+			"row": 167,
+			"logout at ms": 299550,
+			"last segment at s": 299.5,
+			"last data at s": 121.8,
+			"ends": [
+				"299.5 agent 4",
+				"299.5 target 4"
+			]
+		},
+		{
+			"case": "session removed on the agent",
+			"link": 33798,
+			"row": 168,
+			"logout at ms": 299550,
+			"last segment at s": 299.5,
+			"last data at s": 121.8,
+			"ends": [
+				"299.5 agent 4",
+				"299.5 target 4"
+			]
+		},
+		{
+			"case": "links listed on the target",
+			"groups": [
+				"in use",
+				"idle, session open",
+				"client closed its socket",
+				"session removed on the agent",
+				"left by earlier parts"
+			],
+			"left by earlier parts": {
+				"count": 68,
+				"oldest": [
+					7,
+					"2026-12-30 20:46:30"
+				],
+				"at": "2026-12-30T21:02:50.075Z"
+			},
+			"changes": [
+				"396 1 1 3 3 68",
+				"120610 1 1 3 3 1",
+				"126850 1 1 3 3 0",
+				"302038 1 0 0 0 0"
+			],
+			"idle link afterwards": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0002",
+				"errstr": null
+			}
+		}
+	],
+	"before": {
+		"agent": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent-noromon",
+					"group": "lab-noromon",
+					"address": ""
+				}
+			]
+		},
+		"target": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nowinbox",
+					"group": "lab-nowinbox",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nossh",
+					"group": "lab-nossh",
+					"address": ""
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-agent-noromon",
+					"group": "lab-noromon",
+					"address": ""
+				}
+			]
+		},
+		"target": {
+			"romon": "true",
+			"winbox": [
+				{
+					"name": "winbox",
+					"disabled": "false",
+					"available-from": "",
+					"max-sessions": "20"
+				}
+			],
+			"users": [
+				{
+					"name": "admin",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "quickchr",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target",
+					"group": "full",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nowinbox",
+					"group": "lab-nowinbox",
+					"address": ""
+				},
+				{
+					"name": "lab-target-nossh",
+					"group": "lab-nossh",
+					"address": ""
+				}
+			]
+		}
+	},
+	"writes": 1
+}

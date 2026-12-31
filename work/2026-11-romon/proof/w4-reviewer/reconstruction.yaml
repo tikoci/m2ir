@@ -1,0 +1,155 @@
+# cspell:ignore noreply unblinded nowinbox nossh
+# Blind reconstruction of leg w4-lifetime. Written before report.yaml,
+# leg-w4.yaml, candidates.yaml, handoff.yaml or the plan were opened.
+# Line numbers are those of the control-*.json files beside w4.ts. Capture
+# times are UTC on the agent's capture romon-agent-ether2-20261230T204543Z.pcap
+# (2505 streams, 1 capture clock). "target data" is stream type 2 from the target.
+---
+leg: w4-lifetime
+versions: "both routers 7.25.3 x86_64, one hop, no RoMON secrets"
+
+method:
+  - "One stream per link, keyed by the agent's port, from every type 0 segment in the raw capture: 2505 streams."
+  - "Link ids joined to streams by the time of the 2001 reply (parts limit, full, evict; worst mismatch 9 ms in limit, 5 ms in evict; full has 2 connects that got no open reply and one loose match)."
+  - "A link counts as ended by the agent when the agent announced its logout or sent a close; the capture alone misses some closes, see faults."
+
+answers:
+  1-address:
+    stops-direct-login:
+      - "service winbox address=203.0.113.0/24: socket closed after 21 ms, log 'denied winbox/dude connect' (control-address.json:43)"
+      - "user lab-target address=203.0.113.0/24: login failure after 60 ms (control-address.json:199)"
+    stops-login-through-agent: none
+    did-not-stop-direct: "10.0.2.0/24 (the client's net), 0.0.0.0/0 and ::/0, on the service and on the user. ::/0 did not shut out an IPv4 client."
+    read-back: "Each value is in `read back` of its case, taken after the write and before the logins, on the target."
+    controls: "control:4 and control again:355, both open by both ways. The link opened before each change went on answering in all 10 cases, and the new one answered a read in all 10."
+    observations: "one per case in the kept run; n=10. Two more runs of this part are in the capture (20:46:30, 20:46:56) but their files were overwritten, so they count as traffic only."
+    limits: "Only the target's lists. No list that holds the agent's address, no address list on the agent, no firewall, no RoMON-specific list. Two parts of the restriction, address family and value, were tried only as listed."
+  2-end:
+    ends-a-link:
+      - "REMOVEOBJ (0xfe0006) of the link's own row to [2, link, 13, 4] (control-end.json:191). No reply: timeout 1500 ms. The logout arrives after 6 ms. Next request: 0xfe0002, without the request id."
+      - "DELETE /user/active/<row> on the target over REST (control-end.json:272): logout after 76 ms."
+    does-not-end:
+      - "0xfe0014 as request or push to [2, link]: forwarded to the target, no answer (22, 44)"
+      - "0xfe0014 to [0xff0003, link]: refused 0xfe0002 without request id by the agent (63)"
+      - "0xfe0014 to [2] with the id: 0xfe0009 (95)"
+      - "0xfe0006 to [2] with the id: 0xfe0003 (118)"
+      - "0xfe0014 to [2, link, 2] and to [2, link, 13, 4]: 0xfe0009 (141, 166)"
+    messages: "The opener gets three logout messages without a request id: [2, link] at 6 ms, [0xff0003, link] at 9, [2, link] with SYS_POLICY 0xffffffff at 13 (step-w4-end.jsonl, at 12037 to 12044)."
+    wire-order: "Target closes first, then the agent, about 1 ms apart. Capture: all 90 closes from 20:47 to 20:50, 21:03, 21:08 and 21:15 start with the target. In a sweep or an eviction it is the reverse, agent first."
+    cause: "The request. The close follows the REMOVEOBJ data by 1 ms on the stream; the case 'nothing' and eight others of the same shape kept the link; no sweep or eviction fell in this part (last link opened about 20:47:25, next sweep at 20:49:46.9)."
+    observations: "own row removed 1 time in part end, 2 in row (read, full), 2 in policy (reboot; the read group). REST removal 1 in end, 2 in row."
+    alternatives: "Not tried: UNSUBSCRIBE, an empty SYS_TO under the link, 0xfe0014 with other keys, a logout on the agent's side for the link's session."
+  3-row-and-policy:
+    who-can-remove: |
+      Users of the groups read and full removed, through a link and from a
+      direct session, a row of another user (lab-target), over REST too, the
+      row of their other link, and their own. lab-read-only (read, winbox, rest-api)
+      and lab-winbox-only (winbox, rest-api) could do none of them.
+    right: "reboot. With read and winbox as the base, adding reboot let the user remove its own row, and none of the other 14 did (control-policy.json:40). The read group, which has reboot, works (143)."
+    isolation: |
+      Good for one policy at a time, through a link, on the user's own row.
+      Not shown: that no other combination works without reboot, that read and winbox are
+      both needed, that all but reboot fails, or the same for someone else's
+      row, a direct session or REST. The comment in w4.ts
+      says "then all but one"; the code does not do that.
+    rest: "Not isolated. lab-read-only could not even read /user/active over REST (500, not allowed), so its refused DELETE says nothing about reboot."
+    lists: "lab-winbox-only may not list [13,4] (0xfe0009), lab-read-only may. Listing needs read."
+    read-back: "policy: yes, each group is read back and compared, or the part throws. row: no, its two groups were only added."
+    order-effect: "none seen: base first, reboot 5th of 15, the read group last."
+    observations: "one per policy in the kept run"
+  4-close-of-session:
+    result: |
+      Links of a client that closed its socket (3) and of a session removed on
+      the agent (3) went on, like one idle link of an open session. All 7
+      ended together 299.5 s after the first segment, at the capture time 20:55:46.93. The link that was
+      read every 5 s went on to the end of the part, 720 s.
+    cause: "The idle sweep, not the closing. The agent closed first. The sweep before, 20:52:46.92, let the same links live, at 119.3 to 119.6 s old, and ended 68 older ones."
+    observations: "3 + 3 links, one sweep"
+    consistent: "68 links left by earlier parts ended at the sweep before, again as a group."
+  5-idle:
+    periodic: "Yes. All ends by the agent outside a full router fall at 20:52:46.924, 20:55:46.933, 21:19:47.044, 21:22:47.040 and 21:25:47.043. The last minus the first is 11 periods of 180.011 s, so the clock runs on through other parts and through RoMON off and on. It is not tied to a link."
+    rule: "At a tick the agent ends each link from whose target no data came for T seconds. T lies in (119.5, 123.4]. 120 is the round number in it."
+    test-on-all-links: |
+      13 ticks from 20:46:46.9 to 21:25:47.0 had live links: 105 ended, 484 kept.
+      Data from the target: ended 123.4 to 180.0 s old (151.1 to 151.9 in the first tick, 176.7 to 177.7 in the
+      second), kept at most 119.5. No link contradicts it.
+    direction: |
+      Only data from the target counts. Data the agent sent does not:
+      - at 20:52:46.92 68 links ended 118.4 to 119.2 s after the last agent data,
+        while 7 others, kept, had it 119.2 s before
+      - at 21:22:47 and 21:25:47 a link was kept 180.0 s after the last agent data;
+        it had pushes from the target every 20 s
+      The agent's data here is mostly its own: it passes the logout of a session
+      or link on through all links. A client request that gets an answer resets
+      the time through the answer. Whether a request without an answer does is
+      not tested.
+    life-of-an-idle-link: "between T and T + 180 s after the last target data, so 2 to 5 minutes. Measured 123.4 to 293.6 s from its opening in part idle."
+    rejected: "last use in either direction (20:52:46: ended from 118.4 s, kept up to 119.2 s); time since opening (kept links of 659 s); a mark at the sweep before (in 21:22:47 links opened since the last sweep were both ended and kept)"
+    also-fit: "every T from 119.6 to 123.4 s"
+    not-a-rule-for-direct-sessions: "one direct session to each router stayed usable after 9 minutes without a request; they did get pushes"
+  6-limit-and-full:
+    no-link-limit: "302 links at once on one agent (capture, 21:04:50.514), 300 of them of one session, all answering. No connect was refused. The part stops at 300, so the limit, if any, is above."
+    direct-login-limit: |
+      A direct login is refused when the router has 100 WinBox sessions, links included: agent, last success at 98 links and 1
+      session, refused at 99 and 1; target, last success at 99 links, refused at
+      100 (control-full.json:4).
+    refusal: "The router closes the socket after 18 to 24 ms, before any login. Log: 'too many winbox/dude sessions, drop connect from <address>', on both routers (control-limit.json:4, 98)."
+    exactness: "One count per router. The `other sessions` in the file are constants in w4.ts:542-543, not read. Link counts are what the script opened. Both routers give 100 independently, so the constants fit. What else the number holds (REST, API, WebFig) was not varied."
+    max-sessions: |
+      No effect found: with 5, 12 links and a direct login still opened, on
+      target and agent. But it was never read back in the limit part, only accepted
+      by REST and equal to 20 before and after the part, so that it was in force
+      is assumed. And its own subject was not tested: no more than about 3 direct
+      TCP sessions were open at a time, below 5. With the default 20, read back,
+      98 links and direct logins fitted, so it does not count links.
+  7-evict:
+    trigger: "A direct login to a full agent. Not: nothing for 7 s (2 rounds), a connect of another session (4 connects), a direct login to the full target (4 tries, refused each time)."
+    not-below-the-limit: "At 20:50:47.3 there were 68 links idle for 31.5 to 32.3 s and three sessions to the agent opened: none ended."
+    rule: |
+      It ends every link whose last target data is older than about 1.5 s, and
+      the login then succeeds. Ended from 1.502 s, kept up to 1.490 s, over 8 evictions with
+      1049 links ended and 93 kept. When no link is old enough
+      the login is refused and nothing ends: 21:04:50.52, oldest 1.456 s.
+    sent-or-received: |
+      Received from the target, as with the sweep. Evict cannot tell, a read has
+      both within 2 ms. The eviction at 21:06:59.37 can: 290 ended with agent data as
+      young as 0.071 s, all with target data of 1.505 to 2.058 s; 12 kept, all at most 1.490 s.
+    rejected-alternatives:
+      - "order of opening or link id: at 21:06:59.37 the first link opened was kept (5.15 s old) and ones opened 2.1 s before ended"
+      - "a fixed number: 93, 120 and 290 ended"
+      - "time since opening: kept at 7.9 s in evict, ended at 3.0 s in full"
+      - "links whose session is gone: also ended with the opener there (full, 2 rounds; evict, 3)"
+    observations: "8 evictions"
+  8-client-signs:
+    - "own row removed, or removed on the target: three logout messages to the opener, two to every other session; then 0xfe0002 without a request id for each further request on that link"
+    - "idle sweep: the same messages; the idle link's reader gets 0xfe0002 (control-close.json, idle link afterwards)"
+    - "eviction: the same messages, all within 0.1 s"
+    - "client socket closed: nothing to that client; other sessions still hear the ends"
+    - "agent session removed: its socket closes (control-close.json:8)"
+    - "full router: the TCP connection is accepted and closed, no WinBox error code"
+    - "silence: a logout to [2, link] and the removal of the own row time out"
+    - "none of the logouts names its cause"
+  9-own-row:
+    answer: |
+      No reply names it. The 2001 reply has keys 0xfe0001 (link id), 0x000006, 0xff001c and envelope keys. The
+      adoption reply through the link has no STD_ID and SYS_TO [0, 11], the client's own
+      source id. No reply in part end held the row number (rows 63 to 72).
+    best-guess-for-a-client: "In the [13,4] list, rows with the target user, 0x0a true, the agent's id in 0x0b and a login time in 0x000001 of that second. Two links of one user in the same second look alike (rows 175 and 176 in control-row.json). Comparing the list before and after the connect tells them apart if nobody else connects."
+
+restore-and-method:
+  restored: |
+    Every part: before equals after in the file, and all are equal between parts
+    apart from `available-from`. The comparison covers RoMON on or off, the winbox service, and the users with group and address. It
+    does not cover groups, address lists, sessions, links or max-sessions of
+    other services. Groups made by row and policy are removed by name but not checked.
+  end-is-older: "control-end.json lacks available-from in its snapshots; the other files have it, so part end ran with an earlier version of w4.ts (link counters 44 to 53, before address at 81 to 100)."
+  clocks: "Times in evict are from the script's clock and taken just before the login, so they are 2 to 3 ms short of the capture. No conclusion depends on it."
+  waits: "The end cases wait 1 s for a logout. The nearest later effect seen was 76 ms."
+
+faults:
+  - "`links ended by that` in control-limit.json counts every logout id, including those of sessions: 292 is 290 links and 2 sessions; 1 and 2 in the other cases are sessions, 0 links."
+  - "`s since target data` 180.0 or 179.0 in control-idle.json is the reply to the agent's own logout messages at the sweep before, not a use of the link. The bounds need the links opened after that sweep: ended 123.5, kept 113.5."
+  - "Lost closes: at 21:06:59 the capture has an agent close for 271 of 290 ended links, and the target's side saw 130. In a burst frames get lost on the lab link. For 138 of the links the target went on sending for more than 1 s and up to 7.9 s. So /user/active on the target can list a link after it has ended: 1 of 68 was still there at the first poll after the sweep (control-close.json:122)."
+  - "The policy part ran twice (21:08:16 and 21:15:38), the address part three times and part row at least three times; only the last files remain."
+
+secrets: "check-redaction.ts on the 31 files of the leg and on the three large transcripts: 0 leaks, 20 credentials. No digest or hello body: no file of the leg holds frames, only segment counts and sizes."

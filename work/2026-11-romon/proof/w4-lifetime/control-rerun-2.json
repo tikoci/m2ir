@@ -1,0 +1,1729 @@
+{
+	"about": "w4.ts address, end, row, idle (1 minute), limit and full on two new CHRs, after the script faults codex found were fixed. Differences from the kept files are in report.yaml",
+	"captures": {
+		"romon-agent": {
+			"createdAt": "2026-12-31T03:07:51.872Z",
+			"ether1": "02:f9:56:a3:3a:0c",
+			"ether2": "02:46:80:1e:64:e3",
+			"captures": [
+				{
+					"file": "romon-agent-ether2-20261231T030752Z.pcap",
+					"bytes": 17197110,
+					"frames": 102087,
+					"romon": 101845,
+					"truncatedTail": 0
+				}
+			]
+		},
+		"romon-target": {
+			"createdAt": "2026-12-31T03:07:52.157Z",
+			"ether1": "02:3c:e6:da:55:ac",
+			"ether2": "02:49:e8:47:2c:dd",
+			"captures": [
+				{
+					"file": "romon-target-ether2-20261231T030752Z.pcap",
+					"bytes": 19785398,
+					"frames": 113348,
+					"romon": 113106,
+					"truncatedTail": 0
+				}
+			]
+		}
+	},
+	"address": {
+		"cases": [
+			{
+				"case": "control",
+				"read back": {
+					"service": [
+						{
+							"name": "winbox",
+							"disabled": "false",
+							"available-from": "",
+							"max-sessions": "20"
+						}
+					],
+					"user": {
+						"name": "lab-target",
+						"group": "full",
+						"address": ""
+					}
+				},
+				"relayed": {
+					"status": "open",
+					"ms": 12
+				},
+				"read": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"link opened before": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"direct login": "open",
+				"log": [
+					"system,info,account: user lab-target logged in by romon 02:46:80:1E:64:E3 via winbox",
+					"system,info,account: user lab-target logged in from 10.0.2.2 via winbox"
+				]
+			},
+			{
+				"case": "service: another network",
+				"read back": {
+					"service": [
+						{
+							"name": "winbox",
+							"disabled": "false",
+							"available-from": "203.0.113.0/24",
+							"max-sessions": "20"
+						}
+					],
+					"user": {
+						"name": "lab-target",
+						"group": "full",
+						"address": ""
+					}
+				},
+				"relayed": {
+					"status": "open",
+					"ms": 11
+				},
+				"read": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"link opened before": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"direct login": "failed after 17 ms: ws3c: socket closed",
+				"log": [
+					"system,info,account: user lab-target logged in by romon 02:46:80:1E:64:E3 via winbox",
+					"warning: denied winbox/dude connect from 10.0.2.2"
+				]
+			},
+			{
+				"case": "service: the client's network",
+				"read back": {
+					"service": [
+						{
+							"name": "winbox",
+							"disabled": "false",
+							"available-from": "10.0.2.0/24",
+							"max-sessions": "20"
+						}
+					],
+					"user": {
+						"name": "lab-target",
+						"group": "full",
+						"address": ""
+					}
+				},
+				"relayed": {
+					"status": "open",
+					"ms": 12
+				},
+				"read": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"link opened before": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"direct login": "open",
+				"log": [
+					"system,info,account: user lab-target logged in by romon 02:46:80:1E:64:E3 via winbox",
+					"system,info,account: user lab-target logged in from 10.0.2.2 via winbox"
+				]
+			},
+			{
+				"case": "service: any IPv4",
+				"read back": {
+					"service": [
+						{
+							"name": "winbox",
+							"disabled": "false",
+							"available-from": "0.0.0.0/0",
+							"max-sessions": "20"
+						}
+					],
+					"user": {
+						"name": "lab-target",
+						"group": "full",
+						"address": ""
+					}
+				},
+				"relayed": {
+					"status": "open",
+					"ms": 10
+				},
+				"read": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"link opened before": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"direct login": "open",
+				"log": [
+					"system,info,account: user lab-target logged in by romon 02:46:80:1E:64:E3 via winbox",
+					"system,info,account: user lab-target logged in from 10.0.2.2 via winbox"
+				]
+			},
+			{
+				"case": "service: any IPv6",
+				"read back": {
+					"service": [
+						{
+							"name": "winbox",
+							"disabled": "false",
+							"available-from": "::/0",
+							"max-sessions": "20"
+						}
+					],
+					"user": {
+						"name": "lab-target",
+						"group": "full",
+						"address": ""
+					}
+				},
+				"relayed": {
+					"status": "open",
+					"ms": 10
+				},
+				"read": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"link opened before": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"direct login": "open",
+				"log": [
+					"system,info,account: user lab-target logged in by romon 02:46:80:1E:64:E3 via winbox",
+					"system,info,account: user lab-target logged in from 10.0.2.2 via winbox"
+				]
+			},
+			{
+				"case": "user: another network",
+				"read back": {
+					"service": [
+						{
+							"name": "winbox",
+							"disabled": "false",
+							"available-from": "",
+							"max-sessions": "20"
+						}
+					],
+					"user": {
+						"name": "lab-target",
+						"group": "full",
+						"address": "203.0.113.0/24"
+					}
+				},
+				"relayed": {
+					"status": "open",
+					"ms": 11
+				},
+				"read": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"link opened before": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"direct login": "failed after 54 ms: server confirmation mismatch (bad user/pass/math?)",
+				"log": [
+					"system,info,account: user lab-target logged in by romon 02:46:80:1E:64:E3 via winbox",
+					"system,error,critical: login failure for user lab-target from 10.0.2.2 via winbox"
+				]
+			},
+			{
+				"case": "user: the client's network",
+				"read back": {
+					"service": [
+						{
+							"name": "winbox",
+							"disabled": "false",
+							"available-from": "",
+							"max-sessions": "20"
+						}
+					],
+					"user": {
+						"name": "lab-target",
+						"group": "full",
+						"address": "10.0.2.0/24"
+					}
+				},
+				"relayed": {
+					"status": "open",
+					"ms": 12
+				},
+				"read": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"link opened before": {
+					"status": "ok",
+					"ms": 2,
+					"errno": null,
+					"errstr": null
+				},
+				"direct login": "open",
+				"log": [
+					"system,info,account: user lab-target logged in by romon 02:46:80:1E:64:E3 via winbox",
+					"system,info,account: user lab-target logged in from 10.0.2.2 via winbox"
+				]
+			},
+			{
+				"case": "user: any IPv4",
+				"read back": {
+					"service": [
+						{
+							"name": "winbox",
+							"disabled": "false",
+							"available-from": "",
+							"max-sessions": "20"
+						}
+					],
+					"user": {
+						"name": "lab-target",
+						"group": "full",
+						"address": "0.0.0.0/0"
+					}
+				},
+				"relayed": {
+					"status": "open",
+					"ms": 9
+				},
+				"read": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"link opened before": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"direct login": "open",
+				"log": [
+					"system,info,account: user lab-target logged in by romon 02:46:80:1E:64:E3 via winbox",
+					"system,info,account: user lab-target logged in from 10.0.2.2 via winbox"
+				]
+			},
+			{
+				"case": "user: any IPv6",
+				"read back": {
+					"service": [
+						{
+							"name": "winbox",
+							"disabled": "false",
+							"available-from": "",
+							"max-sessions": "20"
+						}
+					],
+					"user": {
+						"name": "lab-target",
+						"group": "full",
+						"address": "::/0"
+					}
+				},
+				"relayed": {
+					"status": "open",
+					"ms": 9
+				},
+				"read": {
+					"status": "ok",
+					"ms": 2,
+					"errno": null,
+					"errstr": null
+				},
+				"link opened before": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"direct login": "open",
+				"log": [
+					"system,info,account: user lab-target logged in by romon 02:46:80:1E:64:E3 via winbox",
+					"system,info,account: user lab-target logged in from 10.0.2.2 via winbox"
+				]
+			},
+			{
+				"case": "control again",
+				"read back": {
+					"service": [
+						{
+							"name": "winbox",
+							"disabled": "false",
+							"available-from": "",
+							"max-sessions": "20"
+						}
+					],
+					"user": {
+						"name": "lab-target",
+						"group": "full",
+						"address": ""
+					}
+				},
+				"relayed": {
+					"status": "open",
+					"ms": 9
+				},
+				"read": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"link opened before": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"direct login": "open",
+				"log": [
+					"system,info,account: user lab-target logged in by romon 02:46:80:1E:64:E3 via winbox",
+					"system,info,account: user lab-target logged in from 10.0.2.2 via winbox"
+				]
+			}
+		],
+		"before equals after": true,
+		"writes": 16
+	},
+	"end": {
+		"cases": [
+			{
+				"case": "nothing",
+				"row": 35,
+				"answer": null,
+				"logout ms": null,
+				"still listed on the target": true,
+				"read afterwards": {
+					"status": "ok",
+					"ms": 3,
+					"errno": null,
+					"errstr": null
+				},
+				"stream": [
+					"0 agent 2 212B",
+					"1 target 2 454B"
+				]
+			},
+			{
+				"case": "logout request to [2, link]",
+				"row": 36,
+				"answer": {
+					"status": "timeout",
+					"ms": 1500
+				},
+				"logout ms": null,
+				"still listed on the target": true,
+				"read afterwards": {
+					"status": "ok",
+					"ms": 3,
+					"errno": null,
+					"errstr": null
+				},
+				"stream": [
+					"0 agent 2 212B",
+					"2521 agent 2 212B",
+					"2522 target 2 454B"
+				]
+			},
+			{
+				"case": "logout push to [2, link]",
+				"row": 37,
+				"answer": null,
+				"logout ms": null,
+				"still listed on the target": true,
+				"read afterwards": {
+					"status": "ok",
+					"ms": 2,
+					"errno": null,
+					"errstr": null
+				},
+				"stream": [
+					"0 agent 2 196B",
+					"1016 agent 2 212B",
+					"1017 target 2 454B"
+				]
+			},
+			{
+				"case": "logout with request id 0 to [2, link]",
+				"row": 38,
+				"answer": null,
+				"logout ms": null,
+				"still listed on the target": true,
+				"read afterwards": {
+					"status": "ok",
+					"ms": 3,
+					"errno": null,
+					"errstr": null
+				},
+				"stream": [
+					"0 agent 2 212B",
+					"1021 agent 2 212B",
+					"1022 target 2 454B"
+				]
+			},
+			{
+				"case": "logout request to [0xff0003, link]",
+				"row": 39,
+				"answer": {
+					"status": "timeout",
+					"ms": 1500
+				},
+				"logout ms": null,
+				"still listed on the target": true,
+				"read afterwards": {
+					"status": "ok",
+					"ms": 3,
+					"errno": null,
+					"errstr": null
+				},
+				"stream": [
+					"0 agent 2 212B",
+					"1 target 2 454B"
+				]
+			},
+			{
+				"case": "logout request to [2] with the id",
+				"row": 40,
+				"answer": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0009",
+					"errstr": null
+				},
+				"logout ms": null,
+				"still listed on the target": true,
+				"read afterwards": {
+					"status": "ok",
+					"ms": 3,
+					"errno": null,
+					"errstr": null
+				},
+				"stream": [
+					"0 agent 2 212B",
+					"1 target 2 454B"
+				]
+			},
+			{
+				"case": "remove from [2] with the id",
+				"row": 41,
+				"answer": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0003",
+					"errstr": null
+				},
+				"logout ms": null,
+				"still listed on the target": true,
+				"read afterwards": {
+					"status": "ok",
+					"ms": 3,
+					"errno": null,
+					"errstr": null
+				},
+				"stream": [
+					"0 agent 2 212B",
+					"1 target 2 454B"
+				]
+			},
+			{
+				"case": "logout request to [2, link, 2]",
+				"row": 42,
+				"answer": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				},
+				"logout ms": null,
+				"still listed on the target": true,
+				"read afterwards": {
+					"status": "ok",
+					"ms": 2,
+					"errno": null,
+					"errstr": null
+				},
+				"stream": [
+					"0 agent 2 212B",
+					"1 target 2 132B",
+					"1018 agent 2 212B",
+					"1020 target 2 454B"
+				]
+			},
+			{
+				"case": "logout request to [2, link, 13, 4]",
+				"row": 43,
+				"answer": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				},
+				"logout ms": null,
+				"still listed on the target": true,
+				"read afterwards": {
+					"status": "ok",
+					"ms": 3,
+					"errno": null,
+					"errstr": null
+				},
+				"stream": [
+					"0 agent 2 212B",
+					"1 target 2 132B",
+					"1025 agent 2 212B",
+					"1026 target 2 454B"
+				]
+			},
+			{
+				"case": "remove its own row in [13, 4], through the link",
+				"row": 44,
+				"answer": {
+					"who am I": {
+						"reply": {
+							"status": "ok",
+							"ms": 2,
+							"errno": null,
+							"errstr": null
+						},
+						"sys-to": [
+							0,
+							11
+						]
+					},
+					"remove": {
+						"status": "timeout",
+						"ms": 1500
+					}
+				},
+				"logout ms": 6,
+				"still listed on the target": false,
+				"read afterwards": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0002",
+					"errstr": null
+				},
+				"stream": [
+					"0 agent 2 212B",
+					"1 target 2 374B",
+					"2 agent 2 228B",
+					"4 target 4 0B",
+					"5 agent 4 0B"
+				]
+			},
+			{
+				"case": "removed from /user/active on the target",
+				"row": 45,
+				"answer": null,
+				"logout ms": 78,
+				"still listed on the target": false,
+				"read afterwards": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0002",
+					"errstr": null
+				},
+				"stream": [
+					"0 target 4 0B",
+					"1 agent 4 0B"
+				]
+			}
+		],
+		"before equals after": true,
+		"writes": 1
+	},
+	"row": {
+		"cases": [
+			{
+				"case": "read",
+				"group row": "*1",
+				"rows": {
+					"mine": 50,
+					"other": 51,
+					"theirs": [
+						47,
+						48,
+						49
+					]
+				},
+				"sessions as the link lists them": {
+					"rows in all": 40,
+					"rows of this part": [
+						{
+							"0x000005": false,
+							"0x000004": 1,
+							"0x000006": 0,
+							"0x000008": 1,
+							"0xfe0001": 46,
+							"0x000001": 1798686572,
+							"0x000003": 33685514,
+							"0x000002": "lab-target-read"
+						},
+						{
+							"0x000005": false,
+							"0x00000a": true,
+							"0x000004": 1,
+							"0x000006": 2,
+							"0x000008": 3,
+							"0xfe0001": 47,
+							"0x000001": 1798686572,
+							"0x00000b": "hex:0246801e64e3",
+							"0x000002": "lab-target"
+						},
+						{
+							"0x000005": false,
+							"0x00000a": true,
+							"0x000004": 1,
+							"0x000006": 2,
+							"0x000008": 3,
+							"0xfe0001": 48,
+							"0x000001": 1798686572,
+							"0x00000b": "hex:0246801e64e3",
+							"0x000002": "lab-target"
+						},
+						{
+							"0x000005": false,
+							"0x00000a": true,
+							"0x000004": 1,
+							"0x000006": 2,
+							"0x000008": 3,
+							"0xfe0001": 49,
+							"0x000001": 1798686572,
+							"0x00000b": "hex:0246801e64e3",
+							"0x000002": "lab-target"
+						},
+						{
+							"0x000005": false,
+							"0x00000a": true,
+							"0x000004": 1,
+							"0x000006": 0,
+							"0x000008": 1,
+							"0xfe0001": 50,
+							"0x000001": 1798686572,
+							"0x00000b": "hex:0246801e64e3",
+							"0x000002": "lab-target-read"
+						},
+						{
+							"0x000005": false,
+							"0x00000a": true,
+							"0x000004": 1,
+							"0x000006": 0,
+							"0x000008": 1,
+							"0xfe0001": 51,
+							"0x000001": 1798686572,
+							"0x00000b": "hex:0246801e64e3",
+							"0x000002": "lab-target-read"
+						}
+					]
+				},
+				"removes a row of lab-target": {
+					"answer": {
+						"status": "ok",
+						"ms": 42,
+						"errno": null,
+						"errstr": null
+					},
+					"logout ms": 3
+				},
+				"removes a row of lab-target, from a direct session": {
+					"answer": {
+						"status": "ok",
+						"ms": 4,
+						"errno": null,
+						"errstr": null
+					},
+					"logout ms": 6
+				},
+				"removes a row of lab-target, over REST": {
+					"may read the list": 200,
+					"answer": {
+						"status": 204,
+						"body": ""
+					},
+					"gone": true
+				},
+				"removes the row of its other link": {
+					"answer": {
+						"status": "ok",
+						"ms": 10,
+						"errno": null,
+						"errstr": null
+					},
+					"logout ms": 6
+				},
+				"removes its own row": {
+					"answer": {
+						"status": "timeout",
+						"ms": 1500
+					},
+					"logout ms": 7
+				},
+				"still listed": []
+			},
+			{
+				"case": "full",
+				"group row": "*3",
+				"rows": {
+					"mine": 58,
+					"other": 59,
+					"theirs": [
+						55,
+						56,
+						57
+					]
+				},
+				"sessions as the link lists them": {
+					"rows in all": 43,
+					"rows of this part": [
+						{
+							"0x000005": false,
+							"0x000004": 1,
+							"0x000006": 0,
+							"0x000008": 1,
+							"0xfe0001": 46,
+							"0x000001": 1798686572,
+							"0x000003": 33685514,
+							"0x000002": "lab-target-read"
+						},
+						{
+							"0x000005": false,
+							"0x000004": 13,
+							"0x000006": 0,
+							"0x000008": 1,
+							"0xfe0001": 52,
+							"0x000001": 1798686572,
+							"0x000003": 33685514,
+							"0x000002": "lab-target-read"
+						},
+						{
+							"0x000005": false,
+							"0x000004": 9,
+							"0x000006": 0,
+							"0x000008": 1,
+							"0xfe0001": 53,
+							"0x000001": 1798686572,
+							"0x000002": "lab-target-read"
+						},
+						{
+							"0x000005": false,
+							"0x000004": 1,
+							"0x000006": 2,
+							"0x000008": 3,
+							"0xfe0001": 54,
+							"0x000001": 1798686574,
+							"0x000003": 33685514,
+							"0x000002": "lab-target-full"
+						},
+						{
+							"0x000005": false,
+							"0x00000a": true,
+							"0x000004": 1,
+							"0x000006": 2,
+							"0x000008": 3,
+							"0xfe0001": 55,
+							"0x000001": 1798686574,
+							"0x00000b": "hex:0246801e64e3",
+							"0x000002": "lab-target"
+						},
+						{
+							"0x000005": false,
+							"0x00000a": true,
+							"0x000004": 1,
+							"0x000006": 2,
+							"0x000008": 3,
+							"0xfe0001": 56,
+							"0x000001": 1798686574,
+							"0x00000b": "hex:0246801e64e3",
+							"0x000002": "lab-target"
+						},
+						{
+							"0x000005": false,
+							"0x00000a": true,
+							"0x000004": 1,
+							"0x000006": 2,
+							"0x000008": 3,
+							"0xfe0001": 57,
+							"0x000001": 1798686574,
+							"0x00000b": "hex:0246801e64e3",
+							"0x000002": "lab-target"
+						},
+						{
+							"0x000005": false,
+							"0x00000a": true,
+							"0x000004": 1,
+							"0x000006": 2,
+							"0x000008": 3,
+							"0xfe0001": 58,
+							"0x000001": 1798686574,
+							"0x00000b": "hex:0246801e64e3",
+							"0x000002": "lab-target-full"
+						},
+						{
+							"0x000005": false,
+							"0x00000a": true,
+							"0x000004": 1,
+							"0x000006": 2,
+							"0x000008": 3,
+							"0xfe0001": 59,
+							"0x000001": 1798686574,
+							"0x00000b": "hex:0246801e64e3",
+							"0x000002": "lab-target-full"
+						}
+					]
+				},
+				"removes a row of lab-target": {
+					"answer": {
+						"status": "ok",
+						"ms": 11,
+						"errno": null,
+						"errstr": null
+					},
+					"logout ms": 4
+				},
+				"removes a row of lab-target, from a direct session": {
+					"answer": {
+						"status": "ok",
+						"ms": 8,
+						"errno": null,
+						"errstr": null
+					},
+					"logout ms": 1
+				},
+				"removes a row of lab-target, over REST": {
+					"may read the list": 200,
+					"answer": {
+						"status": 204,
+						"body": ""
+					},
+					"gone": true
+				},
+				"removes the row of its other link": {
+					"answer": {
+						"status": "ok",
+						"ms": 13,
+						"errno": null,
+						"errstr": null
+					},
+					"logout ms": 4
+				},
+				"removes its own row": {
+					"answer": {
+						"status": "timeout",
+						"ms": 1500
+					},
+					"logout ms": 2
+				},
+				"still listed": []
+			},
+			{
+				"case": "lab-read-only",
+				"group row": "*6",
+				"rows": {
+					"mine": 66,
+					"other": 67,
+					"theirs": [
+						63,
+						64,
+						65
+					]
+				},
+				"sessions as the link lists them": {
+					"rows in all": 46,
+					"rows of this part": [
+						{
+							"0x000005": false,
+							"0x000004": 1,
+							"0x000006": 0,
+							"0x000008": 1,
+							"0xfe0001": 46,
+							"0x000001": 1798686572,
+							"0x000003": 33685514,
+							"0x000002": "lab-target-read"
+						},
+						{
+							"0x000005": false,
+							"0x000004": 13,
+							"0x000006": 0,
+							"0x000008": 1,
+							"0xfe0001": 52,
+							"0x000001": 1798686572,
+							"0x000003": 33685514,
+							"0x000002": "lab-target-read"
+						},
+						{
+							"0x000005": false,
+							"0x000004": 9,
+							"0x000006": 0,
+							"0x000008": 1,
+							"0xfe0001": 53,
+							"0x000001": 1798686572,
+							"0x000002": "lab-target-read"
+						},
+						{
+							"0x000005": false,
+							"0x000004": 1,
+							"0x000006": 2,
+							"0x000008": 3,
+							"0xfe0001": 54,
+							"0x000001": 1798686574,
+							"0x000003": 33685514,
+							"0x000002": "lab-target-full"
+						},
+						{
+							"0x000005": false,
+							"0x000004": 13,
+							"0x000006": 2,
+							"0x000008": 3,
+							"0xfe0001": 60,
+							"0x000001": 1798686574,
+							"0x000003": 33685514,
+							"0x000002": "lab-target-full"
+						},
+						{
+							"0x000005": false,
+							"0x000004": 9,
+							"0x000006": 2,
+							"0x000008": 3,
+							"0xfe0001": 61,
+							"0x000001": 1798686575,
+							"0x000002": "lab-target-full"
+						},
+						{
+							"0x000005": false,
+							"0x000004": 1,
+							"0x000006": 0,
+							"0x000008": 6,
+							"0xfe0001": 62,
+							"0x000001": 1798686576,
+							"0x000003": 33685514,
+							"0x000002": "lab-target-lab-read-only"
+						},
+						{
+							"0x000005": false,
+							"0x00000a": true,
+							"0x000004": 1,
+							"0x000006": 2,
+							"0x000008": 3,
+							"0xfe0001": 63,
+							"0x000001": 1798686576,
+							"0x00000b": "hex:0246801e64e3",
+							"0x000002": "lab-target"
+						},
+						{
+							"0x000005": false,
+							"0x00000a": true,
+							"0x000004": 1,
+							"0x000006": 2,
+							"0x000008": 3,
+							"0xfe0001": 64,
+							"0x000001": 1798686576,
+							"0x00000b": "hex:0246801e64e3",
+							"0x000002": "lab-target"
+						},
+						{
+							"0x000005": false,
+							"0x00000a": true,
+							"0x000004": 1,
+							"0x000006": 2,
+							"0x000008": 3,
+							"0xfe0001": 65,
+							"0x000001": 1798686576,
+							"0x00000b": "hex:0246801e64e3",
+							"0x000002": "lab-target"
+						},
+						{
+							"0x000005": false,
+							"0x00000a": true,
+							"0x000004": 1,
+							"0x000006": 0,
+							"0x000008": 6,
+							"0xfe0001": 66,
+							"0x000001": 1798686577,
+							"0x00000b": "hex:0246801e64e3",
+							"0x000002": "lab-target-lab-read-only"
+						},
+						{
+							"0x000005": false,
+							"0x00000a": true,
+							"0x000004": 1,
+							"0x000006": 0,
+							"0x000008": 6,
+							"0xfe0001": 67,
+							"0x000001": 1798686577,
+							"0x00000b": "hex:0246801e64e3",
+							"0x000002": "lab-target-lab-read-only"
+						}
+					]
+				},
+				"removes a row of lab-target": {
+					"answer": {
+						"status": "router-error",
+						"ms": 2,
+						"errno": "0xfe0009",
+						"errstr": null
+					},
+					"logout ms": null
+				},
+				"removes a row of lab-target, from a direct session": {
+					"answer": {
+						"status": "router-error",
+						"ms": 1,
+						"errno": "0xfe0009",
+						"errstr": null
+					},
+					"logout ms": null
+				},
+				"removes a row of lab-target, over REST": {
+					"may read the list": 500,
+					"answer": {
+						"status": 500,
+						"body": "{\"detail\":\"std failure: not allowed (9)\",\"error\":500,\"message\":\"Internal Server Error\"}"
+					},
+					"gone": false
+				},
+				"removes the row of its other link": {
+					"answer": {
+						"status": "router-error",
+						"ms": 2,
+						"errno": "0xfe0009",
+						"errstr": null
+					},
+					"logout ms": null
+				},
+				"removes its own row": {
+					"answer": {
+						"status": "router-error",
+						"ms": 3,
+						"errno": "0xfe0009",
+						"errstr": null
+					},
+					"logout ms": null
+				},
+				"still listed": [
+					63,
+					64,
+					65,
+					66,
+					67
+				]
+			},
+			{
+				"case": "lab-winbox-only",
+				"group row": "*7",
+				"rows": {
+					"mine": 74,
+					"other": 75,
+					"theirs": [
+						71,
+						72,
+						73
+					]
+				},
+				"sessions as the link lists them": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				},
+				"removes a row of lab-target": {
+					"answer": {
+						"status": "router-error",
+						"ms": 1,
+						"errno": "0xfe0009",
+						"errstr": null
+					},
+					"logout ms": null
+				},
+				"removes a row of lab-target, from a direct session": {
+					"answer": {
+						"status": "router-error",
+						"ms": 1,
+						"errno": "0xfe0009",
+						"errstr": null
+					},
+					"logout ms": null
+				},
+				"removes a row of lab-target, over REST": {
+					"may read the list": 500,
+					"answer": {
+						"status": 500,
+						"body": "{\"detail\":\"std failure: not allowed (9)\",\"error\":500,\"message\":\"Internal Server Error\"}"
+					},
+					"gone": false
+				},
+				"removes the row of its other link": {
+					"answer": {
+						"status": "router-error",
+						"ms": 2,
+						"errno": "0xfe0009",
+						"errstr": null
+					},
+					"logout ms": null
+				},
+				"removes its own row": {
+					"answer": {
+						"status": "router-error",
+						"ms": 3,
+						"errno": "0xfe0009",
+						"errstr": null
+					},
+					"logout ms": null
+				},
+				"still listed": [
+					63,
+					64,
+					65,
+					66,
+					67,
+					71,
+					72,
+					73,
+					74,
+					75
+				]
+			}
+		],
+		"before equals after": true,
+		"writes": 12
+	},
+	"idle": {
+		"cases": [
+			{
+				"case": "links",
+				"rows": [
+					{
+						"kind": "read every 50 s",
+						"opened at": 1798686624.8,
+						"ended at": null,
+						"by": null,
+						"s since opened": 60,
+						"s since target data": 9.9,
+						"s since agent data": 9.9
+					},
+					{
+						"kind": "read every 100 s",
+						"opened at": 1798686624.8,
+						"ended at": null,
+						"by": null,
+						"s since opened": 60,
+						"s since target data": 60,
+						"s since agent data": 60
+					},
+					{
+						"kind": "pushes only",
+						"opened at": 1798686624.8,
+						"ended at": null,
+						"by": null,
+						"s since opened": 60,
+						"s since target data": 19.7,
+						"s since agent data": 60
+					},
+					{
+						"kind": "idle",
+						"opened at": 1798686634.9,
+						"ended at": null,
+						"by": null,
+						"s since opened": 50,
+						"s since target data": 50,
+						"s since agent data": 50
+					},
+					{
+						"kind": "idle",
+						"opened at": 1798686645,
+						"ended at": null,
+						"by": null,
+						"s since opened": 30,
+						"s since target data": 30,
+						"s since agent data": 30
+					},
+					{
+						"kind": "idle",
+						"opened at": 1798686654.9,
+						"ended at": null,
+						"by": null,
+						"s since opened": 30,
+						"s since target data": 30,
+						"s since agent data": 30
+					},
+					{
+						"kind": "idle",
+						"opened at": 1798686665,
+						"ended at": null,
+						"by": null,
+						"s since opened": 10,
+						"s since target data": 10,
+						"s since agent data": 10
+					},
+					{
+						"kind": "idle",
+						"opened at": 1798686674.9,
+						"ended at": null,
+						"by": null,
+						"s since opened": 10,
+						"s since target data": 10,
+						"s since agent data": 10
+					}
+				]
+			},
+			{
+				"case": "direct sessions, idle all along",
+				"agent": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"target": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				}
+			}
+		],
+		"before equals after": true,
+		"writes": 6
+	},
+	"limit": {
+		"cases": [
+			{
+				"case": "as set up",
+				"max-sessions, read back": {
+					"agent": "20",
+					"target": "20"
+				},
+				"opened": 300,
+				"refusal": null,
+				"listed": {
+					"agent": 2,
+					"target": 300
+				},
+				"full": {
+					"another session's connect": {
+						"status": "open",
+						"ms": 12
+					},
+					"direct login, agent": "open",
+					"direct login, target": "open",
+					"links that answer": 300
+				},
+				"after the opener closed": {
+					"connect": {
+						"status": "open",
+						"ms": 2346
+					},
+					"direct login, agent": "open"
+				},
+				"links ended by that": 0,
+				"log": {
+					"agent": [],
+					"target": []
+				}
+			},
+			{
+				"case": "target max-sessions 5",
+				"max-sessions, read back": {
+					"agent": "20",
+					"target": "5"
+				},
+				"opened": 12,
+				"refusal": null,
+				"listed": {
+					"agent": 2,
+					"target": 12
+				},
+				"full": {
+					"another session's connect": {
+						"status": "open",
+						"ms": 9
+					},
+					"direct login, agent": "open",
+					"direct login, target": "open",
+					"links that answer": 12
+				},
+				"after the opener closed": {
+					"connect": {
+						"status": "open",
+						"ms": 11
+					},
+					"direct login, agent": "open"
+				},
+				"links ended by that": 0,
+				"log": {
+					"agent": [],
+					"target": []
+				}
+			},
+			{
+				"case": "agent max-sessions 5",
+				"max-sessions, read back": {
+					"agent": "5",
+					"target": "20"
+				},
+				"opened": 12,
+				"refusal": null,
+				"listed": {
+					"agent": 2,
+					"target": 12
+				},
+				"full": {
+					"another session's connect": {
+						"status": "open",
+						"ms": 9
+					},
+					"direct login, agent": "open",
+					"direct login, target": "open",
+					"links that answer": 12
+				},
+				"after the opener closed": {
+					"connect": {
+						"status": "open",
+						"ms": 11
+					},
+					"direct login, agent": "open"
+				},
+				"links ended by that": 0,
+				"log": {
+					"agent": [],
+					"target": []
+				}
+			},
+			{
+				"case": "as set up, again",
+				"max-sessions, read back": {
+					"agent": "20",
+					"target": "20"
+				},
+				"opened": 300,
+				"refusal": null,
+				"listed": {
+					"agent": 2,
+					"target": 300
+				},
+				"full": {
+					"another session's connect": {
+						"status": "open",
+						"ms": 16
+					},
+					"direct login, agent": "failed after 24 ms: ws3c: socket closed",
+					"direct login, target": "failed after 21 ms: ws3c: socket closed",
+					"links that answer": 300
+				},
+				"after the opener closed": {
+					"connect": {
+						"status": "open",
+						"ms": 1026
+					},
+					"direct login, agent": "failed after 26 ms: ws3c: socket closed"
+				},
+				"links ended by that": 0,
+				"log": {
+					"agent": [
+						"warning: too many winbox/dude sessions, drop connect from 10.0.2.2"
+					],
+					"target": [
+						"warning: too many winbox/dude sessions, drop connect from 10.0.2.2"
+					]
+				}
+			}
+		],
+		"before equals after": true,
+		"writes": 14
+	},
+	"full": {
+		"cases": [
+			{
+				"case": "direct logins to the agent while the links grow",
+				"last that worked": {
+					"links on the target": 98,
+					"other sessions": 1,
+					"direct login": "open"
+				},
+				"first that failed": {
+					"links on the target": 99,
+					"other sessions": 1,
+					"direct login": "failed after 21 ms: ws3c: socket closed"
+				},
+				"none worked after a failure": true
+			},
+			{
+				"case": "direct logins to the target while the links grow",
+				"last that worked": {
+					"links on the target": 99,
+					"other sessions": 0,
+					"direct login": "open"
+				},
+				"first that failed": {
+					"links on the target": 100,
+					"other sessions": 0,
+					"direct login": "failed after 19 ms: ws3c: socket closed"
+				},
+				"none worked after a failure": true
+			},
+			{
+				"case": "nothing",
+				"round": 1,
+				"opened in ms": 1534,
+				"opener closed at": 1534,
+				"ended in the 3 s before": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"triggered at": 4537,
+				"answer": null,
+				"took ms": 0,
+				"answer 4 s later": null,
+				"ended in the end": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"left on the target": 120
+			},
+			{
+				"case": "a connect of another session",
+				"round": 1,
+				"opened in ms": 1508,
+				"opener closed at": 1508,
+				"ended in the 3 s before": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"triggered at": 4511,
+				"answer": {
+					"status": "open",
+					"ms": 15
+				},
+				"took ms": 17,
+				"answer 4 s later": {
+					"status": "open",
+					"ms": 15
+				},
+				"ended in the end": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"left on the target": 122
+			},
+			{
+				"case": "a direct login to the agent",
+				"round": 1,
+				"opened in ms": 1510,
+				"opener closed at": 1510,
+				"ended in the 3 s before": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"triggered at": 4513,
+				"answer": "open",
+				"took ms": 122,
+				"answer 4 s later": "open",
+				"ended in the end": {
+					"n": 120,
+					"first": 4536,
+					"last": 4538
+				},
+				"left on the target": 0
+			},
+			{
+				"case": "a direct login to the target",
+				"round": 1,
+				"opened in ms": 1528,
+				"opener closed at": 1528,
+				"ended in the 3 s before": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"triggered at": 4530,
+				"answer": "failed after 26 ms: ws3c: socket closed",
+				"took ms": 26,
+				"answer 4 s later": "failed after 24 ms: ws3c: socket closed",
+				"ended in the end": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"left on the target": 120
+			},
+			{
+				"case": "a direct login to the agent, opener still there",
+				"round": 1,
+				"opened in ms": 1526,
+				"opener closed at": null,
+				"ended in the 3 s before": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"triggered at": 4530,
+				"answer": "open",
+				"took ms": 165,
+				"answer 4 s later": "open",
+				"ended in the end": {
+					"n": 120,
+					"first": 4608,
+					"last": 4633
+				},
+				"left on the target": 0
+			},
+			{
+				"case": "nothing",
+				"round": 2,
+				"opened in ms": 1524,
+				"opener closed at": 1525,
+				"ended in the 3 s before": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"triggered at": 4526,
+				"answer": null,
+				"took ms": 0,
+				"answer 4 s later": null,
+				"ended in the end": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"left on the target": 120
+			},
+			{
+				"case": "a connect of another session",
+				"round": 2,
+				"opened in ms": 1565,
+				"opener closed at": 1565,
+				"ended in the 3 s before": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"triggered at": 4572,
+				"answer": {
+					"status": "open",
+					"ms": 12
+				},
+				"took ms": 14,
+				"answer 4 s later": {
+					"status": "open",
+					"ms": 13
+				},
+				"ended in the end": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"left on the target": 122
+			},
+			{
+				"case": "a direct login to the agent",
+				"round": 2,
+				"opened in ms": 1612,
+				"opener closed at": 1612,
+				"ended in the 3 s before": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"triggered at": 4613,
+				"answer": "open",
+				"took ms": 162,
+				"answer 4 s later": "open",
+				"ended in the end": {
+					"n": 120,
+					"first": 4638,
+					"last": 4653
+				},
+				"left on the target": 0
+			},
+			{
+				"case": "a direct login to the target",
+				"round": 2,
+				"opened in ms": 1542,
+				"opener closed at": 1542,
+				"ended in the 3 s before": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"triggered at": 4545,
+				"answer": "failed after 23 ms: ws3c: socket closed",
+				"took ms": 23,
+				"answer 4 s later": "failed after 23 ms: ws3c: socket closed",
+				"ended in the end": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"left on the target": 120
+			},
+			{
+				"case": "a direct login to the agent, opener still there",
+				"round": 2,
+				"opened in ms": 1552,
+				"opener closed at": null,
+				"ended in the 3 s before": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"triggered at": 4555,
+				"answer": "open",
+				"took ms": 158,
+				"answer 4 s later": "open",
+				"ended in the end": {
+					"n": 120,
+					"first": 4624,
+					"last": 4649
+				},
+				"left on the target": 0
+			}
+		],
+		"before equals after": true,
+		"writes": 22
+	}
+}

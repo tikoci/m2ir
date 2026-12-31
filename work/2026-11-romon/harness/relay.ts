@@ -126,7 +126,14 @@ export function isRefusalWithoutId(rec: PumpRecord, path: number[]): boolean {
 }
 
 export type ConnectOutcome =
-	| { status: "open"; link: number; ms: number; outcome: PumpOutcome }
+	| {
+			status: "open";
+			link: number;
+			/** False: no user was given, or the login had not finished by then. */
+			loggedIn: boolean;
+			ms: number;
+			outcome: PumpOutcome;
+	  }
 	| {
 			status: "refused";
 			errno: number | null;
@@ -259,8 +266,10 @@ export class AgentSession {
 		const ms = Math.round(performance.now() - t0);
 		if (outcome.status === "timeout") return { status: "timeout", ms, outcome };
 		const link = findEntry(outcome.reply, 0xfe0001)?.value;
-		if (outcome.status === "ok" && typeof link === "number")
-			return { status: "open", link, ms, outcome };
+		if (outcome.status === "ok" && typeof link === "number") {
+			const loggedIn = findEntry(outcome.reply, 0x000006)?.value === true;
+			return { status: "open", link, loggedIn, ms, outcome };
+		}
 		const { errno, errstr } = outcome;
 		return { status: "refused", errno, errstr, ms, outcome };
 	}
