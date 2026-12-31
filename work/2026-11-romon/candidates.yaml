@@ -422,7 +422,7 @@ terminal:
     status: promoted
     promoted_to: "profiles/winbox-ipc/terminal.yaml romon-link fast-output and small-window, as what this lab showed"
     tested_by: W5
-    result: "at least 9 of 20 with the full window, two of them by a lost segment, none of 16 with a window of 0 (control-flood.json, control-streams.json). The lab's link drops bursts, so the rate elsewhere is open; the code closes a session whose write would block"
+    result: "at least 9 of 20 with the full window, two of them with a reset, none of 16 with a window of 0 (control-flood.json, control-streams.json). The lab's link drops bursts, so the rate elsewhere is open; the code closes a session whose write would block"
   - id: T-output-lost
     claim: "output the window holds back is lost when the shell ends"
     sources: ["proof/w5-terminal-relay"]

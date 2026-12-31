@@ -54,7 +54,13 @@ const doc = loadYamlDoc<{
 	policies: { "by-connection-type": Record<string, string> };
 	"romon-link": {
 		"sys-to": string;
-		"target-user-needs": string[];
+		"target-user-needs": Record<
+			string,
+			{
+				policies: string[];
+				without: Record<string, { errno?: number; state?: string }>;
+			}
+		>;
 		"agent-user-needs": string[];
 		ends: {
 			way: string;
@@ -72,7 +78,10 @@ const relay = loadYamlDoc<{
 	};
 }>("profiles/winbox-ipc/mproxy.yaml")["romon-relay"];
 const transport = loadYamlDoc<{
-	reassembly: { announced: Record<string, string> };
+	reassembly: {
+		announced: Record<string, string>;
+		"skip-before-first-chunk"?: { len: number; tag: number };
+	};
 }>("profiles/winbox-ipc/transport.yaml");
 
 const rows = readFileSync(
@@ -182,25 +191,26 @@ test("a prompt through a link needs the policies of the schema", () => {
 		const has = (p: string) =>
 			groups?.[3] ? groups[3].split(/, | and /).includes(p) : groups?.[2] !== p;
 		const relayed = r.case.startsWith("relayed");
-		const missing = (
-			relayed ? link["target-user-needs"] : ["winbox", telnet]
-		).filter((p) => !has(p));
-		const refused = missing.includes(telnet);
+		// All of them left the connection type out, which is 0.
+		const type = String(value(r.request, 0x000008) ?? 0);
+		const rule = required(link["target-user-needs"][type], `type ${type}`);
+		const missing = (relayed ? rule.policies : ["winbox", telnet]).filter(
+			(p) => !has(p),
+		);
+		expect(missing.length).toBeLessThan(2);
+		const outcome = missing[0] ? rule.without[missing[0]] : undefined;
+		if (missing[0]) required(outcome, `without ${missing[0]}`);
+		const refused = outcome?.errno !== undefined;
 		expect([r.case, value(r.reply, SYS_ERRNO)]).toEqual([
 			r.case,
-			refused ? errnoOf("ERROR_NOTALLOWED") : undefined,
+			outcome?.errno,
 		]);
 		expect([r.case, typeof value(r.reply, STD_ID)]).toEqual([
 			r.case,
 			refused ? "undefined" : "number",
 		]);
-		// All of them left the connection type out, which is 0.
-		expect(value(r.request, 0x000008)).toBeUndefined();
 		if (!refused)
-			expect([r.case, r.state]).toEqual([
-				r.case,
-				missing.length ? "login" : "prompt",
-			]);
+			expect([r.case, r.state]).toEqual([r.case, outcome?.state ?? "prompt"]);
 		missing.length ? others++ : prompts++;
 	}
 	expect([prompts, others]).toEqual([7, 5]);
@@ -258,6 +268,33 @@ test("what each end sends and leaves behind", () => {
 	}
 });
 
+/** Cut chunks into messages by the rules of transport.yaml alone. */
+function reassemble(chunks: { tag: number; data: Uint8Array }[]) {
+	const { announced, "skip-before-first-chunk": skip } = transport.reassembly;
+	const messages: number[] = [];
+	let open: { need: number; got: number } | null = null;
+	for (const { tag, data } of chunks) {
+		if (!open) {
+			if (skip && data.length === skip.len && tag === skip.tag) continue;
+			const rule = required(announced[String(tag)], `first tag ${tag}`);
+			const length = ((data[0] ?? 0) << 8) | (data[1] ?? 0);
+			const need = rule
+				.split(" + ")
+				.reduce(
+					(n, part) => n + (/^\d+$/.test(part) ? Number(part) : length),
+					0,
+				);
+			open = { need, got: 0 };
+		} else if (tag !== 0xff) throw new Error(`tag ${tag} inside a message`);
+		open.got += data.length;
+		if (open.got < open.need) continue;
+		messages.push(open.got);
+		open = null;
+	}
+	if (open) throw new Error("a message without its end");
+	return messages;
+}
+
 describe("where a message ends", () => {
 	const FULL = 255;
 	const [fromRouter, ...toRouter] = of("chunks");
@@ -274,6 +311,22 @@ describe("where a message ends", () => {
 		expect((size - 18) % 16).toBe(0);
 		const smaller = Array.from({ length: 13 }, (_, i) => (i + 1) * FULL);
 		expect(smaller.filter((n) => (n - 18) % 16 === 0)).toEqual([]);
+	});
+
+	test("the rules find two messages, with and without the empty chunk", () => {
+		const message = (chunks: number[]) => {
+			const size = chunks.reduce((n, c) => n + c, 0) - 18;
+			return chunks.map((n, i) => {
+				const data = new Uint8Array(n);
+				if (i === 0) data.set([size >> 8, size & 0xff]);
+				return { tag: i === 0 ? 0x06 : 0xff, data };
+			});
+		};
+		const full = message(fromRouter?.["chunks of one"] ?? []);
+		const next = message([50]);
+		const empty = { tag: 0xff, data: new Uint8Array(0) };
+		expect(reassemble([...full, ...next])).toEqual([3570, 50]);
+		expect(reassemble([...full, empty, ...next])).toEqual([3570, 50]);
 	});
 
 	test("the router takes such a message with and without an empty chunk", () => {

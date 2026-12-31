@@ -1,5 +1,5 @@
 {
-	"note": "w5.ts after the fixes for codex and CodeRabbit on PR 34, on a lab of its own, 2026-12-31. `break, forced` is a copy that failed right after the port went off",
+	"note": "w5.ts after the fixes for codex and CodeRabbit on PR 34, on a lab of its own, 2026-12-31. `break, forced` is a copy that failed right after the port went off. `again` is a second lab the same day, after codex's second check: in the first flood the time of a prompt could be missed and a link that ended was listed once per terminal",
 	"chunks": {
 		"cases": [
 			{
@@ -1087,5 +1087,790 @@
 			"link port disabled": "false"
 		},
 		"writes": 5
+	},
+	"chunks, again": {
+		"cases": [
+			{
+				"case": "from the router, lines of 3010 to 3130 bytes",
+				"messages over 3400 bytes, by size": {
+					"3522": 2,
+					"3538": 2,
+					"3554": 2,
+					"3570": 2,
+					"3586": 2,
+					"3602": 2,
+					"3618": 2,
+					"3634": 2
+				},
+				"of full chunks only": 2,
+				"an empty chunk after any": false,
+				"chunks of one": [
+					255,
+					255,
+					255,
+					255,
+					255,
+					255,
+					255,
+					255,
+					255,
+					255,
+					255,
+					255,
+					255,
+					255
+				],
+				"state": "prompt",
+				"session": "open"
+			},
+			{
+				"case": "to the router, with an empty chunk after full ones",
+				"answers by size": {
+					"3538 bytes, nothing after it": [
+						"0xfe0004"
+					],
+					"3554 bytes, nothing after it": [
+						"0xfe0004",
+						"0xfe0004",
+						"0xfe0004",
+						"0xfe0004"
+					],
+					"3570 bytes, an empty chunk after it": [
+						"0xfe0004",
+						"0xfe0004",
+						"0xfe0004",
+						"0xfe0004"
+					],
+					"3586 bytes, nothing after it": [
+						"0xfe0004",
+						"0xfe0004",
+						"0xfe0004",
+						"0xfe0004"
+					],
+					"3602 bytes, nothing after it": [
+						"0xfe0004",
+						"0xfe0004",
+						"0xfe0004",
+						"0xfe0004"
+					],
+					"3618 bytes, nothing after it": [
+						"0xfe0004",
+						"0xfe0004",
+						"0xfe0004",
+						"0xfe0004"
+					]
+				},
+				"session": "open"
+			},
+			{
+				"case": "to the router, without an empty chunk after full ones",
+				"answers by size": {
+					"3538 bytes, nothing after it": [
+						"0xfe0004"
+					],
+					"3554 bytes, nothing after it": [
+						"0xfe0004",
+						"0xfe0004",
+						"0xfe0004",
+						"0xfe0004"
+					],
+					"3570 bytes, nothing after it": [
+						"0xfe0004",
+						"0xfe0004",
+						"0xfe0004",
+						"0xfe0004"
+					],
+					"3586 bytes, nothing after it": [
+						"0xfe0004",
+						"0xfe0004",
+						"0xfe0004",
+						"0xfe0004"
+					],
+					"3602 bytes, nothing after it": [
+						"0xfe0004",
+						"0xfe0004",
+						"0xfe0004",
+						"0xfe0004"
+					],
+					"3618 bytes, nothing after it": [
+						"0xfe0004",
+						"0xfe0004",
+						"0xfe0004",
+						"0xfe0004"
+					]
+				},
+				"session": "open"
+			}
+		],
+		"before": {
+			"users": [
+				0,
+				0
+			],
+			"groups": [
+				0,
+				0
+			],
+			"sessions": [
+				0,
+				0
+			],
+			"romon": [
+				"true",
+				"true"
+			],
+			"link port disabled": "false"
+		},
+		"after": {
+			"users": [
+				0,
+				0
+			],
+			"groups": [
+				0,
+				0
+			],
+			"sessions": [
+				0,
+				0
+			],
+			"romon": [
+				"true",
+				"true"
+			],
+			"link port disabled": "false"
+		},
+		"writes": 2
+	},
+	"flood, again": {
+		"cases": [
+			{
+				"case": "direct, lines of 2 bytes, 1 terminal, window 8192",
+				"ended": "0 of 4",
+				"runs": [
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 3790,
+						"bytes": 7787,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 343245
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 3855,
+						"bytes": 7917,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 331224
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 3662,
+						"bytes": 7531,
+						"ms from Ctrl-C to a new prompt": [
+							3901
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 3228,
+						"bytes": 7609,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 284704
+							}
+						]
+					}
+				]
+			},
+			{
+				"case": "direct, lines of 7 bytes, 1 terminal, window 8192",
+				"ended": "0 of 4",
+				"runs": [
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 1347,
+						"bytes": 104915,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 470925
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 1367,
+						"bytes": 99728,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 475020
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 1452,
+						"bytes": 104411,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 470925
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 1341,
+						"bytes": 103438,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 470925
+							}
+						]
+					}
+				]
+			},
+			{
+				"case": "relayed, lines of 2 bytes, 1 terminal, window 8192",
+				"ended": "2 of 4",
+				"runs": [
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": 2603,
+						"messages": 1148,
+						"bytes": 2503,
+						"ms from Ctrl-C to a new prompt": []
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 850,
+						"bytes": 1907,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 316
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 740,
+						"bytes": 1687,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 186
+							}
+						]
+					},
+					{
+						"link ended after, ms": 662,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 922,
+						"bytes": 1967,
+						"ms from Ctrl-C to a new prompt": []
+					}
+				]
+			},
+			{
+				"case": "relayed, lines of 7 bytes, 1 terminal, window 8192",
+				"ended": "3 of 4",
+				"runs": [
+					{
+						"link ended after, ms": 650,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 1019,
+						"bytes": 7181,
+						"ms from Ctrl-C to a new prompt": []
+					},
+					{
+						"link ended after, ms": 353,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 677,
+						"bytes": 4962,
+						"ms from Ctrl-C to a new prompt": []
+					},
+					{
+						"link ended after, ms": 149,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 584,
+						"bytes": 4283,
+						"ms from Ctrl-C to a new prompt": []
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 621,
+						"bytes": 4822,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 1064
+							}
+						]
+					}
+				]
+			},
+			{
+				"case": "relayed, lines of 27 bytes, 1 terminal, window 8192",
+				"ended": "0 of 4",
+				"runs": [
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 500,
+						"bytes": 110115,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 167895
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 164,
+						"bytes": 4644,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 4401
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 442,
+						"bytes": 13662,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 22851
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 516,
+						"bytes": 157473,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 114660
+							}
+						]
+					}
+				]
+			},
+			{
+				"case": "relayed, lines of 80 bytes, 1 terminal, window 8192",
+				"ended": "0 of 4",
+				"runs": [
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 262,
+						"bytes": 233931,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 429975
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 281,
+						"bytes": 283631,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 438165
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 256,
+						"bytes": 297276,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 434070
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 236,
+						"bytes": 187686,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 303030
+							}
+						]
+					}
+				]
+			},
+			{
+				"case": "relayed, lines of 27 bytes, 4 terminals on one link, window 8192",
+				"ended": "4 of 4",
+				"runs": [
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": 3290,
+						"messages": 257,
+						"bytes": 12636,
+						"ms from Ctrl-C to a new prompt": []
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": 3689,
+						"messages": 349,
+						"bytes": 17847,
+						"ms from Ctrl-C to a new prompt": []
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": 3957,
+						"messages": 142,
+						"bytes": 6966,
+						"ms from Ctrl-C to a new prompt": []
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": 2568,
+						"messages": 554,
+						"bytes": 32670,
+						"ms from Ctrl-C to a new prompt": []
+					}
+				]
+			},
+			{
+				"case": "relayed, lines of 7 bytes, 1 terminal, window 700",
+				"ended": "0 of 4",
+				"runs": [
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 940,
+						"bytes": 201501,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 405405
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 698,
+						"bytes": 232721,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 393120
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 788,
+						"bytes": 30393,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 136192
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 467,
+						"bytes": 254561,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 393120
+							}
+						]
+					}
+				]
+			},
+			{
+				"case": "relayed, lines of 2 bytes, 1 terminal, window 0",
+				"ended": "0 of 4",
+				"runs": [
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 262,
+						"bytes": 166805,
+						"ms from Ctrl-C to a new prompt": [
+							7
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 277,
+						"bytes": 168025,
+						"ms from Ctrl-C to a new prompt": [
+							7
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 590,
+						"bytes": 163569,
+						"ms from Ctrl-C to a new prompt": [
+							8
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 533,
+						"bytes": 118861,
+						"ms from Ctrl-C to a new prompt": [
+							8
+						]
+					}
+				]
+			},
+			{
+				"case": "relayed, lines of 7 bytes, 1 terminal, window 0",
+				"ended": "0 of 4",
+				"runs": [
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 92,
+						"bytes": 206275,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 401310
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 90,
+						"bytes": 208837,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 405405
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 145,
+						"bytes": 246357,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 401310
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 94,
+						"bytes": 209551,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 393120
+							}
+						]
+					}
+				]
+			},
+			{
+				"case": "relayed, lines of 27 bytes, 1 terminal, window 0",
+				"ended": "0 of 4",
+				"runs": [
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 52,
+						"bytes": 205218,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 397215
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 55,
+						"bytes": 202563,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 384930
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 54,
+						"bytes": 205065,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 393120
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 53,
+						"bytes": 206136,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 389025
+							}
+						]
+					}
+				]
+			},
+			{
+				"case": "relayed, lines of 80 bytes, 1 terminal, window 0",
+				"ended": "0 of 4",
+				"runs": [
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 53,
+						"bytes": 209180,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 393120
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 52,
+						"bytes": 205085,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 389025
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 55,
+						"bytes": 217370,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 401310
+							}
+						]
+					},
+					{
+						"link ended after, ms": null,
+						"link ended after the first Ctrl-C, ms": null,
+						"messages": 56,
+						"bytes": 219051,
+						"ms from Ctrl-C to a new prompt": [
+							{
+								"state": "busy",
+								"bytes": 389025
+							}
+						]
+					}
+				]
+			}
+		],
+		"before": {
+			"users": [
+				0,
+				0
+			],
+			"groups": [
+				0,
+				0
+			],
+			"sessions": [
+				0,
+				0
+			],
+			"romon": [
+				"true",
+				"true"
+			],
+			"link port disabled": "false"
+		},
+		"after": {
+			"users": [
+				0,
+				0
+			],
+			"groups": [
+				0,
+				0
+			],
+			"sessions": [
+				0,
+				0
+			],
+			"romon": [
+				"true",
+				"true"
+			],
+			"link port disabled": "false"
+		},
+		"writes": 30
 	}
 }

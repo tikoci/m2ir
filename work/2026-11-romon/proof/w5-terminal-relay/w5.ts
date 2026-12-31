@@ -494,34 +494,32 @@ async function flood(report: Report): Promise<void> {
 			const bytes = all.reduce((n, t, i) => n + t.received - (base[i] ?? 0), 0);
 			// Stop the loops: one can outlive its terminal.
 			const stopped: unknown[] = [];
+			const t1 = now();
 			if (!end && !p.s.error)
 				for (const t of all) {
-					const [at, t1] = [t.output.length, now()];
-					const isNew = () => NEW_PROMPT.test(t.output.slice(at));
+					const [at, t2] = [t.output.length, now()];
+					let fresh: number | null = null;
 					await t.type("\x03", count(t));
-					// With the same window, or the rest comes as a flood too.
-					while (
-						now() - t1 < 4000 &&
-						!ended() &&
-						!isNew()
-					) {
-						if ((await t.poll({ answerProbes: false })) > 0)
-							await t.acknowledge(count(t));
+					// With the same window, or the rest comes as a flood too. A new
+					// prompt is followed for 50 ms more.
+					while (!ended() && now() < (fresh === null ? t2 + 4000 : t2 + fresh + 50)) {
+						const n = await t.poll({ answerProbes: false });
+						if (fresh === null && NEW_PROMPT.test(t.output.slice(at)))
+							fresh = now() - t2;
+						if (n > 0) await t.acknowledge(count(t));
 						await Bun.sleep(3);
 					}
-					const after = isNew() ? now() - t1 : null;
-					await pump(t, 50);
-					stopped.push(
-						ended()
-							? { "link ended": true, "new prompt before that": after }
-							: after !== null
-								? after
-								: { state: t.state, bytes: t.output.length - at, end: t.output.slice(-80) },
-					);
-					if (!ended()) await t.close();
+					if (fresh !== null) stopped.push(fresh);
+					// The other terminals went with the link.
+					if (ended()) break;
+					if (fresh === null)
+						stopped.push({ state: t.state, bytes: t.output.length - at });
+					await t.close();
 				}
+			const late = end ? undefined : ended();
 			c.runs.push({
 				"link ended after, ms": end ? end.at - t0 : null,
+				"link ended after the first Ctrl-C, ms": late ? late.at - t1 : null,
 				...(p.s.error ? { session: p.s.error.message } : {}),
 				messages,
 				bytes,
@@ -536,7 +534,7 @@ async function flood(report: Report): Promise<void> {
 	for (const { runs, ...c } of cases)
 		report({
 			case: `${c.relay ? "relayed" : "direct"}, lines of ${c.line} bytes, ${c.terminals} terminal${c.terminals > 1 ? "s on one link" : ""}, window ${c.window}`,
-			ended: `${runs.filter((r) => r["link ended after, ms"] !== null || r["session"] || JSON.stringify(r["ms from Ctrl-C to a new prompt"]).includes("link ended")).length} of ${RUNS}`,
+			ended: `${runs.filter((r) => r["link ended after, ms"] !== null || r["link ended after the first Ctrl-C, ms"] !== null || r["session"]).length} of ${RUNS}`,
 			runs,
 		});
 }
@@ -1135,8 +1133,12 @@ class WireReader {
 	readonly messages: Wire[] = [];
 	private buf = Buffer.alloc(0);
 	private open: { need: number; got: number; chunks: number[] } | null = null;
-	/** Returns the whole chunks to pass on, without empty ones if `drop`. */
-	add(data: Buffer, drop = false): Buffer {
+	/**
+	 * Returns the whole chunks to pass on, without empty ones if `drop`. With
+	 * `pair` a full last chunk waits for the empty one that our client sends
+	 * after it, so the router cannot answer between the two.
+	 */
+	add(data: Buffer, { drop = false, pair = false } = {}): Buffer {
 		this.buf = Buffer.concat([this.buf, data]);
 		const passed: Buffer[] = [];
 		for (;;) {
@@ -1145,6 +1147,10 @@ class WireReader {
 				return Buffer.concat(passed);
 			const chunk = this.buf.subarray(0, 2 + len);
 			const body = chunk.subarray(2);
+			if (pair && len === 0xff && this.buf.length < 2 + len + 2) {
+				const need = this.open?.need ?? 18 + body.readUInt16BE(0);
+				if ((this.open?.got ?? 0) + len >= need) return Buffer.concat(passed);
+			}
 			this.buf = this.buf.subarray(2 + len);
 			const last = this.messages.at(-1);
 			if (!this.open && len === 0 && tag === 0xff && last) {
@@ -1190,7 +1196,7 @@ async function chunks(report: Report): Promise<void> {
 			down.add(d);
 			client.write(d);
 		});
-		client.on("data", (d: Buffer) => router.write(up.add(d, strip.on)));
+		client.on("data", (d: Buffer) => router.write(up.add(d, { drop: strip.on, pair: true })));
 		for (const [a, b] of [
 			[client, router],
 			[router, client],
