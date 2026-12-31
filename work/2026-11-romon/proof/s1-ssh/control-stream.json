@@ -1,0 +1,2300 @@
+{
+	"cases": [
+		{
+			"case": "command=, one line",
+			"counts": {
+				"agent connect": 1,
+				"target accept": 1,
+				"agent ack": 15,
+				"agent data": 10,
+				"target ack": 10,
+				"target data": 14,
+				"agent close": 1,
+				"target close": 1
+			},
+			"most bytes in a segment": 1280,
+			"segments": [
+				{
+					"t": 0,
+					"from": "agent",
+					"source": 27509,
+					"destination": 3,
+					"type": "connect",
+					"sequence": 2894569414,
+					"acknowledgement": 0,
+					"bytes": 0
+				},
+				{
+					"t": 0.0013,
+					"from": "target",
+					"source": 3,
+					"destination": 27509,
+					"type": "accept",
+					"sequence": 1568700817,
+					"acknowledgement": 2894569414,
+					"bytes": 0
+				},
+				{
+					"t": 0.0016,
+					"from": "agent",
+					"source": 27509,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 2894569414,
+					"acknowledgement": 1568700817,
+					"bytes": 0
+				},
+				{
+					"t": 0.0016,
+					"from": "agent",
+					"source": 27509,
+					"destination": 3,
+					"type": "data",
+					"sequence": 2894569414,
+					"acknowledgement": 1568700817,
+					"bytes": 16,
+					"payload": "SSH-2.0-ROSSSH"
+				},
+				{
+					"t": 0.002,
+					"from": "target",
+					"source": 3,
+					"destination": 27509,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 2894569430,
+					"bytes": 0
+				},
+				{
+					"t": 0.0025,
+					"from": "target",
+					"source": 3,
+					"destination": 27509,
+					"type": "data",
+					"sequence": 1568700817,
+					"acknowledgement": 2894569430,
+					"bytes": 16,
+					"payload": "SSH-2.0-ROSSSH"
+				},
+				{
+					"t": 0.0026,
+					"from": "target",
+					"source": 3,
+					"destination": 27509,
+					"type": "data",
+					"sequence": 1568700833,
+					"acknowledgement": 2894569430,
+					"bytes": 616
+				},
+				{
+					"t": 0.0028,
+					"from": "agent",
+					"source": 27509,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1568700833,
+					"bytes": 0
+				},
+				{
+					"t": 0.0028,
+					"from": "agent",
+					"source": 27509,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1568701449,
+					"bytes": 0
+				},
+				{
+					"t": 0.0028,
+					"from": "agent",
+					"source": 27509,
+					"destination": 3,
+					"type": "data",
+					"sequence": 2894569430,
+					"acknowledgement": 1568701449,
+					"bytes": 624
+				},
+				{
+					"t": 0.0032,
+					"from": "target",
+					"source": 3,
+					"destination": 27509,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 2894570054,
+					"bytes": 0
+				},
+				{
+					"t": 0.0044,
+					"from": "agent",
+					"source": 27509,
+					"destination": 3,
+					"type": "data",
+					"sequence": 2894570054,
+					"acknowledgement": 1568701449,
+					"bytes": 1232
+				},
+				{
+					"t": 0.0047,
+					"from": "target",
+					"source": 3,
+					"destination": 27509,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 2894571286,
+					"bytes": 0
+				},
+				{
+					"t": 0.0104,
+					"from": "target",
+					"source": 3,
+					"destination": 27509,
+					"type": "data",
+					"sequence": 1568701449,
+					"acknowledgement": 2894571286,
+					"bytes": 1280
+				}
+			],
+			"last": [
+				{
+					"t": 0.1357,
+					"from": "target",
+					"source": 3,
+					"destination": 27509,
+					"type": "data",
+					"sequence": 1568703157,
+					"acknowledgement": 2894571950,
+					"bytes": 52
+				},
+				{
+					"t": 0.1358,
+					"from": "target",
+					"source": 3,
+					"destination": 27509,
+					"type": "data",
+					"sequence": 1568703209,
+					"acknowledgement": 2894571950,
+					"bytes": 52
+				},
+				{
+					"t": 0.1359,
+					"from": "target",
+					"source": 3,
+					"destination": 27509,
+					"type": "data",
+					"sequence": 1568703261,
+					"acknowledgement": 2894571950,
+					"bytes": 36
+				},
+				{
+					"t": 0.1362,
+					"from": "agent",
+					"source": 27509,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1568703209,
+					"bytes": 0
+				},
+				{
+					"t": 0.1363,
+					"from": "agent",
+					"source": 27509,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1568703261,
+					"bytes": 0
+				},
+				{
+					"t": 0.1364,
+					"from": "agent",
+					"source": 27509,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1568703297,
+					"bytes": 0
+				},
+				{
+					"t": 0.1369,
+					"from": "agent",
+					"source": 27509,
+					"destination": 3,
+					"type": "close",
+					"sequence": 2894569414,
+					"acknowledgement": 1568700817,
+					"bytes": 0
+				},
+				{
+					"t": 0.1376,
+					"from": "target",
+					"source": 3,
+					"destination": 27509,
+					"type": "close",
+					"sequence": 1568700817,
+					"acknowledgement": 2894569414,
+					"bytes": 0
+				}
+			]
+		},
+		{
+			"case": "a console, /quit",
+			"counts": {
+				"agent connect": 1,
+				"target accept": 1,
+				"agent ack": 33,
+				"agent data": 20,
+				"target ack": 20,
+				"target data": 32,
+				"agent close": 1,
+				"target close": 1
+			},
+			"most bytes in a segment": 1280,
+			"segments": [
+				{
+					"t": 0,
+					"from": "agent",
+					"source": 24243,
+					"destination": 3,
+					"type": "connect",
+					"sequence": 1948486093,
+					"acknowledgement": 0,
+					"bytes": 0
+				},
+				{
+					"t": 0.0004,
+					"from": "target",
+					"source": 3,
+					"destination": 24243,
+					"type": "accept",
+					"sequence": 316093180,
+					"acknowledgement": 1948486093,
+					"bytes": 0
+				},
+				{
+					"t": 0.0006,
+					"from": "agent",
+					"source": 24243,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 1948486093,
+					"acknowledgement": 316093180,
+					"bytes": 0
+				},
+				{
+					"t": 0.0006,
+					"from": "agent",
+					"source": 24243,
+					"destination": 3,
+					"type": "data",
+					"sequence": 1948486093,
+					"acknowledgement": 316093180,
+					"bytes": 16,
+					"payload": "SSH-2.0-ROSSSH"
+				},
+				{
+					"t": 0.001,
+					"from": "target",
+					"source": 3,
+					"destination": 24243,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1948486109,
+					"bytes": 0
+				},
+				{
+					"t": 0.0014,
+					"from": "target",
+					"source": 3,
+					"destination": 24243,
+					"type": "data",
+					"sequence": 316093180,
+					"acknowledgement": 1948486109,
+					"bytes": 16,
+					"payload": "SSH-2.0-ROSSSH"
+				},
+				{
+					"t": 0.0014,
+					"from": "target",
+					"source": 3,
+					"destination": 24243,
+					"type": "data",
+					"sequence": 316093196,
+					"acknowledgement": 1948486109,
+					"bytes": 616
+				},
+				{
+					"t": 0.0016,
+					"from": "agent",
+					"source": 24243,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 316093196,
+					"bytes": 0
+				},
+				{
+					"t": 0.0016,
+					"from": "agent",
+					"source": 24243,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 316093812,
+					"bytes": 0
+				},
+				{
+					"t": 0.0017,
+					"from": "agent",
+					"source": 24243,
+					"destination": 3,
+					"type": "data",
+					"sequence": 1948486109,
+					"acknowledgement": 316093812,
+					"bytes": 624
+				},
+				{
+					"t": 0.002,
+					"from": "target",
+					"source": 3,
+					"destination": 24243,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1948486733,
+					"bytes": 0
+				},
+				{
+					"t": 0.0031,
+					"from": "agent",
+					"source": 24243,
+					"destination": 3,
+					"type": "data",
+					"sequence": 1948486733,
+					"acknowledgement": 316093812,
+					"bytes": 1232
+				},
+				{
+					"t": 0.0035,
+					"from": "target",
+					"source": 3,
+					"destination": 24243,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1948487965,
+					"bytes": 0
+				},
+				{
+					"t": 0.009,
+					"from": "target",
+					"source": 3,
+					"destination": 24243,
+					"type": "data",
+					"sequence": 316093812,
+					"acknowledgement": 1948487965,
+					"bytes": 1280
+				}
+			],
+			"last": [
+				{
+					"t": 0.2813,
+					"from": "agent",
+					"source": 24243,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 316097208,
+					"bytes": 0
+				},
+				{
+					"t": 0.2814,
+					"from": "agent",
+					"source": 24243,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 316097260,
+					"bytes": 0
+				},
+				{
+					"t": 0.2828,
+					"from": "target",
+					"source": 3,
+					"destination": 24243,
+					"type": "data",
+					"sequence": 316097260,
+					"acknowledgement": 1948489437,
+					"bytes": 36
+				},
+				{
+					"t": 0.2829,
+					"from": "target",
+					"source": 3,
+					"destination": 24243,
+					"type": "data",
+					"sequence": 316097296,
+					"acknowledgement": 1948489437,
+					"bytes": 88
+				},
+				{
+					"t": 0.283,
+					"from": "agent",
+					"source": 24243,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 316097296,
+					"bytes": 0
+				},
+				{
+					"t": 0.2831,
+					"from": "agent",
+					"source": 24243,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 316097384,
+					"bytes": 0
+				},
+				{
+					"t": 0.2831,
+					"from": "agent",
+					"source": 24243,
+					"destination": 3,
+					"type": "close",
+					"sequence": 1948486093,
+					"acknowledgement": 316093180,
+					"bytes": 0
+				},
+				{
+					"t": 0.2836,
+					"from": "target",
+					"source": 3,
+					"destination": 24243,
+					"type": "close",
+					"sequence": 316093180,
+					"acknowledgement": 1948486093,
+					"bytes": 0
+				}
+			]
+		},
+		{
+			"case": "command=, 300 lines",
+			"lines received": 300,
+			"in order, none missing": true,
+			"back at the agent after, ms": 45,
+			"counts": {
+				"agent connect": 1,
+				"target accept": 1,
+				"agent ack": 15,
+				"agent data": 10,
+				"target ack": 10,
+				"target data": 14,
+				"agent close": 1,
+				"target close": 1
+			},
+			"most bytes in a segment": 1280,
+			"segments": [
+				{
+					"t": 0,
+					"from": "agent",
+					"source": 28640,
+					"destination": 3,
+					"type": "connect",
+					"sequence": 2463848749,
+					"acknowledgement": 0,
+					"bytes": 0
+				},
+				{
+					"t": 0.0005,
+					"from": "target",
+					"source": 3,
+					"destination": 28640,
+					"type": "accept",
+					"sequence": 224506724,
+					"acknowledgement": 2463848749,
+					"bytes": 0
+				},
+				{
+					"t": 0.0007,
+					"from": "agent",
+					"source": 28640,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 2463848749,
+					"acknowledgement": 224506724,
+					"bytes": 0
+				},
+				{
+					"t": 0.0008,
+					"from": "agent",
+					"source": 28640,
+					"destination": 3,
+					"type": "data",
+					"sequence": 2463848749,
+					"acknowledgement": 224506724,
+					"bytes": 16,
+					"payload": "SSH-2.0-ROSSSH"
+				},
+				{
+					"t": 0.0012,
+					"from": "target",
+					"source": 3,
+					"destination": 28640,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 2463848765,
+					"bytes": 0
+				},
+				{
+					"t": 0.0015,
+					"from": "target",
+					"source": 3,
+					"destination": 28640,
+					"type": "data",
+					"sequence": 224506724,
+					"acknowledgement": 2463848765,
+					"bytes": 632,
+					"payload": "SSH-2.0-ROSSSH"
+				},
+				{
+					"t": 0.0017,
+					"from": "agent",
+					"source": 28640,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 224507356,
+					"bytes": 0
+				},
+				{
+					"t": 0.0017,
+					"from": "agent",
+					"source": 28640,
+					"destination": 3,
+					"type": "data",
+					"sequence": 2463848765,
+					"acknowledgement": 224507356,
+					"bytes": 624
+				},
+				{
+					"t": 0.0021,
+					"from": "target",
+					"source": 3,
+					"destination": 28640,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 2463849389,
+					"bytes": 0
+				},
+				{
+					"t": 0.0035,
+					"from": "agent",
+					"source": 28640,
+					"destination": 3,
+					"type": "data",
+					"sequence": 2463849389,
+					"acknowledgement": 224507356,
+					"bytes": 1232
+				},
+				{
+					"t": 0.0039,
+					"from": "target",
+					"source": 3,
+					"destination": 28640,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 2463850621,
+					"bytes": 0
+				},
+				{
+					"t": 0.0099,
+					"from": "target",
+					"source": 3,
+					"destination": 28640,
+					"type": "data",
+					"sequence": 224507356,
+					"acknowledgement": 2463850621,
+					"bytes": 1280
+				},
+				{
+					"t": 0.0099,
+					"from": "target",
+					"source": 3,
+					"destination": 28640,
+					"type": "data",
+					"sequence": 224508636,
+					"acknowledgement": 2463850621,
+					"bytes": 16
+				},
+				{
+					"t": 0.0101,
+					"from": "agent",
+					"source": 28640,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 224508636,
+					"bytes": 0
+				}
+			],
+			"last": [
+				{
+					"t": 0.0323,
+					"from": "target",
+					"source": 3,
+					"destination": 28640,
+					"type": "data",
+					"sequence": 224510528,
+					"acknowledgement": 2463851301,
+					"bytes": 52
+				},
+				{
+					"t": 0.0324,
+					"from": "target",
+					"source": 3,
+					"destination": 28640,
+					"type": "data",
+					"sequence": 224510580,
+					"acknowledgement": 2463851301,
+					"bytes": 36
+				},
+				{
+					"t": 0.0325,
+					"from": "agent",
+					"source": 28640,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 224510124,
+					"bytes": 0
+				},
+				{
+					"t": 0.0326,
+					"from": "agent",
+					"source": 28640,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 224510528,
+					"bytes": 0
+				},
+				{
+					"t": 0.0326,
+					"from": "agent",
+					"source": 28640,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 224510580,
+					"bytes": 0
+				},
+				{
+					"t": 0.0326,
+					"from": "agent",
+					"source": 28640,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 224510616,
+					"bytes": 0
+				},
+				{
+					"t": 0.033,
+					"from": "agent",
+					"source": 28640,
+					"destination": 3,
+					"type": "close",
+					"sequence": 2463848749,
+					"acknowledgement": 224506724,
+					"bytes": 0
+				},
+				{
+					"t": 0.0333,
+					"from": "target",
+					"source": 3,
+					"destination": 28640,
+					"type": "close",
+					"sequence": 224506724,
+					"acknowledgement": 2463848749,
+					"bytes": 0
+				}
+			]
+		},
+		{
+			"case": "command=, 1000 lines",
+			"lines received": 1000,
+			"in order, none missing": true,
+			"back at the agent after, ms": 98,
+			"counts": {
+				"agent connect": 1,
+				"target accept": 1,
+				"agent ack": 261,
+				"agent data": 10,
+				"target ack": 10,
+				"target data": 260,
+				"agent close": 1,
+				"target close": 1
+			},
+			"most bytes in a segment": 1280,
+			"segments": [
+				{
+					"t": 0,
+					"from": "agent",
+					"source": 5157,
+					"destination": 3,
+					"type": "connect",
+					"sequence": 2398385184,
+					"acknowledgement": 0,
+					"bytes": 0
+				},
+				{
+					"t": 0.0006,
+					"from": "target",
+					"source": 3,
+					"destination": 5157,
+					"type": "accept",
+					"sequence": 941164662,
+					"acknowledgement": 2398385184,
+					"bytes": 0
+				},
+				{
+					"t": 0.0009,
+					"from": "agent",
+					"source": 5157,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 2398385184,
+					"acknowledgement": 941164662,
+					"bytes": 0
+				},
+				{
+					"t": 0.0012,
+					"from": "agent",
+					"source": 5157,
+					"destination": 3,
+					"type": "data",
+					"sequence": 2398385184,
+					"acknowledgement": 941164662,
+					"bytes": 16,
+					"payload": "SSH-2.0-ROSSSH"
+				},
+				{
+					"t": 0.0015,
+					"from": "target",
+					"source": 3,
+					"destination": 5157,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 2398385200,
+					"bytes": 0
+				},
+				{
+					"t": 0.002,
+					"from": "target",
+					"source": 3,
+					"destination": 5157,
+					"type": "data",
+					"sequence": 941164662,
+					"acknowledgement": 2398385200,
+					"bytes": 16,
+					"payload": "SSH-2.0-ROSSSH"
+				},
+				{
+					"t": 0.0022,
+					"from": "agent",
+					"source": 5157,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 941164678,
+					"bytes": 0
+				},
+				{
+					"t": 0.0023,
+					"from": "agent",
+					"source": 5157,
+					"destination": 3,
+					"type": "data",
+					"sequence": 2398385200,
+					"acknowledgement": 941164678,
+					"bytes": 624
+				},
+				{
+					"t": 0.0023,
+					"from": "target",
+					"source": 3,
+					"destination": 5157,
+					"type": "data",
+					"sequence": 941164678,
+					"acknowledgement": 2398385200,
+					"bytes": 616
+				},
+				{
+					"t": 0.0026,
+					"from": "agent",
+					"source": 5157,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 941165294,
+					"bytes": 0
+				},
+				{
+					"t": 0.0027,
+					"from": "target",
+					"source": 3,
+					"destination": 5157,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 2398385824,
+					"bytes": 0
+				},
+				{
+					"t": 0.0042,
+					"from": "agent",
+					"source": 5157,
+					"destination": 3,
+					"type": "data",
+					"sequence": 2398385824,
+					"acknowledgement": 941165294,
+					"bytes": 1232
+				},
+				{
+					"t": 0.0046,
+					"from": "target",
+					"source": 3,
+					"destination": 5157,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 2398387056,
+					"bytes": 0
+				},
+				{
+					"t": 0.0105,
+					"from": "target",
+					"source": 3,
+					"destination": 5157,
+					"type": "data",
+					"sequence": 941165294,
+					"acknowledgement": 2398387056,
+					"bytes": 1280
+				}
+			],
+			"last": [
+				{
+					"t": 0.0723,
+					"from": "agent",
+					"source": 5157,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 941186510,
+					"bytes": 0
+				},
+				{
+					"t": 0.0723,
+					"from": "agent",
+					"source": 5157,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 941186562,
+					"bytes": 0
+				},
+				{
+					"t": 0.0723,
+					"from": "agent",
+					"source": 5157,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 941186614,
+					"bytes": 0
+				},
+				{
+					"t": 0.0723,
+					"from": "agent",
+					"source": 5157,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 941186666,
+					"bytes": 0
+				},
+				{
+					"t": 0.0723,
+					"from": "agent",
+					"source": 5157,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 941186718,
+					"bytes": 0
+				},
+				{
+					"t": 0.0723,
+					"from": "agent",
+					"source": 5157,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 941186806,
+					"bytes": 0
+				},
+				{
+					"t": 0.0749,
+					"from": "agent",
+					"source": 5157,
+					"destination": 3,
+					"type": "close",
+					"sequence": 2398385184,
+					"acknowledgement": 941164662,
+					"bytes": 0
+				},
+				{
+					"t": 0.0754,
+					"from": "target",
+					"source": 3,
+					"destination": 5157,
+					"type": "close",
+					"sequence": 941164662,
+					"acknowledgement": 2398385184,
+					"bytes": 0
+				}
+			]
+		},
+		{
+			"case": "command=, 1000 lines",
+			"lines received": 1000,
+			"in order, none missing": true,
+			"back at the agent after, ms": 55,
+			"counts": {
+				"agent connect": 1,
+				"target accept": 1,
+				"agent ack": 18,
+				"agent data": 10,
+				"target ack": 10,
+				"target data": 17,
+				"agent close": 1,
+				"target close": 1
+			},
+			"most bytes in a segment": 1280,
+			"segments": [
+				{
+					"t": 0,
+					"from": "agent",
+					"source": 30478,
+					"destination": 3,
+					"type": "connect",
+					"sequence": 2393146633,
+					"acknowledgement": 0,
+					"bytes": 0
+				},
+				{
+					"t": 0.0006,
+					"from": "target",
+					"source": 3,
+					"destination": 30478,
+					"type": "accept",
+					"sequence": 1396426829,
+					"acknowledgement": 2393146633,
+					"bytes": 0
+				},
+				{
+					"t": 0.0008,
+					"from": "agent",
+					"source": 30478,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 2393146633,
+					"acknowledgement": 1396426829,
+					"bytes": 0
+				},
+				{
+					"t": 0.0009,
+					"from": "agent",
+					"source": 30478,
+					"destination": 3,
+					"type": "data",
+					"sequence": 2393146633,
+					"acknowledgement": 1396426829,
+					"bytes": 16,
+					"payload": "SSH-2.0-ROSSSH"
+				},
+				{
+					"t": 0.0012,
+					"from": "target",
+					"source": 3,
+					"destination": 30478,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 2393146649,
+					"bytes": 0
+				},
+				{
+					"t": 0.0016,
+					"from": "target",
+					"source": 3,
+					"destination": 30478,
+					"type": "data",
+					"sequence": 1396426829,
+					"acknowledgement": 2393146649,
+					"bytes": 632,
+					"payload": "SSH-2.0-ROSSSH"
+				},
+				{
+					"t": 0.0018,
+					"from": "agent",
+					"source": 30478,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1396427461,
+					"bytes": 0
+				},
+				{
+					"t": 0.0018,
+					"from": "agent",
+					"source": 30478,
+					"destination": 3,
+					"type": "data",
+					"sequence": 2393146649,
+					"acknowledgement": 1396427461,
+					"bytes": 624
+				},
+				{
+					"t": 0.0023,
+					"from": "target",
+					"source": 3,
+					"destination": 30478,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 2393147273,
+					"bytes": 0
+				},
+				{
+					"t": 0.0037,
+					"from": "agent",
+					"source": 30478,
+					"destination": 3,
+					"type": "data",
+					"sequence": 2393147273,
+					"acknowledgement": 1396427461,
+					"bytes": 1232
+				},
+				{
+					"t": 0.0083,
+					"from": "target",
+					"source": 3,
+					"destination": 30478,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 2393148505,
+					"bytes": 0
+				},
+				{
+					"t": 0.0103,
+					"from": "target",
+					"source": 3,
+					"destination": 30478,
+					"type": "data",
+					"sequence": 1396427461,
+					"acknowledgement": 2393148505,
+					"bytes": 1280
+				},
+				{
+					"t": 0.0104,
+					"from": "target",
+					"source": 3,
+					"destination": 30478,
+					"type": "data",
+					"sequence": 1396428741,
+					"acknowledgement": 2393148505,
+					"bytes": 16
+				},
+				{
+					"t": 0.0106,
+					"from": "agent",
+					"source": 30478,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1396428741,
+					"bytes": 0
+				}
+			],
+			"last": [
+				{
+					"t": 0.0383,
+					"from": "target",
+					"source": 3,
+					"destination": 30478,
+					"type": "data",
+					"sequence": 1396434297,
+					"acknowledgement": 2393149185,
+					"bytes": 36
+				},
+				{
+					"t": 0.0385,
+					"from": "agent",
+					"source": 30478,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1396432349,
+					"bytes": 0
+				},
+				{
+					"t": 0.0386,
+					"from": "agent",
+					"source": 30478,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1396433409,
+					"bytes": 0
+				},
+				{
+					"t": 0.0386,
+					"from": "agent",
+					"source": 30478,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1396434245,
+					"bytes": 0
+				},
+				{
+					"t": 0.0386,
+					"from": "agent",
+					"source": 30478,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1396434297,
+					"bytes": 0
+				},
+				{
+					"t": 0.0386,
+					"from": "agent",
+					"source": 30478,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1396434333,
+					"bytes": 0
+				},
+				{
+					"t": 0.0397,
+					"from": "agent",
+					"source": 30478,
+					"destination": 3,
+					"type": "close",
+					"sequence": 2393146633,
+					"acknowledgement": 1396426829,
+					"bytes": 0
+				},
+				{
+					"t": 0.04,
+					"from": "target",
+					"source": 3,
+					"destination": 30478,
+					"type": "close",
+					"sequence": 1396426829,
+					"acknowledgement": 2393146633,
+					"bytes": 0
+				}
+			]
+		},
+		{
+			"case": "command=, 3000 lines",
+			"lines received": 3000,
+			"in order, none missing": true,
+			"back at the agent after, ms": 341,
+			"counts": {
+				"agent connect": 1,
+				"target accept": 1,
+				"agent ack": 860,
+				"agent data": 10,
+				"target ack": 10,
+				"target data": 902,
+				"agent close": 1,
+				"target close": 1
+			},
+			"most bytes in a segment": 1430,
+			"segments": [
+				{
+					"t": 0,
+					"from": "agent",
+					"source": 30025,
+					"destination": 3,
+					"type": "connect",
+					"sequence": 2274276378,
+					"acknowledgement": 0,
+					"bytes": 0
+				},
+				{
+					"t": 0.0005,
+					"from": "target",
+					"source": 3,
+					"destination": 30025,
+					"type": "accept",
+					"sequence": 238069597,
+					"acknowledgement": 2274276378,
+					"bytes": 0
+				},
+				{
+					"t": 0.0007,
+					"from": "agent",
+					"source": 30025,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 2274276378,
+					"acknowledgement": 238069597,
+					"bytes": 0
+				},
+				{
+					"t": 0.0007,
+					"from": "agent",
+					"source": 30025,
+					"destination": 3,
+					"type": "data",
+					"sequence": 2274276378,
+					"acknowledgement": 238069597,
+					"bytes": 16,
+					"payload": "SSH-2.0-ROSSSH"
+				},
+				{
+					"t": 0.0011,
+					"from": "target",
+					"source": 3,
+					"destination": 30025,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 2274276394,
+					"bytes": 0
+				},
+				{
+					"t": 0.0015,
+					"from": "target",
+					"source": 3,
+					"destination": 30025,
+					"type": "data",
+					"sequence": 238069597,
+					"acknowledgement": 2274276394,
+					"bytes": 632,
+					"payload": "SSH-2.0-ROSSSH"
+				},
+				{
+					"t": 0.0016,
+					"from": "agent",
+					"source": 30025,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 238070229,
+					"bytes": 0
+				},
+				{
+					"t": 0.0017,
+					"from": "agent",
+					"source": 30025,
+					"destination": 3,
+					"type": "data",
+					"sequence": 2274276394,
+					"acknowledgement": 238070229,
+					"bytes": 624
+				},
+				{
+					"t": 0.0021,
+					"from": "target",
+					"source": 3,
+					"destination": 30025,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 2274277018,
+					"bytes": 0
+				},
+				{
+					"t": 0.0034,
+					"from": "agent",
+					"source": 30025,
+					"destination": 3,
+					"type": "data",
+					"sequence": 2274277018,
+					"acknowledgement": 238070229,
+					"bytes": 1232
+				},
+				{
+					"t": 0.0037,
+					"from": "target",
+					"source": 3,
+					"destination": 30025,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 2274278250,
+					"bytes": 0
+				},
+				{
+					"t": 0.0096,
+					"from": "target",
+					"source": 3,
+					"destination": 30025,
+					"type": "data",
+					"sequence": 238070229,
+					"acknowledgement": 2274278250,
+					"bytes": 1280
+				},
+				{
+					"t": 0.0097,
+					"from": "target",
+					"source": 3,
+					"destination": 30025,
+					"type": "data",
+					"sequence": 238071509,
+					"acknowledgement": 2274278250,
+					"bytes": 16
+				},
+				{
+					"t": 0.0099,
+					"from": "agent",
+					"source": 30025,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 238071509,
+					"bytes": 0
+				}
+			],
+			"last": [
+				{
+					"t": 0.1981,
+					"from": "agent",
+					"source": 30025,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 238152177,
+					"bytes": 24
+				},
+				{
+					"t": 0.1982,
+					"from": "agent",
+					"source": 30025,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 238152333,
+					"bytes": 16
+				},
+				{
+					"t": 0.1982,
+					"from": "agent",
+					"source": 30025,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 238152385,
+					"bytes": 16
+				},
+				{
+					"t": 0.1982,
+					"from": "agent",
+					"source": 30025,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 238152385,
+					"bytes": 16
+				},
+				{
+					"t": 0.1982,
+					"from": "agent",
+					"source": 30025,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 238152645,
+					"bytes": 8
+				},
+				{
+					"t": 0.1982,
+					"from": "agent",
+					"source": 30025,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 238152785,
+					"bytes": 0
+				},
+				{
+					"t": 0.1999,
+					"from": "agent",
+					"source": 30025,
+					"destination": 3,
+					"type": "close",
+					"sequence": 2274276378,
+					"acknowledgement": 238069597,
+					"bytes": 0
+				},
+				{
+					"t": 0.2003,
+					"from": "target",
+					"source": 3,
+					"destination": 30025,
+					"type": "close",
+					"sequence": 238069597,
+					"acknowledgement": 2274276378,
+					"bytes": 0
+				}
+			]
+		},
+		{
+			"case": "command=, 3000 lines",
+			"lines received": 2471,
+			"in order, none missing": true,
+			"back at the agent after, ms": 10007,
+			"counts": {
+				"agent connect": 1,
+				"target accept": 1,
+				"agent ack": 2222,
+				"agent data": 10,
+				"target ack": 10,
+				"target data": 2220,
+				"target reset": 1
+			},
+			"most bytes in a segment": 1430,
+			"segments": [
+				{
+					"t": 0,
+					"from": "agent",
+					"source": 5361,
+					"destination": 3,
+					"type": "connect",
+					"sequence": 3336778403,
+					"acknowledgement": 0,
+					"bytes": 0
+				},
+				{
+					"t": 0.0005,
+					"from": "target",
+					"source": 3,
+					"destination": 5361,
+					"type": "accept",
+					"sequence": 1317968792,
+					"acknowledgement": 3336778403,
+					"bytes": 0
+				},
+				{
+					"t": 0.0007,
+					"from": "agent",
+					"source": 5361,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 3336778403,
+					"acknowledgement": 1317968792,
+					"bytes": 0
+				},
+				{
+					"t": 0.0008,
+					"from": "agent",
+					"source": 5361,
+					"destination": 3,
+					"type": "data",
+					"sequence": 3336778403,
+					"acknowledgement": 1317968792,
+					"bytes": 16,
+					"payload": "SSH-2.0-ROSSSH"
+				},
+				{
+					"t": 0.0011,
+					"from": "target",
+					"source": 3,
+					"destination": 5361,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 3336778419,
+					"bytes": 0
+				},
+				{
+					"t": 0.0015,
+					"from": "target",
+					"source": 3,
+					"destination": 5361,
+					"type": "data",
+					"sequence": 1317968792,
+					"acknowledgement": 3336778419,
+					"bytes": 632,
+					"payload": "SSH-2.0-ROSSSH"
+				},
+				{
+					"t": 0.0017,
+					"from": "agent",
+					"source": 5361,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1317969424,
+					"bytes": 0
+				},
+				{
+					"t": 0.0017,
+					"from": "agent",
+					"source": 5361,
+					"destination": 3,
+					"type": "data",
+					"sequence": 3336778419,
+					"acknowledgement": 1317969424,
+					"bytes": 624
+				},
+				{
+					"t": 0.0021,
+					"from": "target",
+					"source": 3,
+					"destination": 5361,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 3336779043,
+					"bytes": 0
+				},
+				{
+					"t": 0.0032,
+					"from": "agent",
+					"source": 5361,
+					"destination": 3,
+					"type": "data",
+					"sequence": 3336779043,
+					"acknowledgement": 1317969424,
+					"bytes": 1232
+				},
+				{
+					"t": 0.0091,
+					"from": "target",
+					"source": 3,
+					"destination": 5361,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 3336780275,
+					"bytes": 0
+				},
+				{
+					"t": 0.0092,
+					"from": "target",
+					"source": 3,
+					"destination": 5361,
+					"type": "data",
+					"sequence": 1317969424,
+					"acknowledgement": 3336780275,
+					"bytes": 1296
+				},
+				{
+					"t": 0.0093,
+					"from": "agent",
+					"source": 5361,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1317970720,
+					"bytes": 0
+				},
+				{
+					"t": 0.0141,
+					"from": "agent",
+					"source": 5361,
+					"destination": 3,
+					"type": "data",
+					"sequence": 3336780275,
+					"acknowledgement": 1317970720,
+					"bytes": 16
+				}
+			],
+			"last": [
+				{
+					"t": 7.4981,
+					"from": "agent",
+					"source": 5361,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1318041388,
+					"bytes": 64
+				},
+				{
+					"t": 7.4981,
+					"from": "agent",
+					"source": 5361,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1318041388,
+					"bytes": 64
+				},
+				{
+					"t": 7.4982,
+					"from": "agent",
+					"source": 5361,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1318041388,
+					"bytes": 64
+				},
+				{
+					"t": 7.4982,
+					"from": "agent",
+					"source": 5361,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1318041388,
+					"bytes": 64
+				},
+				{
+					"t": 7.4982,
+					"from": "agent",
+					"source": 5361,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1318041388,
+					"bytes": 64
+				},
+				{
+					"t": 7.4982,
+					"from": "agent",
+					"source": 5361,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1318041388,
+					"bytes": 64
+				},
+				{
+					"t": 9.9999,
+					"from": "agent",
+					"source": 5361,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1318041388,
+					"bytes": 0
+				},
+				{
+					"t": 10.0004,
+					"from": "target",
+					"source": 3,
+					"destination": 5361,
+					"type": "reset",
+					"sequence": 0,
+					"acknowledgement": 1318041388,
+					"bytes": 0
+				}
+			]
+		},
+		{
+			"case": "command=, 3000 lines",
+			"lines received": 3000,
+			"in order, none missing": true,
+			"back at the agent after, ms": 6384,
+			"counts": {
+				"agent connect": 1,
+				"target accept": 1,
+				"agent ack": 1188,
+				"agent data": 10,
+				"target data": 1302,
+				"target ack": 10,
+				"agent close": 1,
+				"target close": 1
+			},
+			"most bytes in a segment": 1430,
+			"segments": [
+				{
+					"t": 0,
+					"from": "agent",
+					"source": 16647,
+					"destination": 3,
+					"type": "connect",
+					"sequence": 4077464774,
+					"acknowledgement": 0,
+					"bytes": 0
+				},
+				{
+					"t": 0.0006,
+					"from": "target",
+					"source": 3,
+					"destination": 16647,
+					"type": "accept",
+					"sequence": 1207754762,
+					"acknowledgement": 4077464774,
+					"bytes": 0
+				},
+				{
+					"t": 0.0008,
+					"from": "agent",
+					"source": 16647,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 4077464774,
+					"acknowledgement": 1207754762,
+					"bytes": 0
+				},
+				{
+					"t": 0.001,
+					"from": "agent",
+					"source": 16647,
+					"destination": 3,
+					"type": "data",
+					"sequence": 4077464774,
+					"acknowledgement": 1207754762,
+					"bytes": 16,
+					"payload": "SSH-2.0-ROSSSH"
+				},
+				{
+					"t": 0.0016,
+					"from": "target",
+					"source": 3,
+					"destination": 16647,
+					"type": "data",
+					"sequence": 1207754762,
+					"acknowledgement": 4077464774,
+					"bytes": 16,
+					"payload": "SSH-2.0-ROSSSH"
+				},
+				{
+					"t": 0.0016,
+					"from": "target",
+					"source": 3,
+					"destination": 16647,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 4077464790,
+					"bytes": 0
+				},
+				{
+					"t": 0.0017,
+					"from": "target",
+					"source": 3,
+					"destination": 16647,
+					"type": "data",
+					"sequence": 1207754778,
+					"acknowledgement": 4077464790,
+					"bytes": 616
+				},
+				{
+					"t": 0.0019,
+					"from": "agent",
+					"source": 16647,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1207754778,
+					"bytes": 0
+				},
+				{
+					"t": 0.0019,
+					"from": "agent",
+					"source": 16647,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1207755394,
+					"bytes": 0
+				},
+				{
+					"t": 0.002,
+					"from": "agent",
+					"source": 16647,
+					"destination": 3,
+					"type": "data",
+					"sequence": 4077464790,
+					"acknowledgement": 1207755394,
+					"bytes": 624
+				},
+				{
+					"t": 0.0024,
+					"from": "target",
+					"source": 3,
+					"destination": 16647,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 4077465414,
+					"bytes": 0
+				},
+				{
+					"t": 0.004,
+					"from": "agent",
+					"source": 16647,
+					"destination": 3,
+					"type": "data",
+					"sequence": 4077465414,
+					"acknowledgement": 1207755394,
+					"bytes": 1232
+				},
+				{
+					"t": 0.0118,
+					"from": "target",
+					"source": 3,
+					"destination": 16647,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 4077466646,
+					"bytes": 0
+				},
+				{
+					"t": 0.0119,
+					"from": "target",
+					"source": 3,
+					"destination": 16647,
+					"type": "data",
+					"sequence": 1207755394,
+					"acknowledgement": 4077466646,
+					"bytes": 1296
+				}
+			],
+			"last": [
+				{
+					"t": 5.3749,
+					"from": "agent",
+					"source": 16647,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1207837402,
+					"bytes": 24
+				},
+				{
+					"t": 5.375,
+					"from": "agent",
+					"source": 16647,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1207837402,
+					"bytes": 16
+				},
+				{
+					"t": 6.3603,
+					"from": "target",
+					"source": 3,
+					"destination": 16647,
+					"type": "data",
+					"sequence": 1207838286,
+					"acknowledgement": 4077467326,
+					"bytes": 52
+				},
+				{
+					"t": 6.3604,
+					"from": "target",
+					"source": 3,
+					"destination": 16647,
+					"type": "data",
+					"sequence": 1207837402,
+					"acknowledgement": 4077467326,
+					"bytes": 52
+				},
+				{
+					"t": 6.3606,
+					"from": "agent",
+					"source": 16647,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1207837402,
+					"bytes": 8
+				},
+				{
+					"t": 6.3608,
+					"from": "agent",
+					"source": 16647,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 1207842594,
+					"bytes": 0
+				},
+				{
+					"t": 6.3633,
+					"from": "agent",
+					"source": 16647,
+					"destination": 3,
+					"type": "close",
+					"sequence": 4077464774,
+					"acknowledgement": 1207754762,
+					"bytes": 0
+				},
+				{
+					"t": 6.3641,
+					"from": "target",
+					"source": 3,
+					"destination": 16647,
+					"type": "close",
+					"sequence": 1207754762,
+					"acknowledgement": 4077464774,
+					"bytes": 0
+				}
+			]
+		},
+		{
+			"case": "a console, quiet for 25 s",
+			"counts": {
+				"agent connect": 1,
+				"target accept": 1,
+				"agent ack": 32,
+				"agent data": 20,
+				"target ack": 22,
+				"target data": 29,
+				"agent close": 1,
+				"target close": 1
+			},
+			"most bytes in a segment": 1296,
+			"segments": [
+				{
+					"t": 0,
+					"from": "agent",
+					"source": 32264,
+					"destination": 3,
+					"type": "connect",
+					"sequence": 3604403942,
+					"acknowledgement": 0,
+					"bytes": 0
+				},
+				{
+					"t": 0.0004,
+					"from": "target",
+					"source": 3,
+					"destination": 32264,
+					"type": "accept",
+					"sequence": 5553415,
+					"acknowledgement": 3604403942,
+					"bytes": 0
+				},
+				{
+					"t": 0.0007,
+					"from": "agent",
+					"source": 32264,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 3604403942,
+					"acknowledgement": 5553415,
+					"bytes": 0
+				},
+				{
+					"t": 0.0008,
+					"from": "agent",
+					"source": 32264,
+					"destination": 3,
+					"type": "data",
+					"sequence": 3604403942,
+					"acknowledgement": 5553415,
+					"bytes": 16,
+					"payload": "SSH-2.0-ROSSSH"
+				},
+				{
+					"t": 0.0011,
+					"from": "target",
+					"source": 3,
+					"destination": 32264,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 3604403958,
+					"bytes": 0
+				},
+				{
+					"t": 0.0015,
+					"from": "target",
+					"source": 3,
+					"destination": 32264,
+					"type": "data",
+					"sequence": 5553415,
+					"acknowledgement": 3604403958,
+					"bytes": 632,
+					"payload": "SSH-2.0-ROSSSH"
+				},
+				{
+					"t": 0.0016,
+					"from": "agent",
+					"source": 32264,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 5554047,
+					"bytes": 0
+				},
+				{
+					"t": 0.0017,
+					"from": "agent",
+					"source": 32264,
+					"destination": 3,
+					"type": "data",
+					"sequence": 3604403958,
+					"acknowledgement": 5554047,
+					"bytes": 624
+				},
+				{
+					"t": 0.002,
+					"from": "target",
+					"source": 3,
+					"destination": 32264,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 3604404582,
+					"bytes": 0
+				},
+				{
+					"t": 0.0032,
+					"from": "agent",
+					"source": 32264,
+					"destination": 3,
+					"type": "data",
+					"sequence": 3604404582,
+					"acknowledgement": 5554047,
+					"bytes": 1232
+				},
+				{
+					"t": 0.0092,
+					"from": "target",
+					"source": 3,
+					"destination": 32264,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 3604405814,
+					"bytes": 0
+				},
+				{
+					"t": 0.0092,
+					"from": "target",
+					"source": 3,
+					"destination": 32264,
+					"type": "data",
+					"sequence": 5554047,
+					"acknowledgement": 3604405814,
+					"bytes": 1296
+				},
+				{
+					"t": 0.0094,
+					"from": "agent",
+					"source": 32264,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 5555343,
+					"bytes": 0
+				},
+				{
+					"t": 0.0145,
+					"from": "agent",
+					"source": 32264,
+					"destination": 3,
+					"type": "data",
+					"sequence": 3604405814,
+					"acknowledgement": 5555343,
+					"bytes": 16
+				}
+			],
+			"last": [
+				{
+					"t": 25.2909,
+					"from": "target",
+					"source": 3,
+					"destination": 32264,
+					"type": "data",
+					"sequence": 5557391,
+					"acknowledgement": 3604407286,
+					"bytes": 52
+				},
+				{
+					"t": 25.2909,
+					"from": "target",
+					"source": 3,
+					"destination": 32264,
+					"type": "data",
+					"sequence": 5557443,
+					"acknowledgement": 3604407286,
+					"bytes": 52
+				},
+				{
+					"t": 25.2912,
+					"from": "agent",
+					"source": 32264,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 5557443,
+					"bytes": 0
+				},
+				{
+					"t": 25.2913,
+					"from": "agent",
+					"source": 32264,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 5557495,
+					"bytes": 0
+				},
+				{
+					"t": 25.2916,
+					"from": "target",
+					"source": 3,
+					"destination": 32264,
+					"type": "data",
+					"sequence": 5557495,
+					"acknowledgement": 3604407286,
+					"bytes": 124
+				},
+				{
+					"t": 25.2919,
+					"from": "agent",
+					"source": 32264,
+					"destination": 3,
+					"type": "ack",
+					"sequence": 0,
+					"acknowledgement": 5557619,
+					"bytes": 0
+				},
+				{
+					"t": 25.2934,
+					"from": "agent",
+					"source": 32264,
+					"destination": 3,
+					"type": "close",
+					"sequence": 3604403942,
+					"acknowledgement": 5553415,
+					"bytes": 0
+				},
+				{
+					"t": 25.2938,
+					"from": "target",
+					"source": 3,
+					"destination": 32264,
+					"type": "close",
+					"sequence": 5553415,
+					"acknowledgement": 3604403942,
+					"bytes": 0
+				}
+			]
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"public keys": [
+			0,
+			0
+		],
+		"private keys": [
+			0,
+			0
+		],
+		"files": [
+			0,
+			0
+		],
+		"sessions": {
+			"agent": [],
+			"target": []
+		},
+		"trusted host keys": 0,
+		"agent": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"target": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"link port disabled": "false",
+		"ssh service disabled": "false"
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"public keys": [
+			0,
+			0
+		],
+		"private keys": [
+			0,
+			0
+		],
+		"files": [
+			0,
+			0
+		],
+		"sessions": {
+			"agent": [],
+			"target": []
+		},
+		"trusted host keys": 0,
+		"agent": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"target": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"link port disabled": "false",
+		"ssh service disabled": "false"
+	},
+	"writes": 15
+}

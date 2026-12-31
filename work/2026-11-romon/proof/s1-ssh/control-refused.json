@@ -1,0 +1,295 @@
+{
+	"cases": [
+		{
+			"wrong passwords": 1,
+			"through": "RoMON",
+			"sent within, ms": 681,
+			"then": [
+				{
+					"after, ms": 0,
+					"REST": "ok",
+					"key": true,
+					"another user": true,
+					"password": true
+				}
+			],
+			"failures logged": 1
+		},
+		{
+			"wrong passwords": 3,
+			"through": "RoMON",
+			"sent within, ms": 1800,
+			"then": [
+				{
+					"after, ms": 0,
+					"REST": "ok",
+					"key": true,
+					"another user": false,
+					"password": false
+				},
+				{
+					"after, ms": 2356,
+					"REST": "ok",
+					"key": true,
+					"another user": false,
+					"password": false
+				},
+				{
+					"after, ms": 4788,
+					"REST": "ok",
+					"key": true,
+					"another user": false,
+					"password": false
+				},
+				{
+					"after, ms": 7211,
+					"REST": "ok",
+					"key": true,
+					"another user": false,
+					"password": false
+				},
+				{
+					"after, ms": 13662,
+					"REST": "ok",
+					"key": true,
+					"another user": false,
+					"password": false
+				},
+				{
+					"after, ms": 20104,
+					"REST": "ok",
+					"key": true,
+					"another user": false,
+					"password": false
+				},
+				{
+					"after, ms": 26553,
+					"REST": "ok",
+					"key": true,
+					"another user": false,
+					"password": false
+				},
+				{
+					"after, ms": 33031,
+					"REST": "ok",
+					"key": true,
+					"another user": false,
+					"password": false
+				}
+			],
+			"failures logged": 11
+		},
+		{
+			"wrong passwords": 6,
+			"through": "RoMON",
+			"sent within, ms": 3691,
+			"then": [
+				{
+					"after, ms": 0,
+					"REST": "ok",
+					"key": true,
+					"another user": true,
+					"password": false
+				},
+				{
+					"after, ms": 2327,
+					"REST": "ok",
+					"key": true,
+					"another user": false,
+					"password": false
+				},
+				{
+					"after, ms": 4666,
+					"REST": "ok",
+					"key": true,
+					"another user": false,
+					"password": false
+				},
+				{
+					"after, ms": 7090,
+					"REST": "ok",
+					"key": true,
+					"another user": false,
+					"password": false
+				},
+				{
+					"after, ms": 13545,
+					"REST": "ok",
+					"key": true,
+					"another user": false,
+					"password": false
+				},
+				{
+					"after, ms": 19995,
+					"REST": "ok",
+					"key": true,
+					"another user": true,
+					"password": false
+				},
+				{
+					"after, ms": 26328,
+					"REST": "ok",
+					"key": true,
+					"another user": false,
+					"password": false
+				},
+				{
+					"after, ms": 32676,
+					"REST": "ok",
+					"key": true,
+					"another user": false,
+					"password": false
+				}
+			],
+			"failures logged": 8
+		},
+		{
+			"wrong passwords": 6,
+			"through": "TCP",
+			"sent within, ms": 1457,
+			"then": [
+				{
+					"after, ms": 0,
+					"REST": "ok",
+					"key": true,
+					"another user": false,
+					"password": false
+				},
+				{
+					"after, ms": 2345,
+					"REST": "ok",
+					"key": true,
+					"another user": false,
+					"password": false
+				},
+				{
+					"after, ms": 4791,
+					"REST": "ok",
+					"key": true,
+					"another user": false,
+					"password": true
+				}
+			],
+			"failures logged": 2
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"public keys": [
+			0,
+			0
+		],
+		"private keys": [
+			0,
+			0
+		],
+		"files": [
+			0,
+			0
+		],
+		"sessions": {
+			"agent": [],
+			"target": []
+		},
+		"trusted host keys": 0,
+		"agent": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"target": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"link port disabled": "false",
+		"ssh service disabled": "false"
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"public keys": [
+			0,
+			0
+		],
+		"private keys": [
+			0,
+			0
+		],
+		"files": [
+			0,
+			0
+		],
+		"sessions": {
+			"agent": [],
+			"target": []
+		},
+		"trusted host keys": 0,
+		"agent": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"target": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"link port disabled": "false",
+		"ssh service disabled": "false"
+	},
+	"writes": 17
+}

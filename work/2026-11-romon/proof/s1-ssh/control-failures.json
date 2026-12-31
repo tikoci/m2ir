@@ -1,0 +1,407 @@
+{
+	"cases": [
+		{
+			"case": "none",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-failures-key",
+					"ms": 235,
+					"at": "target",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-failures-key\n  ěH\n     \u000b\n<banner>\n  MikroTik RouterOS 7.25.3 (c) 1999-2026       https://www.mikrotik.com/\nPress F1 for help\n(84 messages not shown)\n2026-12-31 22:04:25 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:05:07 ssh,critical SSH host key regenerated: SHA256:<key 2>\n2026-12-31 22:05:09 system,error,critical login failure for user s1-login from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:05:49 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:05:49 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:05:49 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:05:49 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:06:31 ssh,critical SSH host key regenerated: SHA256:<key 3>\n[s1-failures-key@romon-target] >"
+				},
+				{
+					"did": "/quit",
+					"ms": 34,
+					"at": "agent",
+					"text": "/quit/quit\ninterrupted\nWelcome back!\n[s1-failures@romon-agent] >"
+				}
+			],
+			"port 3": {
+				"agent connect": 1,
+				"target accept": 1,
+				"agent ack": 45,
+				"agent data": 20,
+				"target ack": 20,
+				"target data": 44,
+				"agent close": 1,
+				"target close": 1
+			},
+			"target's log": [
+				"ssh,info: 80794c0 publickey accepted for user: s1-failures-key, fingerprint: SHA256:<key 4>",
+				"system,info,account: user s1-failures-key logged in from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh",
+				"system,info,account: user s1-failures-key logged out from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh"
+			]
+		},
+		{
+			"case": "an id nobody has",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:00:00:00:00:99 user=s1-failures-key",
+					"ms": 5045,
+					"at": "agent",
+					"text": "/tool/romon/ssh address=02:00:00:00:00:99 user=s1-failures-key\nWelcome back!\n[s1-failures@romon-agent] >"
+				}
+			],
+			"port 3": {},
+			"target's log": []
+		},
+		{
+			"case": "the agent's own id",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:46:80:1E:64:E3 user=s1-failures-key",
+					"ms": 5027,
+					"at": "agent",
+					"text": "/tool/romon/ssh address=02:46:80:1E:64:E3 user=s1-failures-key\nWelcome back!\n[s1-failures@romon-agent] >"
+				}
+			],
+			"port 3": {},
+			"target's log": []
+		},
+		{
+			"case": "RoMON off on the agent",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-failures-key",
+					"ms": 5020,
+					"at": "agent",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-failures-key\nWelcome back!\n[s1-failures@romon-agent] >"
+				}
+			],
+			"port 3": {},
+			"target's log": []
+		},
+		{
+			"case": "RoMON off on the target",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-failures-key",
+					"ms": 5023,
+					"at": "agent",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-failures-key\nWelcome back!\n[s1-failures@romon-agent] >"
+				}
+			],
+			"port 3": {
+				"agent connect": 5
+			},
+			"target's log": []
+		},
+		{
+			"case": "a secret on the agent only",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-failures-key",
+					"ms": 5023,
+					"at": "agent",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-failures-key\nWelcome back!\n[s1-failures@romon-agent] >"
+				}
+			],
+			"port 3": {},
+			"target's log": []
+		},
+		{
+			"case": "the link down",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-failures-key",
+					"ms": 5028,
+					"at": "agent",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-failures-key\nWelcome back!\n[s1-failures@romon-agent] >"
+				}
+			],
+			"port 3": {
+				"agent connect": 5
+			},
+			"target's log": []
+		},
+		{
+			"case": "/ip/service ssh disabled on the target",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-failures-key",
+					"ms": 141,
+					"at": "target",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-failures-key\n  ěH\n     \u000b\n<banner>\n  MikroTik RouterOS 7.25.3 (c) 1999-2026       https://www.mikrotik.com/\nPress F1 for help\n[s1-failures-key@romon-target] >"
+				},
+				{
+					"did": "/quit",
+					"ms": 33,
+					"at": "agent",
+					"text": "/quit/quit\ninterrupted\nWelcome back!\n[s1-failures@romon-agent] >"
+				}
+			],
+			"port 3": {
+				"agent connect": 1,
+				"target accept": 1,
+				"agent ack": 33,
+				"agent data": 20,
+				"target ack": 20,
+				"target data": 32,
+				"agent close": 1,
+				"target close": 1
+			},
+			"target's log": [
+				"ssh,info: 8085a90 publickey accepted for user: s1-failures-key, fingerprint: SHA256:<key 4>",
+				"system,info,account: user s1-failures-key logged in from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh",
+				"system,info,account: user s1-failures-key logged out from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh"
+			]
+		},
+		{
+			"case": "a target user without ssh, by key",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-failures-nossh",
+					"ms": 183,
+					"at": "agent",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-failures-nossh\nWelcome back!\n[s1-failures@romon-agent] >"
+				}
+			],
+			"port 3": {
+				"agent connect": 1,
+				"target accept": 1,
+				"agent ack": 9,
+				"agent data": 9,
+				"target ack": 9,
+				"target data": 8,
+				"target close": 1,
+				"agent close": 1
+			},
+			"target's log": [
+				"ssh,info: 8085c70 publickey accepted for user: s1-failures-nossh, fingerprint: SHA256:<key 4>",
+				"system,error,critical: login failure for user s1-failures-nossh from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh"
+			]
+		},
+		{
+			"case": "the same by password",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-failures-nossh2",
+					"ms": 139,
+					"at": "password",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-failures-nossh2\npassword:"
+				},
+				{
+					"did": "password of s1-failures-nossh2",
+					"ms": 109,
+					"at": "password",
+					"text": "password:"
+				},
+				{
+					"did": "Ctrl-C",
+					"ms": 11,
+					"at": "agent",
+					"text": "Welcome back!\n[s1-failures@romon-agent] >"
+				}
+			],
+			"port 3": {
+				"agent connect": 1,
+				"target accept": 1,
+				"agent ack": 9,
+				"agent data": 8,
+				"target ack": 8,
+				"target data": 8,
+				"agent close": 1,
+				"target close": 1
+			},
+			"target's log": [
+				"system,error,critical: login failure for user s1-failures-nossh2 from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh"
+			]
+		},
+		{
+			"case": "a target user with address=192.0.2.1",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-failures-far",
+					"ms": 241,
+					"at": "target",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-failures-far\n  ěH\n     \u000b\n<banner>\n  MikroTik RouterOS 7.25.3 (c) 1999-2026       https://www.mikrotik.com/\nPress F1 for help\n(86 messages not shown)\n2026-12-31 22:05:09 system,error,critical login failure for user s1-login from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:05:49 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:05:49 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:05:49 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:05:49 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:06:31 ssh,critical SSH host key regenerated: SHA256:<key 3>\n2026-12-31 22:07:27 system,error,critical login failure for user s1-failures-nossh from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:07:31 system,error,critical login failure for user s1-failures-nossh2 from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n[s1-failures-far@romon-target] >"
+				},
+				{
+					"did": "/quit",
+					"ms": 33,
+					"at": "agent",
+					"text": "/quit/quit\ninterrupted\nWelcome back!\n[s1-failures@romon-agent] >"
+				}
+			],
+			"port 3": {
+				"agent connect": 1,
+				"target accept": 1,
+				"agent ack": 47,
+				"agent data": 20,
+				"target ack": 20,
+				"target data": 46,
+				"agent close": 1,
+				"target close": 1
+			},
+			"target's log": [
+				"ssh,info: 8079010 publickey accepted for user: s1-failures-far, fingerprint: SHA256:<key 4>",
+				"system,info,account: user s1-failures-far logged in from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh",
+				"system,info,account: user s1-failures-far logged out from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh"
+			]
+		},
+		{
+			"case": "an agent user without romon",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-failures-key",
+					"ms": 11,
+					"at": "agent",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-failures-key\nSSH error\nnot enough permissions (9)\n[s1-failures-noromon@romon-agent] >"
+				}
+			],
+			"port 3": {},
+			"target's log": []
+		},
+		{
+			"case": "none, again",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-failures-key",
+					"ms": 134,
+					"at": "target",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-failures-key\n  ěH\n     \u000b\n<banner>\n  MikroTik RouterOS 7.25.3 (c) 1999-2026       https://www.mikrotik.com/\nPress F1 for help\n2026-12-31 22:07:27 system,error,critical login failure for user s1-failures-nossh from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:07:31 system,error,critical login failure for user s1-failures-nossh2 from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n[s1-failures-key@romon-target] >"
+				},
+				{
+					"did": "/quit",
+					"ms": 34,
+					"at": "agent",
+					"text": "/quit/quit\ninterrupted\nWelcome back!\n[s1-failures@romon-agent] >"
+				}
+			],
+			"port 3": {
+				"agent connect": 1,
+				"target accept": 1,
+				"agent ack": 36,
+				"agent data": 20,
+				"target ack": 20,
+				"target data": 35,
+				"agent close": 1,
+				"target close": 1
+			},
+			"target's log": [
+				"ssh,info: 8085b30 publickey accepted for user: s1-failures-key, fingerprint: SHA256:<key 4>",
+				"system,info,account: user s1-failures-key logged in from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh",
+				"system,info,account: user s1-failures-key logged out from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh"
+			]
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"public keys": [
+			0,
+			0
+		],
+		"private keys": [
+			0,
+			0
+		],
+		"files": [
+			0,
+			0
+		],
+		"sessions": {
+			"agent": [],
+			"target": []
+		},
+		"trusted host keys": 0,
+		"agent": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"target": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"link port disabled": "false",
+		"ssh service disabled": "false"
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"public keys": [
+			0,
+			0
+		],
+		"private keys": [
+			0,
+			0
+		],
+		"files": [
+			0,
+			0
+		],
+		"sessions": {
+			"agent": [],
+			"target": []
+		},
+		"trusted host keys": 0,
+		"agent": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"target": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"link port disabled": "false",
+		"ssh service disabled": "false"
+	},
+	"writes": 47
+}

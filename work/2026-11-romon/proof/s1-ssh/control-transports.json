@@ -1,0 +1,483 @@
+{
+	"cases": [
+		{
+			"transport": "REST",
+			"login": "key",
+			"command": ":put hello",
+			"answer": {
+				"ms": 1,
+				"answer": "Error: romon-agent POST /tool/romon/ssh: 400 {\"detail\":\"Script Error: action cancelled. Terminal is not prompting.\",\"error\":400,\"message\":\"Bad Request\"}"
+			},
+			"frames on port 3": 0
+		},
+		{
+			"transport": "REST /execute",
+			"login": "key",
+			"command": ":put hello",
+			"answer": {
+				"ms": 1,
+				"answer": {
+					"ret": "Script Error: action cancelled. Terminal is not prompting. (/tool/romon/ssh; line 1)"
+				}
+			},
+			"frames on port 3": 0
+		},
+		{
+			"transport": "native API",
+			"login": "key",
+			"command": ":put hello",
+			"answer": {
+				"ms": 5,
+				"sentences": [
+					[
+						"!trap",
+						"=message=Script Error: action cancelled. Terminal is not prompting."
+					],
+					[
+						"!done"
+					]
+				]
+			},
+			"frames on port 3": 0
+		},
+		{
+			"transport": "SSH exec",
+			"login": "key",
+			"command": ":put hello",
+			"answer": {
+				"ms": 107,
+				"exit": 1,
+				"stdout": "Script Error: action cancelled. Terminal is not prompting. (/tool/romon/ssh; line 1)",
+				"stderr": ""
+			},
+			"frames on port 3": 0
+		},
+		{
+			"transport": "WinBox terminal",
+			"login": "key",
+			"command": ":put hello",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-transports-key command=\":put hello\"",
+					"ms": 137,
+					"at": "agent",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-transports-key command=\":put hello\"\nhello\nWelcome back!\n[s1-transports@romon-agent] >"
+				}
+			]
+		},
+		{
+			"transport": "SSH with a pty",
+			"login": "key",
+			"command": ":put hello",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-transports-key command=\":put hello\"",
+					"ms": 42,
+					"at": "agent",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-transports-key command=\":put hello\"\nhello\nWelcome back!\n[s1-transports@romon-agent] >"
+				}
+			]
+		},
+		{
+			"transport": "REST",
+			"login": "key",
+			"command": null,
+			"answer": {
+				"ms": 1,
+				"answer": "Error: romon-agent POST /tool/romon/ssh: 400 {\"detail\":\"Script Error: action cancelled. Terminal is not prompting.\",\"error\":400,\"message\":\"Bad Request\"}"
+			},
+			"frames on port 3": 0
+		},
+		{
+			"transport": "REST /execute",
+			"login": "key",
+			"command": null,
+			"answer": {
+				"ms": 1,
+				"answer": {
+					"ret": "Script Error: action cancelled. Terminal is not prompting. (/tool/romon/ssh; line 1)"
+				}
+			},
+			"frames on port 3": 0
+		},
+		{
+			"transport": "native API",
+			"login": "key",
+			"command": null,
+			"answer": {
+				"ms": 7,
+				"sentences": [
+					[
+						"!trap",
+						"=message=Script Error: action cancelled. Terminal is not prompting."
+					],
+					[
+						"!done"
+					]
+				]
+			},
+			"frames on port 3": 0
+		},
+		{
+			"transport": "SSH exec",
+			"login": "key",
+			"command": null,
+			"answer": {
+				"ms": 107,
+				"exit": 1,
+				"stdout": "Script Error: action cancelled. Terminal is not prompting. (/tool/romon/ssh; line 1)",
+				"stderr": ""
+			},
+			"frames on port 3": 0
+		},
+		{
+			"transport": "WinBox terminal",
+			"login": "key",
+			"command": null,
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-transports-key",
+					"ms": 135,
+					"at": "target",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-transports-key\n  ěH\n     \u000b\n<banner>\n  MikroTik RouterOS 7.25.3 (c) 1999-2026       https://www.mikrotik.com/\nPress F1 for help\n[s1-transports-key@romon-target] >"
+				},
+				{
+					"did": "/quit",
+					"ms": 32,
+					"at": "agent",
+					"text": "/quit/quit\ninterrupted\nWelcome back!\n[s1-transports@romon-agent] >"
+				}
+			]
+		},
+		{
+			"transport": "SSH with a pty",
+			"login": "key",
+			"command": null,
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-transports-key",
+					"ms": 225,
+					"at": "target",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-transports-key\n  ěH\n     \u000b\n<banner>\n  MikroTik RouterOS 7.25.3 (c) 1999-2026       https://www.mikrotik.com/\nPress F1 for help\n[s1-transports-key@romon-target] >"
+				},
+				{
+					"did": "/quit",
+					"ms": 31,
+					"at": "agent",
+					"text": "/quit/quit\ninterrupted\nWelcome back!\n[s1-transports@romon-agent] >"
+				}
+			]
+		},
+		{
+			"transport": "REST",
+			"login": "password",
+			"command": ":put hello",
+			"answer": {
+				"ms": 1,
+				"answer": "Error: romon-agent POST /tool/romon/ssh: 400 {\"detail\":\"Script Error: action cancelled. Terminal is not prompting.\",\"error\":400,\"message\":\"Bad Request\"}"
+			},
+			"frames on port 3": 0
+		},
+		{
+			"transport": "REST /execute",
+			"login": "password",
+			"command": ":put hello",
+			"answer": {
+				"ms": 2,
+				"answer": {
+					"ret": "Script Error: action cancelled. Terminal is not prompting. (/tool/romon/ssh; line 1)"
+				}
+			},
+			"frames on port 3": 0
+		},
+		{
+			"transport": "native API",
+			"login": "password",
+			"command": ":put hello",
+			"answer": {
+				"ms": 6,
+				"sentences": [
+					[
+						"!trap",
+						"=message=Script Error: action cancelled. Terminal is not prompting."
+					],
+					[
+						"!done"
+					]
+				]
+			},
+			"frames on port 3": 0
+		},
+		{
+			"transport": "SSH exec",
+			"login": "password",
+			"command": ":put hello",
+			"answer": {
+				"ms": 105,
+				"exit": 1,
+				"stdout": "Script Error: action cancelled. Terminal is not prompting. (/tool/romon/ssh; line 1)",
+				"stderr": ""
+			},
+			"frames on port 3": 0
+		},
+		{
+			"transport": "WinBox terminal",
+			"login": "password",
+			"command": ":put hello",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-transports-pass command=\":put hello\"",
+					"ms": 128,
+					"at": "password",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-transports-pass command=\":put hello\"\npassword:"
+				},
+				{
+					"did": "password of s1-transports-pass",
+					"ms": 118,
+					"at": "agent",
+					"text": "hello\nWelcome back!\n[s1-transports@romon-agent] >"
+				}
+			]
+		},
+		{
+			"transport": "SSH with a pty",
+			"login": "password",
+			"command": ":put hello",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-transports-pass command=\":put hello\"",
+					"ms": 43,
+					"at": "password",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-transports-pass command=\":put hello\"\npassword:"
+				},
+				{
+					"did": "password of s1-transports-pass",
+					"ms": 128,
+					"at": "agent",
+					"text": "hello\nWelcome back!\n[s1-transports@romon-agent] >"
+				}
+			]
+		},
+		{
+			"transport": "REST",
+			"login": "password",
+			"command": null,
+			"answer": {
+				"ms": 1,
+				"answer": "Error: romon-agent POST /tool/romon/ssh: 400 {\"detail\":\"Script Error: action cancelled. Terminal is not prompting.\",\"error\":400,\"message\":\"Bad Request\"}"
+			},
+			"frames on port 3": 0
+		},
+		{
+			"transport": "REST /execute",
+			"login": "password",
+			"command": null,
+			"answer": {
+				"ms": 2,
+				"answer": {
+					"ret": "Script Error: action cancelled. Terminal is not prompting. (/tool/romon/ssh; line 1)"
+				}
+			},
+			"frames on port 3": 0
+		},
+		{
+			"transport": "native API",
+			"login": "password",
+			"command": null,
+			"answer": {
+				"ms": 6,
+				"sentences": [
+					[
+						"!trap",
+						"=message=Script Error: action cancelled. Terminal is not prompting."
+					],
+					[
+						"!done"
+					]
+				]
+			},
+			"frames on port 3": 0
+		},
+		{
+			"transport": "SSH exec",
+			"login": "password",
+			"command": null,
+			"answer": {
+				"ms": 108,
+				"exit": 1,
+				"stdout": "Script Error: action cancelled. Terminal is not prompting. (/tool/romon/ssh; line 1)",
+				"stderr": ""
+			},
+			"frames on port 3": 0
+		},
+		{
+			"transport": "WinBox terminal",
+			"login": "password",
+			"command": null,
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-transports-pass",
+					"ms": 32,
+					"at": "password",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-transports-pass\npassword:"
+				},
+				{
+					"did": "password of s1-transports-pass",
+					"ms": 211,
+					"at": "target",
+					"text": "ěH\n     \u000b\n<banner>\n  MikroTik RouterOS 7.25.3 (c) 1999-2026       https://www.mikrotik.com/\nPress F1 for help\n[s1-transports-pass@romon-target] >"
+				},
+				{
+					"did": "/quit",
+					"ms": 32,
+					"at": "agent",
+					"text": "/quit/quit\ninterrupted\nWelcome back!\n[s1-transports@romon-agent] >"
+				}
+			]
+		},
+		{
+			"transport": "SSH with a pty",
+			"login": "password",
+			"command": null,
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-transports-pass",
+					"ms": 42,
+					"at": "password",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-transports-pass\npassword:"
+				},
+				{
+					"did": "password of s1-transports-pass",
+					"ms": 299,
+					"at": "target",
+					"text": "ěH\n     \u000b\n<banner>\n  MikroTik RouterOS 7.25.3 (c) 1999-2026       https://www.mikrotik.com/\nPress F1 for help\n[s1-transports-pass@romon-target] >"
+				},
+				{
+					"did": "/quit",
+					"ms": 52,
+					"at": "agent",
+					"text": "/quit/quit\ninterrupted\nWelcome back!\n[s1-transports@romon-agent] >"
+				}
+			]
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"public keys": [
+			0,
+			0
+		],
+		"private keys": [
+			0,
+			0
+		],
+		"files": [
+			0,
+			0
+		],
+		"sessions": {
+			"agent": [],
+			"target": []
+		},
+		"trusted host keys": 0,
+		"agent": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"target": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"link port disabled": "false",
+		"ssh service disabled": "false"
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"public keys": [
+			0,
+			0
+		],
+		"private keys": [
+			0,
+			0
+		],
+		"files": [
+			0,
+			0
+		],
+		"sessions": {
+			"agent": [],
+			"target": []
+		},
+		"trusted host keys": 0,
+		"agent": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"target": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"link port disabled": "false",
+		"ssh service disabled": "false"
+	},
+	"writes": 15
+}

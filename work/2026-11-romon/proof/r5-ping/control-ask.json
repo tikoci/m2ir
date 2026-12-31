@@ -1,0 +1,1059 @@
+{
+	"cases": [
+		{
+			"case": "3 of the default size",
+			"ms": 209,
+			"answer": [
+				{
+					"avg-rtt": "1ms",
+					"host": "02:49:E8:47:2C:DD",
+					"max-rtt": "1ms",
+					"min-rtt": "1ms",
+					"packet-loss": "0",
+					"received": "1",
+					"sent": "1",
+					"seq": "0",
+					"size": "32",
+					"status": "",
+					"time": "1ms"
+				},
+				{
+					"avg-rtt": "1ms",
+					"host": "02:49:E8:47:2C:DD",
+					"max-rtt": "1ms",
+					"min-rtt": "1ms",
+					"packet-loss": "0",
+					"received": "2",
+					"sent": "2",
+					"seq": "1",
+					"size": "32",
+					"status": "",
+					"time": "1ms"
+				},
+				{
+					"avg-rtt": "1ms",
+					"host": "02:49:E8:47:2C:DD",
+					"max-rtt": "1ms",
+					"min-rtt": "1ms",
+					"packet-loss": "0",
+					"received": "3",
+					"sent": "3",
+					"seq": "2",
+					"size": "32",
+					"status": "",
+					"time": "1ms"
+				}
+			],
+			"frames": [
+				{
+					"from": "agent",
+					"bytes": 106,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 10736,
+					"destination": 1,
+					"payload": "00000001 + 28 zeros"
+				},
+				{
+					"from": "target",
+					"bytes": 106,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 1,
+					"destination": 10736,
+					"payload": "00000001 + 28 zeros"
+				},
+				{
+					"from": "agent",
+					"bytes": 106,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 10736,
+					"destination": 1,
+					"payload": "00000002 + 28 zeros"
+				},
+				{
+					"from": "target",
+					"bytes": 106,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 1,
+					"destination": 10736,
+					"payload": "00000002 + 28 zeros"
+				},
+				{
+					"from": "agent",
+					"bytes": 106,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 10736,
+					"destination": 1,
+					"payload": "00000003 + 28 zeros"
+				},
+				{
+					"from": "target",
+					"bytes": 106,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 1,
+					"destination": 10736,
+					"payload": "00000003 + 28 zeros"
+				}
+			]
+		},
+		{
+			"case": "size 4",
+			"ms": 3,
+			"answer": [
+				{
+					"avg-rtt": "1ms",
+					"host": "02:49:E8:47:2C:DD",
+					"max-rtt": "1ms",
+					"min-rtt": "1ms",
+					"packet-loss": "0",
+					"received": "1",
+					"sent": "1",
+					"seq": "0",
+					"size": "4",
+					"status": "",
+					"time": "1ms"
+				}
+			],
+			"frames": [
+				{
+					"from": "agent",
+					"bytes": 78,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 31738,
+					"destination": 1,
+					"payload": "00000001"
+				},
+				{
+					"from": "target",
+					"bytes": 78,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 1,
+					"destination": 31738,
+					"payload": "00000001"
+				}
+			]
+		},
+		{
+			"case": "size 5",
+			"ms": 3,
+			"answer": [
+				{
+					"avg-rtt": "1ms",
+					"host": "02:49:E8:47:2C:DD",
+					"max-rtt": "1ms",
+					"min-rtt": "1ms",
+					"packet-loss": "0",
+					"received": "1",
+					"sent": "1",
+					"seq": "0",
+					"size": "5",
+					"status": "",
+					"time": "1ms"
+				}
+			],
+			"frames": [
+				{
+					"from": "agent",
+					"bytes": 79,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 29730,
+					"destination": 1,
+					"payload": "0000000100"
+				},
+				{
+					"from": "target",
+					"bytes": 79,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 1,
+					"destination": 29730,
+					"payload": "0000000100"
+				}
+			]
+		},
+		{
+			"case": "size 1436",
+			"ms": 3,
+			"answer": [
+				{
+					"avg-rtt": "1ms",
+					"host": "02:49:E8:47:2C:DD",
+					"max-rtt": "1ms",
+					"min-rtt": "1ms",
+					"packet-loss": "0",
+					"received": "1",
+					"sent": "1",
+					"seq": "0",
+					"size": "1436",
+					"status": "",
+					"time": "1ms"
+				}
+			],
+			"frames": [
+				{
+					"from": "agent",
+					"bytes": 1510,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 29197,
+					"destination": 1,
+					"payload": "00000001 + 1432 zeros"
+				},
+				{
+					"from": "target",
+					"bytes": 1510,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 1,
+					"destination": 29197,
+					"payload": "00000001 + 1432 zeros"
+				}
+			]
+		},
+		{
+			"case": "size 1437",
+			"ms": 2,
+			"answer": [
+				{
+					"avg-rtt": "1ms",
+					"host": "02:49:E8:47:2C:DD",
+					"max-rtt": "1ms",
+					"min-rtt": "1ms",
+					"packet-loss": "0",
+					"received": "1",
+					"sent": "1",
+					"seq": "0",
+					"size": "1437",
+					"status": "",
+					"time": "1ms"
+				}
+			],
+			"frames": [
+				{
+					"from": "agent",
+					"bytes": 1511,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 7337,
+					"destination": 1,
+					"payload": "00000001 + 1433 zeros"
+				},
+				{
+					"from": "target",
+					"bytes": 1511,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 1,
+					"destination": 7337,
+					"payload": "00000001 + 1433 zeros"
+				}
+			]
+		},
+		{
+			"case": "size 1440",
+			"ms": 3,
+			"answer": [
+				{
+					"avg-rtt": "1ms",
+					"host": "02:49:E8:47:2C:DD",
+					"max-rtt": "1ms",
+					"min-rtt": "1ms",
+					"packet-loss": "0",
+					"received": "1",
+					"sent": "1",
+					"seq": "0",
+					"size": "1440",
+					"status": "",
+					"time": "1ms"
+				}
+			],
+			"frames": [
+				{
+					"from": "agent",
+					"bytes": 1514,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 29910,
+					"destination": 1,
+					"payload": "00000001 + 1436 zeros"
+				},
+				{
+					"from": "target",
+					"bytes": 1514,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 1,
+					"destination": 29910,
+					"payload": "00000001 + 1436 zeros"
+				}
+			]
+		},
+		{
+			"case": "size 1441",
+			"ms": 3,
+			"answer": [
+				{
+					"avg-rtt": "1ms",
+					"host": "02:49:E8:47:2C:DD",
+					"max-rtt": "1ms",
+					"min-rtt": "1ms",
+					"packet-loss": "0",
+					"received": "1",
+					"sent": "1",
+					"seq": "0",
+					"size": "1441",
+					"status": "",
+					"time": "1ms"
+				}
+			],
+			"frames": [
+				{
+					"from": "agent",
+					"bytes": 1510,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 1,
+					"source": 14356,
+					"destination": 1,
+					"payload": "00000001 + 1432 zeros"
+				},
+				{
+					"from": "agent",
+					"bytes": 75,
+					"datagram": 0,
+					"offset": 1440,
+					"flags": 3,
+					"payload": " + 5 zeros"
+				},
+				{
+					"from": "target",
+					"bytes": 1510,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 1,
+					"source": 1,
+					"destination": 14356,
+					"payload": "00000001 + 1432 zeros"
+				},
+				{
+					"from": "target",
+					"bytes": 75,
+					"datagram": 0,
+					"offset": 1440,
+					"flags": 3,
+					"payload": " + 5 zeros"
+				}
+			]
+		},
+		{
+			"case": "size 2876",
+			"ms": 3,
+			"answer": [
+				{
+					"avg-rtt": "1ms",
+					"host": "02:49:E8:47:2C:DD",
+					"max-rtt": "1ms",
+					"min-rtt": "1ms",
+					"packet-loss": "0",
+					"received": "1",
+					"sent": "1",
+					"seq": "0",
+					"size": "2876",
+					"status": "",
+					"time": "1ms"
+				}
+			],
+			"frames": [
+				{
+					"from": "agent",
+					"bytes": 1510,
+					"datagram": 1,
+					"offset": 0,
+					"flags": 1,
+					"source": 5834,
+					"destination": 1,
+					"payload": "00000001 + 1432 zeros"
+				},
+				{
+					"from": "agent",
+					"bytes": 1510,
+					"datagram": 1,
+					"offset": 1440,
+					"flags": 3,
+					"payload": " + 1440 zeros"
+				},
+				{
+					"from": "target",
+					"bytes": 1510,
+					"datagram": 1,
+					"offset": 0,
+					"flags": 1,
+					"source": 1,
+					"destination": 5834,
+					"payload": "00000001 + 1432 zeros"
+				},
+				{
+					"from": "target",
+					"bytes": 1510,
+					"datagram": 1,
+					"offset": 1440,
+					"flags": 3,
+					"payload": " + 1440 zeros"
+				}
+			]
+		},
+		{
+			"case": "size 2877",
+			"ms": 2,
+			"answer": [
+				{
+					"avg-rtt": "1ms",
+					"host": "02:49:E8:47:2C:DD",
+					"max-rtt": "1ms",
+					"min-rtt": "1ms",
+					"packet-loss": "0",
+					"received": "1",
+					"sent": "1",
+					"seq": "0",
+					"size": "2877",
+					"status": "",
+					"time": "1ms"
+				}
+			],
+			"frames": [
+				{
+					"from": "agent",
+					"bytes": 1510,
+					"datagram": 2,
+					"offset": 0,
+					"flags": 1,
+					"source": 4150,
+					"destination": 1,
+					"payload": "00000001 + 1432 zeros"
+				},
+				{
+					"from": "agent",
+					"bytes": 1510,
+					"datagram": 2,
+					"offset": 1440,
+					"flags": 1,
+					"payload": " + 1440 zeros"
+				},
+				{
+					"from": "agent",
+					"bytes": 71,
+					"datagram": 2,
+					"offset": 2880,
+					"flags": 3,
+					"payload": "00"
+				},
+				{
+					"from": "target",
+					"bytes": 1510,
+					"datagram": 2,
+					"offset": 0,
+					"flags": 1,
+					"source": 1,
+					"destination": 4150,
+					"payload": "00000001 + 1432 zeros"
+				},
+				{
+					"from": "target",
+					"bytes": 1510,
+					"datagram": 2,
+					"offset": 1440,
+					"flags": 1,
+					"payload": " + 1440 zeros"
+				},
+				{
+					"from": "target",
+					"bytes": 71,
+					"datagram": 2,
+					"offset": 2880,
+					"flags": 3,
+					"payload": "00"
+				}
+			]
+		},
+		{
+			"case": "size 3000",
+			"ms": 3,
+			"answer": [
+				{
+					"avg-rtt": "1ms",
+					"host": "02:49:E8:47:2C:DD",
+					"max-rtt": "1ms",
+					"min-rtt": "1ms",
+					"packet-loss": "0",
+					"received": "1",
+					"sent": "1",
+					"seq": "0",
+					"size": "3000",
+					"status": "",
+					"time": "1ms"
+				}
+			],
+			"frames": [
+				{
+					"from": "agent",
+					"bytes": 1510,
+					"datagram": 3,
+					"offset": 0,
+					"flags": 1,
+					"source": 15652,
+					"destination": 1,
+					"payload": "00000001 + 1432 zeros"
+				},
+				{
+					"from": "agent",
+					"bytes": 1510,
+					"datagram": 3,
+					"offset": 1440,
+					"flags": 1,
+					"payload": " + 1440 zeros"
+				},
+				{
+					"from": "agent",
+					"bytes": 194,
+					"datagram": 3,
+					"offset": 2880,
+					"flags": 3,
+					"payload": " + 124 zeros"
+				},
+				{
+					"from": "target",
+					"bytes": 1510,
+					"datagram": 3,
+					"offset": 0,
+					"flags": 1,
+					"source": 1,
+					"destination": 15652,
+					"payload": "00000001 + 1432 zeros"
+				},
+				{
+					"from": "target",
+					"bytes": 1510,
+					"datagram": 3,
+					"offset": 1440,
+					"flags": 1,
+					"payload": " + 1440 zeros"
+				},
+				{
+					"from": "target",
+					"bytes": 194,
+					"datagram": 3,
+					"offset": 2880,
+					"flags": 3,
+					"payload": " + 124 zeros"
+				}
+			]
+		},
+		{
+			"case": "size 16000, three times",
+			"answered": "0",
+			"frames sent, and seen at the target": [
+				36,
+				16
+			],
+			"frames of the answers": 0,
+			"last piece": {
+				"from": "agent",
+				"bytes": 234,
+				"datagram": 6,
+				"offset": 15840,
+				"flags": 3,
+				"payload": " + 164 zeros"
+			}
+		},
+		{
+			"case": "size 32000, three times",
+			"answered": "0",
+			"frames sent, and seen at the target": [
+				69,
+				19
+			],
+			"frames of the answers": 0,
+			"last piece": {
+				"from": "agent",
+				"bytes": 394,
+				"datagram": 9,
+				"offset": 31680,
+				"flags": 3,
+				"payload": " + 324 zeros"
+			}
+		},
+		{
+			"case": "size 48000, three times",
+			"answered": "0",
+			"frames sent, and seen at the target": [
+				102,
+				41
+			],
+			"frames of the answers": 0,
+			"last piece": {
+				"from": "agent",
+				"bytes": 554,
+				"datagram": 12,
+				"offset": 47520,
+				"flags": 3,
+				"payload": " + 484 zeros"
+			}
+		},
+		{
+			"case": "size 64000, three times",
+			"answered": "0",
+			"frames sent, and seen at the target": [
+				135,
+				61
+			],
+			"frames of the answers": 0,
+			"last piece": {
+				"from": "agent",
+				"bytes": 714,
+				"datagram": 15,
+				"offset": 63360,
+				"flags": 3,
+				"payload": " + 644 zeros"
+			}
+		},
+		{
+			"case": "size 65531, three times",
+			"answered": "0",
+			"frames sent, and seen at the target": [
+				138,
+				53
+			],
+			"frames of the answers": 0,
+			"last piece": {
+				"from": "agent",
+				"bytes": 805,
+				"datagram": 18,
+				"offset": 64800,
+				"flags": 3,
+				"payload": " + 735 zeros"
+			}
+		},
+		{
+			"case": "size 65532, three times",
+			"answered": "0",
+			"frames sent, and seen at the target": [
+				138,
+				54
+			],
+			"frames of the answers": 0,
+			"last piece": {
+				"from": "agent",
+				"bytes": 806,
+				"datagram": 21,
+				"offset": 64800,
+				"flags": 3,
+				"payload": " + 736 zeros"
+			}
+		},
+		{
+			"case": "size 65535, three times",
+			"answered": "0",
+			"frames sent, and seen at the target": [
+				138,
+				42
+			],
+			"frames of the answers": 0,
+			"last piece": {
+				"from": "agent",
+				"bytes": 809,
+				"datagram": 24,
+				"offset": 64800,
+				"flags": 3,
+				"payload": " + 739 zeros"
+			}
+		},
+		{
+			"case": "three at once",
+			"source port and sequence": [
+				[
+					5927,
+					"00000001"
+				],
+				[
+					5927,
+					"00000002"
+				],
+				[
+					5927,
+					"00000003"
+				],
+				[
+					23669,
+					"00000001"
+				],
+				[
+					23669,
+					"00000002"
+				],
+				[
+					23669,
+					"00000003"
+				],
+				[
+					29592,
+					"00000001"
+				],
+				[
+					29592,
+					"00000002"
+				],
+				[
+					29592,
+					"00000003"
+				]
+			],
+			"datagrams": [
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0
+			]
+		},
+		{
+			"case": "an id nobody has",
+			"ms": 2000,
+			"answer": [
+				{
+					"host": "02:00:00:00:00:99",
+					"packet-loss": "100",
+					"received": "0",
+					"sent": "1",
+					"seq": "0",
+					"size": "32",
+					"status": "timeout"
+				},
+				{
+					"host": "02:00:00:00:00:99",
+					"packet-loss": "100",
+					"received": "0",
+					"sent": "2",
+					"seq": "1",
+					"size": "32",
+					"status": "timeout"
+				}
+			],
+			"frames": []
+		},
+		{
+			"case": "the agent's own id",
+			"ms": 1009,
+			"answer": [
+				{
+					"host": "02:46:80:1E:64:E3",
+					"packet-loss": "100",
+					"received": "0",
+					"sent": "1",
+					"seq": "0",
+					"size": "32",
+					"status": "timeout"
+				}
+			],
+			"frames": []
+		},
+		{
+			"case": "RoMON off on the agent",
+			"ms": 1,
+			"answer": "{\"detail\":\"failure: RoMON not running\",\"error\":400,\"message\":\"Bad Request\"}",
+			"frames": []
+		},
+		{
+			"case": "RoMON off on the target",
+			"ms": 2011,
+			"answer": [
+				{
+					"host": "02:49:E8:47:2C:DD",
+					"packet-loss": "100",
+					"received": "0",
+					"sent": "1",
+					"seq": "0",
+					"size": "32",
+					"status": "timeout"
+				},
+				{
+					"host": "02:49:E8:47:2C:DD",
+					"packet-loss": "100",
+					"received": "0",
+					"sent": "2",
+					"seq": "1",
+					"size": "32",
+					"status": "timeout"
+				}
+			],
+			"frames": [
+				{
+					"from": "agent",
+					"bytes": 106,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 30904,
+					"destination": 1,
+					"payload": "00000001 + 28 zeros"
+				},
+				{
+					"from": "agent",
+					"bytes": 106,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 30904,
+					"destination": 1,
+					"payload": "00000002 + 28 zeros"
+				}
+			]
+		},
+		{
+			"case": "the link down",
+			"ms": 2008,
+			"answer": [
+				{
+					"host": "02:49:E8:47:2C:DD",
+					"packet-loss": "100",
+					"received": "0",
+					"sent": "1",
+					"seq": "0",
+					"size": "32",
+					"status": "timeout"
+				},
+				{
+					"host": "02:49:E8:47:2C:DD",
+					"packet-loss": "100",
+					"received": "0",
+					"sent": "2",
+					"seq": "1",
+					"size": "32",
+					"status": "timeout"
+				}
+			],
+			"frames": [
+				{
+					"from": "agent",
+					"bytes": 106,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 13063,
+					"destination": 1,
+					"payload": "00000001 + 28 zeros"
+				},
+				{
+					"from": "agent",
+					"bytes": 106,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 13063,
+					"destination": 1,
+					"payload": "00000002 + 28 zeros"
+				}
+			]
+		},
+		{
+			"case": "a secret on the agent only",
+			"ms": 2009,
+			"answer": [
+				{
+					"host": "02:49:E8:47:2C:DD",
+					"packet-loss": "100",
+					"received": "0",
+					"sent": "1",
+					"seq": "0",
+					"size": "32",
+					"status": "timeout"
+				},
+				{
+					"host": "02:49:E8:47:2C:DD",
+					"packet-loss": "100",
+					"received": "0",
+					"sent": "2",
+					"seq": "1",
+					"size": "32",
+					"status": "timeout"
+				}
+			],
+			"frames": []
+		},
+		{
+			"case": "a secret on both, size 32",
+			"ms": 1008,
+			"answer": [
+				{
+					"avg-rtt": "1ms",
+					"host": "02:49:E8:47:2C:DD",
+					"max-rtt": "1ms",
+					"min-rtt": "1ms",
+					"packet-loss": "0",
+					"received": "1",
+					"sent": "1",
+					"seq": "0",
+					"size": "32",
+					"status": "",
+					"time": "1ms"
+				},
+				{
+					"avg-rtt": "1ms",
+					"host": "02:49:E8:47:2C:DD",
+					"max-rtt": "1ms",
+					"min-rtt": "1ms",
+					"packet-loss": "0",
+					"received": "2",
+					"sent": "2",
+					"seq": "1",
+					"size": "32",
+					"status": "",
+					"time": "1ms"
+				}
+			],
+			"frames": [
+				{
+					"from": "agent",
+					"bytes": 106,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 31425,
+					"destination": 1,
+					"payload": "00000001 + 28 zeros"
+				},
+				{
+					"from": "target",
+					"bytes": 106,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 1,
+					"destination": 31425,
+					"payload": "00000001 + 28 zeros"
+				},
+				{
+					"from": "agent",
+					"bytes": 106,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 31425,
+					"destination": 1,
+					"payload": "00000002 + 28 zeros"
+				},
+				{
+					"from": "target",
+					"bytes": 106,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 1,
+					"destination": 31425,
+					"payload": "00000002 + 28 zeros"
+				}
+			],
+			"digest fits": [
+				"S",
+				"S",
+				"S",
+				"S"
+			]
+		},
+		{
+			"case": "a secret on both, size 1437",
+			"ms": 3,
+			"answer": [
+				{
+					"avg-rtt": "1ms",
+					"host": "02:49:E8:47:2C:DD",
+					"max-rtt": "1ms",
+					"min-rtt": "1ms",
+					"packet-loss": "0",
+					"received": "1",
+					"sent": "1",
+					"seq": "0",
+					"size": "1437",
+					"status": "",
+					"time": "1ms"
+				}
+			],
+			"frames": [
+				{
+					"from": "agent",
+					"bytes": 1511,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 22323,
+					"destination": 1,
+					"payload": "00000001 + 1433 zeros"
+				},
+				{
+					"from": "target",
+					"bytes": 1511,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 1,
+					"destination": 22323,
+					"payload": "00000001 + 1433 zeros"
+				}
+			],
+			"digest fits": [
+				"S",
+				"S"
+			]
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true
+		},
+		"link port disabled": "false"
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true
+		},
+		"link port disabled": "false"
+	},
+	"writes": 16
+}

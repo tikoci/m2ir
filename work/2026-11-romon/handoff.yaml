@@ -6,26 +6,26 @@
 # were committed as the opening checkpoint on branch docs/romon-r0-plan, based
 # on origin/main b678ed9.
 # Refreshed 2026-12-29 for R0.1 (plan revision, sources, issues #24-#26).
-# Refreshed 2026-12-31 after the review and promotion of W5.
+# Refreshed 2026-12-31 after the live work of S1 and R5.
 # A handoff cannot name the commit that contains it, so resuming checks the
 # checkpoint label instead (plan, durable handoff rule):
 #   git log -1 --format=%s -- work/2026-11-romon/handoff.yaml
 # must start with the value of checkpoint below.
-checkpoint: "feat(romon): W5 reviewed and promoted"
+checkpoint: "feat(romon): S1 and R5 on the lab"
 # Machines this track created. A write needs no approval only on a machine
 # listed here with the same name and quickchr createdAt (plan, Lab shape).
 lab:
   machines: []
 r0_written_at: 53649dc81fe8f8bebec8b42e2e65ee0dddd03f2d
-base: 3bfeb17 (origin/main when the branch was cut)
-branch: research/romon-w5
-pr: 34
-git_status: "W5 review, corrections, promotion, fixtures, tests, ledger and this handoff committed and pushed in the commit whose subject starts with the checkpoint label; clean apart from the user's own .mcp.json edit"
+base: 65ad02e (origin/main when the branch was cut)
+branch: research/romon-s1-r5
+pr: null
+git_status: "S1 and R5 scripts, evidence, reports, ledger and this handoff committed and pushed in the commit whose subject starts with the checkpoint label; clean apart from the user's own .mcp.json edit"
 dirty_files: []
 slices:
-  done: [R0-harvest-static-plan, R0.1-relay-first-revision, S0, A-B-startup, L0-lab, W1-open-link, R1-header-census, R2-discover-tlv, pilot-blind-review, D-pilot, W2-routing, R3-secrets-discrimination, W2-R3-blind-review, W2-R3-promotion, W3-failures, R3-open-cases, W3-blind-review, W3-promotion, W4-lifetime, W4-blind-review, W4-promotion, T1-terminal, T1-blind-review, T1-promotion, W5-terminal-via-relay, W5-blind-review, W5-promotion]
-  in_progress: []
-  queued: [W6-winbox4-cdb, S1-romon-ssh, R4-forwarding-multihop, R5-ping-echo, R6-stream-engine, R7-ssh-stream, version-reruns, G-consumer-gate]
+  done: [R0-harvest-static-plan, R0.1-relay-first-revision, S0, A-B-startup, L0-lab, W1-open-link, R1-header-census, R2-discover-tlv, pilot-blind-review, D-pilot, W2-routing, R3-secrets-discrimination, W2-R3-blind-review, W2-R3-promotion, W3-failures, R3-open-cases, W3-blind-review, W3-promotion, W4-lifetime, W4-blind-review, W4-promotion, T1-terminal, T1-blind-review, T1-promotion, W5-terminal-via-relay, W5-blind-review, W5-promotion, S1-romon-ssh, R5-ping-echo]
+  in_progress: [S1-R5-blind-review, S1-R5-promotion]
+  queued: [W6-winbox4-cdb, R4-forwarding-multihop, R6-stream-engine, R7-ssh-stream, version-reruns, G-consumer-gate]
   retired: "R8 (WinBox agent) became track W; R9 (promotion) became D-pilot plus per-batch promotion in E"
 r0_record:
   complete: true
@@ -87,6 +87,9 @@ budgets_approved_vs_spent:
   W5-review-and-promotion: {approved: "0w+0r", spent: "0w+0r", result: "accepted with corrections; proof/w5-reviewer. streams.ts reads the raw captures again"}
   PR34-codex-rerun: {approved: "none set, own CHRs", spent: "74w+0r on a lab of its own, 10w of them the setup", result: "w5.ts chunks, ids, break and flood after the fixes, with the same answers, and break with a forced failure, which put the port back; proof/w5-terminal-relay/control-rerun.json"}
   PR34-codex-rerun-2: {approved: "none set, own CHRs", spent: "42w+0r on a lab of its own, 10w of them the setup", result: "w5.ts chunks and flood after codex's second check, with the same answers; `again` in control-rerun.json"}
+  S1-R5-lab: {approved: "none set, own CHRs", spent: "10w+0r", result: "same setup as L0; proof/s1-ssh/lab"}
+  S1-romon-ssh: {approved: "none set, own CHRs", spent: "about 440w+0r, 189w of them in the kept files", result: "consoles only, host keys, failures, ends, a lost link, the stream on port 3; proof/s1-ssh/report.yaml"}
+  R5-ping-echo: {approved: "none set, own CHRs", spent: "about 100w+0r, 49w of them in the kept files", result: "the echo port, datagrams in pieces, which ports there are; proof/r5-ping/report.yaml"}
   PR29-coderabbit-order: {approved: "none set, own CHRs", spent: "14w+0r", result: "r3.ts and w2.ts, shortened, with and without a final read-back that fails: only failed-* files when it does"}
   TOTAL: {approved: "695w+1r", spent: "709w+2r", note: "up to R3, without the three reruns"}
 counts_now:
@@ -97,7 +100,7 @@ counts_now:
   lint: "the parts of bun run lint:ci green after the W5 promotion"
 vm_state:
   all_stopped: true
-  detail: "romon-agent, romon-target and the link romon-l1 were removed after W5. To rebuild: harness/lab.ts up, then harness/lab-setup.ts <evidence dir> (10w). Credentials, RoMON secrets and raw captures are in ~/.local/state/m2ir-romon on the lab Mac"
+  detail: "romon-agent, romon-target and the link romon-l1 were removed after S1 and R5. To rebuild: harness/lab.ts up, then harness/lab-setup.ts <evidence dir> (10w). Credentials, RoMON secrets and raw captures are in ~/.local/state/m2ir-romon on the lab Mac"
   baselines_restored: "n/a, the lab is gone; read current-id on a new lab, it is not always ether2's MAC"
   assignments_next: {}
 tooling_lessons_new:
@@ -114,6 +117,12 @@ since_r0:
   - "winbox-ipc probe track landed on main: winbox-attributes Phase K (1dcb681) and jg-descriptors steps 0-5 (#14). The live-leg gate in the plan (sequenced after the winbox-ipc probe track) is now satisfied; live legs still need a per-leg yes. [Superseded 2026-12-29: see the write-gate note in since_r01.]"
   - "jg-descriptors README: WinBox 4 handler [13,4] f4 Via is a 13-value enum that includes romon; WinBox 4 login takes a RoMON agent; RoMON/MAC WinBox sessions were not run (jg-descriptors handoff not-run list). These are the first RoMON-adjacent leads from the winbox work and belong in the A-B-startup candidate ledger."
   - "jg-descriptors lists RoMON among write-has-effects / secret-bearing menus: keep the plan's secrets rule."
+since_s1:
+  - "Never list the agent's log unfiltered after /file/add: it holds the file's contents. A throwaway lab key was shown that way once and replaced. console.ts uploads over scp."
+  - "Password logins over SSH: after a few wrong ones the target refuses right ones for half a minute, REST and keys not. Wait between such cases (s1.ts recover and refused)."
+  - "The transcripts are in ~/.local/state/m2ir-romon/transcripts/s1, the raw captures of this lab are romon-*-20261231T2146*.pcap."
+  - "A frame to port 1 from port 1 leaves both routers echoing it until RoMON is switched off at one of them (r5.ts loops). Look for data frames before a leg that measures the link."
+  - "For version-reruns: s1.ts with a 6.49.23 target, which issue 26 asks for and this lab did not have."
 since_w5:
   - "Blind review (fresh-context subagent, user yes on 2026-12-31): ACCEPT WITH CORRECTIONS, proof/w5-reviewer, kept as written. Main corrections: the small-window ends of the runs not kept were the script's own; at least 9 of 20 links ended, not 8, two of them with a reset; a failed login is logged `via local` only through a link. Checked in the captures and transcripts before the promotion. In two points we differ, see the report's corrections."
   - "CodeRabbit on PR 34: seven minor points, all valid and fixed, see the report's corrections."
@@ -192,6 +201,6 @@ since_r01:
   - "Write gate (user, 2026-12-29): CHRs this track creates are test routers and need no write approval. Approval-free requires a live match on both name and quickchr createdAt against lab.machines; without that match (real hardware, another project's quickchr machine, or a reused name) a write needs a per-leg yes. This replaces the per-leg yes for every write leg in R0 and the first R0.1 commit; the since_r0 note above predates it."
   - "PR #17 codex review (gpt-6.2-sol, high) on 087d27c: credential-safe M2 record shape and a redaction check; ownership recorded by name + createdAt; checkpoint survives squash merge (PR title carries the label); B made offline with live checks moved to C; D scoped to the pilot; Rosetta changelog query fixed (description column; 0.12.0 gone); generated Rosetta output moved to rosetta-inventory.yaml; drop-one replay scoped; #26 gate uses its full done-when; grawity variants, tik4net scope, Rustbox tests, centrs #736 and unicast destinations recorded in source-inventory.yaml."
   - "PR #17 review: wire-identical wording replaced by static similarity; resume check moved from a SHA to the checkpoint label."
-next_action: "W5 is done and merged with PR 34. The lab is down. On the user's word S1 with R5 is next, on a new lab."
+next_action: "Blind review of S1 and R5 by a fresh-context subagent (user yes on 2026-12-31), then corrections and the promotion of ports 1 and 3, the pieces of a datagram and the port mark, then codex, PR ready, CodeRabbit, a final codex check."
 # Historical (R0). Superseded by next_action above; kept as the record.
 next_action_r0: "SUPERSEDED. R0 checkpoint is committed and pushed. Before A-B-startup: fold the since_r0 winbox leads into the candidate ledger (read work/2026-11-jg-descriptors/README.md and work/2026-11-winbox-attributes/handoff.yaml for RoMON-relevant findings), re-check the repo test/lint baseline (no longer 407/0; winbox-attributes recorded 421/0, jg-descriptors 625/0), then run A-B-startup (inventory generation, candidate ledger, harness skeleton, static entry-point pass). Live legs (R1+) are unblocked by sequencing but each needs the user's per-leg yes in that session."
