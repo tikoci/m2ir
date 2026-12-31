@@ -1,0 +1,191 @@
+{
+	"cases": [
+		{
+			"case": "direct: nothing sent",
+			"not acknowledged before": 0,
+			"came then": 8199,
+			"not acknowledged after": 8199
+		},
+		{
+			"case": "direct: still nothing",
+			"not acknowledged before": 8199,
+			"came then": 0,
+			"not acknowledged after": 8199
+		},
+		{
+			"case": "direct: 8193 left",
+			"not acknowledged before": 8193,
+			"came then": 0,
+			"not acknowledged after": 8193
+		},
+		{
+			"case": "direct: 8192 left",
+			"not acknowledged before": 8192,
+			"came then": 4095,
+			"not acknowledged after": 12287
+		},
+		{
+			"case": "direct: all",
+			"not acknowledged before": 0,
+			"came then": 12285,
+			"not acknowledged after": 12285
+		},
+		{
+			"case": "direct: one too many",
+			"not acknowledged before": -1,
+			"came then": 0,
+			"not acknowledged after": -1
+		},
+		{
+			"case": "direct: all, after that",
+			"not acknowledged before": 0,
+			"came then": 12285,
+			"not acknowledged after": 12285
+		},
+		{
+			"case": "direct: count of zero",
+			"not acknowledged before": 37860,
+			"came then": 0,
+			"not acknowledged after": 37860
+		},
+		{
+			"case": "direct: all, after zero",
+			"not acknowledged before": 0,
+			"came then": 12285,
+			"not acknowledged after": 12285
+		},
+		{
+			"case": "relayed: nothing sent",
+			"not acknowledged before": 0,
+			"came then": 8199,
+			"not acknowledged after": 8199
+		},
+		{
+			"case": "relayed: still nothing",
+			"not acknowledged before": 8199,
+			"came then": 0,
+			"not acknowledged after": 8199
+		},
+		{
+			"case": "relayed: 8193 left",
+			"not acknowledged before": 8193,
+			"came then": 0,
+			"not acknowledged after": 8193
+		},
+		{
+			"case": "relayed: 8192 left",
+			"not acknowledged before": 8192,
+			"came then": 4095,
+			"not acknowledged after": 12287
+		},
+		{
+			"case": "relayed: all",
+			"not acknowledged before": 0,
+			"came then": 12285,
+			"not acknowledged after": 12285
+		},
+		{
+			"case": "relayed: one too many",
+			"not acknowledged before": -1,
+			"came then": 0,
+			"not acknowledged after": -1
+		},
+		{
+			"case": "relayed: all, after that",
+			"not acknowledged before": 0,
+			"came then": 12285,
+			"not acknowledged after": 12285
+		},
+		{
+			"case": "relayed: count of zero",
+			"not acknowledged before": 37551,
+			"came then": 0,
+			"not acknowledged after": 37551
+		},
+		{
+			"case": "relayed: all, after zero",
+			"not acknowledged before": 0,
+			"came then": 12285,
+			"not acknowledged after": 12285
+		},
+		{
+			"case": "direct: 1500 lines, acknowledged after every read",
+			"lines, and all in order": [
+				1500,
+				true
+			],
+			"bytes": 41268,
+			"ms": 91,
+			"state": "prompt"
+		},
+		{
+			"case": "relayed: 1500 lines, acknowledged after every read",
+			"lines, and all in order": [
+				1500,
+				true
+			],
+			"bytes": 41268,
+			"ms": 178,
+			"state": "prompt"
+		},
+		{
+			"case": "direct: 20000 lines, acknowledged after every read",
+			"lines, and all in order": [
+				20000,
+				true
+			],
+			"bytes": 569271,
+			"ms": 4453,
+			"state": "prompt"
+		},
+		{
+			"case": "relayed: 20000 lines, acknowledged after every read",
+			"lines, and all in order": [
+				20000,
+				true
+			],
+			"bytes": 569271,
+			"ms": 6901,
+			"state": "prompt"
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		],
+		"romon": [
+			"true",
+			"true"
+		],
+		"link port disabled": "false"
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		],
+		"romon": [
+			"true",
+			"true"
+		],
+		"link port disabled": "false"
+	},
+	"writes": 5
+}

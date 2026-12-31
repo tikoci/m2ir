@@ -1,0 +1,70 @@
+# cspell:ignore mepty unacked writev jiffies dgram recvspace EINTR
+complete: true
+date: 2026-12-31
+worker: coordinator
+leg: W5-terminal-via-relay
+verdict: "COMPLETE 128w+0r in the kept files, not reviewed yet: through a link the WinBox terminal is that of a direct session, but for four things. It needs the policy local too, it outlives the client, an idle one needs requests to stay, and output that comes too fast ends the whole link. Two faults of the client turned up on the way, one of them in the canonical transport rule"
+spend: { approved: "none set, own CHRs", spent: "128w+0r in the kept runs (same 3, flow 5, flood 32, held 3, stop 3, ids 7, rights 26, ends 14, after 6, limit 3, break 19, chunks 2, idle 2), 10w for the lab, about 230w for runs that were repeated or replaced. Sessions were not counted" }
+tooling:
+  script: "w5.ts, one part per run, on harness/leg.ts and harness/terminal.ts; trim.ts cuts the transcripts for the repo"
+  shape: "each part has users of its own name, removed after it; before and after are equal in every kept file"
+  validation: "the commands each part declares passed centrs explain (explain-*.json); what was typed into the terminals was not checked"
+coverage: "one agent and one target, x86 CHRs, RouterOS 7.25.3 both, on one Mac. `direct` is a session to the target itself"
+lab_limit: "quickchr links the two routers by Unix datagram sockets, whose buffer is 4 KB on macOS, so bursts of more than about three full frames lose some. RoMON sends them again, and all output came complete and in order, but how fast and how often a link ends under load is this lab's, not that of a real network"
+static:
+  method: "objdump of nova/bin/mproxy, 7.25.3 x86 (sha256 bbcf8d53..., as in source-inventory.yaml)"
+  reads:
+    send: "0x804fe9e cuts a message into chunks of up to 255 bytes and hands all to writev (0x804fff8). It keeps no queue: any error but EINTR, a full socket buffer included, is logged and closes the session (0x805001c to 0x80500f8, 0x804fc7e). Nothing is sent after a last chunk that is full"
+    receive: "0x804fb0c passes on each chunk as it comes and looks at no chunk length for the end of a message"
+    slots: "the numbers W4 measured are there: 100 sessions and 150 jiffies, 1.5 s, at 0x8050f60; 120 s at 0x8051039; 180 s at 0x8051093. A login over MAC-TCP passes 10000 jiffies, 100 s, instead (0x80531c1), not tried"
+proven:
+  - "P-w5-same: at [2, link, 76] thirteen cases gave the same answers and the same output as at [76]: login, input with and without a request id, resize, Ctrl-C, an unknown id and command, close, close again, /quit, Ctrl-D, a login without a size and one with a wrong password. Relayed messages only have more keys, 0xff000b, 0xff0013 and 0xff001b (same)"
+  - "P-w5-time: a key's echo took 1.2 ms in the middle and 3.2 at most, against 0.6 and 1.5 directly, 60 keys each; the time to the prompt was the same, 10 and 11 ms (same)"
+  - "P-w5-window: the window has the same limits to the byte: 8193 left stops, 8192 lets one piece out, a count one too high or 0 keeps it stopped. 20000 lines, 569271 bytes, came complete and in order in 6.9 s, 4.5 directly (flow)"
+  - "P-w5-ids: the agent's own terminal and one on the target both had id 78, so the id alone does not tell them apart. Five terminals, of two links, another session, a direct one and the agent's own, printed at once and each got its own 39 lines only. The id of a link's terminal is refused with 0xfe0004 from another link and from a direct session, and a link of another session with 0xfe0002 and no request id (ids)"
+  - "P-w5-local: a terminal through a link needs the policy local of the target's user, beside winbox and telnet. With all policies but local it is answered `ok` and ends at `Login: `, and the target logs `login failure for user ... via local`; with winbox, telnet and local it gets a prompt. Directly winbox and telnet are enough. Tried before that, each of the 15 other policies alone beside winbox and telnet: through the link only local worked, directly all did (rights)"
+  - "P-w5-agent-rights: the agent's user needs no telnet: with winbox and romon only, a terminal on the agent is refused with 0xfe0009 and one on the target works (rights)"
+  - "P-w5-shown: the target lists the link with by-romon and `via` winbox and the terminal as a row of its own with `via` console, and logs both logins (rights)"
+  - "P-w5-ends: closing the terminal leaves the link. Removing the terminal's row sends the close message, removing the link's row, by the client or on the target, sends only the logout of the link, no close for the terminal. After either the terminal and its row are gone (ends)"
+  - "P-w5-orphan: when the client closes its session to the agent, when that session is removed there, or when the agent's RoMON goes off, the link's and the terminal's rows were still on the target 4 s later, and the running command went on to its end, 3 of 3. No client can reach that terminal any more (ends)"
+  - "P-w5-after: a command goes on after its terminal is closed in 6 of 10 cases, 6 or 7 of 10 when the link or session ends; the same directly and relayed, for a wait and for a loop that prints (after). T1 had about half"
+  - "P-w5-limit: the 25 places are the target's and count both kinds: 13 through a link and 12 direct ones got a prompt, the next of either kind did not. 25 terminals of a client that is gone kept the places until their link's row was removed (limit)"
+  - "P-w5-idle: a quiet terminal's link ended with the agent's sweep after 148 s, also with an acknowledgement every 50 s that had no request id. With the same acknowledgement as a request it lived through two sweeps, 331 s, as did a terminal that printed a line every 50 s, and one that printed after its client had gone (idle, one link each)"
+  - "P-w5-stop: Ctrl-C gave a new prompt in 27 of 27 cases, 14 direct and 13 relayed. `interrupted` came for scripts of several commands and loops only, not for :delay, /ping, print follow, monitor-traffic or a pager. A new prompt comes right after `ESC [ 9999 B`, with or without `ESC [ K`. None of the stopped commands reached its log line, and on-error did not run (stop)"
+  - "P-w5-stop-late: a loop that prints without a pause can go on long after Ctrl-C: 34 of the 43 flood terminals whose link lived had no new prompt within 4 s (flood)"
+  - "P-w5-held: output that the window holds back is lost when the shell ends, directly too. With nothing acknowledged 295 of 350 to 600 lines came, then the close, without an error. With every read acknowledged 400 lines came whole directly and 362 of them relayed; of 600 it was 529 and 373 (held)"
+  - "P-w5-flood: lines printed as fast as the router can, each a message of its own, ended the link in 8 of 20 runs of 2 s, up to 4 s after Ctrl-C included; directly in none of 8. By the code the target's end closes when its socket buffer is full. The window does not help, as it counts terminal bytes and not messages: lines of 2 and 7 bytes ended it before 8 KB had come (flood)"
+  - "P-w5-small-window: a client can make the window smaller by acknowledging less than it got, modulo 2^32. With 8192 less, a window of 0, none of 16 runs ended the link, and with lines of 2 and 7 bytes more came in the same time, 120 to 263 KB against 1 to 6 KB, since the router then gathers lines into bigger messages. With 7492 less, 0 of 4 (flood)"
+  - "P-w5-break: the link port off for 2 s: lines every 40 and 500 ms all came afterwards, 60 to 73 ms after it was on again; with a line every 10 ms the link ended 2.5 s after the start. Off for 8 s it ended after 2.7 to 5.3 s, the sooner the more was printed, and a link with nothing to send lived. Lines that came were in order, and the command did not go on after the link had ended (break, one try each)"
+  - "P-w5-chunk-end: a message whose last chunk is full, 3570 bytes in 14 chunks, comes from the router without an empty chunk after it, 2 of 2, and the router takes one either way, 4 of 4 each. The reader our tools share waited for a shorter chunk and failed with `continuation tag 6`: seen once in the flood, and again on purpose with the old reader (chunks)"
+disproven:
+  - "T1's advice to wait for `interrupted` after Ctrl-C"
+  - "that a chunk of 255 bytes is always followed by another of the same message (transport.yaml, winbox-chunk.ksy)"
+  - "our own first correction of that, that the announced length covers all but its two bytes: in an encrypted message the IV is not counted either. The live run showed it"
+unresolved:
+  - "U-w5-local: why the login program wants local through a link. The target logs both kinds as `via local`, and the login message differs only in the keys above. Where the check is was not found"
+  - "U-w5-flood-real: how often fast output ends a link on real interfaces. Next: two routers on hardware, or a lab link that does not drop; needs the user's yes"
+  - "U-w5-orphan-end: a terminal that prints after its client has gone should stop when 8 KB are not acknowledged, and its link then fall to the sweep. From the window rule, not tried"
+  - "U-w5-versions: 7.25.3 on both ends only"
+notes:
+  - "For centrs, advice and not router behaviour: tell terminals by path and id. Close the terminal, then remove the link's own row, before closing the session: nothing else cleans up, and what is left holds places. Keep an idle terminal with a request at least every 100 s. Give the target's user local beside telnet and winbox. Acknowledge 8192 less than received, which in the lab ended far fewer links and was faster for short lines; the exact count is fine for a person typing. Wait for the prompt before /quit"
+  - "`:delay 5ms` does not wait, so the 5 ms case of break had printed all before the port went off: it is the link with nothing to send"
+  - "The full transcripts, over 20 MB, are in LAB_DIR/transcripts/w5 on the lab Mac; same, ids, rights and ends are here, cut"
+corrections:
+  - "flood was first run with a test for the end that took any link's logout. That run and one more with small windows are not kept. They say less for small windows than the kept file: 3 of 16 links ended with a window of 256 bytes, 1 of 4 with 2700 and 1 of 16 with 0. So a small window makes it rare, not impossible"
+  - "one of the 9 runs control-flood.json counts as ended was the reader's fault above, not the link's; the count of 8 here leaves it out"
+  - "rights had the 15 policies one at a time in an earlier run; the kept file has the six groups that decide it"
+evidence_paths:
+  - work/2026-11-romon/proof/w5-terminal-relay/control-same.json
+  - work/2026-11-romon/proof/w5-terminal-relay/control-flow.json
+  - work/2026-11-romon/proof/w5-terminal-relay/control-flood.json
+  - work/2026-11-romon/proof/w5-terminal-relay/control-held.json
+  - work/2026-11-romon/proof/w5-terminal-relay/control-stop.json
+  - work/2026-11-romon/proof/w5-terminal-relay/control-ids.json
+  - work/2026-11-romon/proof/w5-terminal-relay/control-rights.json
+  - work/2026-11-romon/proof/w5-terminal-relay/control-ends.json
+  - work/2026-11-romon/proof/w5-terminal-relay/control-after.json
+  - work/2026-11-romon/proof/w5-terminal-relay/control-limit.json
+  - work/2026-11-romon/proof/w5-terminal-relay/control-break.json
+  - work/2026-11-romon/proof/w5-terminal-relay/control-idle.json
+  - work/2026-11-romon/proof/w5-terminal-relay/control-chunks.json

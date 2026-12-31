@@ -129,6 +129,10 @@ export type TerminalState =
 	| "closed"
 	| "busy";
 
+/** What comes right before a prompt that is new, and never before its echo. */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: ESC starts every sequence
+export const NEW_PROMPT = /\x1b\[9999B(?:\x1b\[K)?\[/;
+
 export class Terminal {
 	/** Everything the router printed, escape sequences included. */
 	output = "";
@@ -221,19 +225,20 @@ export class Terminal {
 	}
 
 	/**
-	 * Stop a running command: Ctrl-C, then wait for `interrupted` and the prompt
-	 * after it. A prompt alone can be the old one or part of the command's echo.
-	 * "busy" means that this was not seen, also when the command had just ended.
+	 * Stop a running command: Ctrl-C, then wait for a prompt that is new. Only a
+	 * new one comes right after `ESC [ 9999 B`; the echo of a long command draws
+	 * the old one again without it. `interrupted` is printed for some commands
+	 * only (W5 stop). "busy" means that no new prompt came in time.
 	 */
 	async interrupt(timeoutMs: number): Promise<TerminalState> {
 		const at = this.output.length;
 		await this.type("\x03");
-		const stopped = () => /\binterrupted\r\n/.test(this.output.slice(at));
+		const isNew = () => NEW_PROMPT.test(this.output.slice(at));
 		const state = await this.readUntil(
-			(s) => s === "closed" || (s !== "busy" && stopped()),
+			(s) => s === "closed" || (s === "prompt" && isNew()),
 			timeoutMs,
 		);
-		return state === "closed" || stopped() ? state : "busy";
+		return state === "closed" || isNew() ? state : "busy";
 	}
 
 	resize(columns: number, rows: number): Promise<void> {

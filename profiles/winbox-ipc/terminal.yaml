@@ -25,6 +25,8 @@ evidence:
     ref: "fixtures/winbox-ipc/7.25.3-terminal.jsonl"
   - source: sample
     ref: "work/2026-11-romon/proof/t1-terminal/report.yaml, reviewed blind in proof/t1-reviewer"
+  - source: sample
+    ref: "work/2026-11-romon/proof/w5-terminal-relay/report.yaml: Ctrl-C, output lost at the end, and the policy local; not reviewed yet"
   - source: code
     ref: "RouterOS 7.25.3 and 6.49.23 x86 nova/bin/mepty and 7.25.3 nova/bin/login; addresses in work/2026-11-romon/proof/t1-terminal/report.yaml"
   - source: code
@@ -140,9 +142,12 @@ policies:
   by-connection-type: { 0: telnet, 1: test, 2: test, 3: test }
   notes: |
     Tried for types 0 and 1, each with the 16 policies other than winbox left
-    out one at a time. Types 2 and 3 are by the code. The policy named local is
-    not the one. By the code the policy is tested again on every later command,
-    where a miss gives 0xfe0004.
+    out one at a time. Types 2 and 3 are by the code. By the code the policy is
+    tested again on every later command, where a miss gives 0xfe0004.
+    On a direct session telnet and winbox are enough for a prompt. Through a
+    RoMON link the target's user needs the policy local too: without it the
+    login is answered `ok` and the terminal ends at `Login: `, as after a wrong
+    password.
 
 refused-login: |
   For connection type 0. A wrong or missing password is answered `ok` with an
@@ -199,13 +204,17 @@ closing:
     before a log line was closed 50 or 400 ms after it was typed: the line was
     in the log in 13 of 24, and on a second lab, with the ways taken in turn, in
     19 of 36 closed with a request id and 18 of 36 without. After Ctrl-C it
-    was in none of 36; in the 12 of these with a transcript the terminal had
-    printed `interrupted` and a new prompt before the close. So to stop such a
-    command, send Ctrl-C and wait for both. A prompt alone can be the old one,
-    or part of the command's echo.
+    was in none of 36. So to stop such a command, send Ctrl-C and wait for a new
+    prompt. A new one comes right after `ESC [ 9999 B`, with `ESC [ K` between
+    them or not; the old one, drawn again with the echo, does not. `interrupted`
+    is no sign to wait for: scripts and loops print it, a single command such as
+    `:delay`, `/ping` or a pager does not. A loop that prints without a pause
+    went on for up to 4 s and more after Ctrl-C, so keep reading.
   notes: |
-    By the code output still held back by the window may be lost when the
-    program ends. Not tried.
+    Output still held back by the window is lost when the program ends: after
+    600 lines and `/quit` with nothing acknowledged 295 came, then the close,
+    without an error. With every read acknowledged lines were still missing from
+    450 on. Wait for the prompt before `/quit`.
 
 several-terminals: |
   Each login opens one more terminal, with a row of its own in /user/active.
@@ -252,6 +261,12 @@ versions-read:
     different: "an id is not compared with the session that opened it; login key 11 is not read; connection type 4"
 
 revision-history:
+  - date: 2026-12-31
+    belief: "Ctrl-C has worked when `interrupted` and a new prompt came"
+    outcome: refuted
+    evidence:
+      - source: sample
+        ref: "work/2026-11-romon/proof/w5-terminal-relay/control-stop.json: a new prompt in 27 of 27, `interrupted` for scripts and loops only"
   - date: 2026-12-30
     belief: "terminal type, columns and rows are at keys 2, 3 and 4 of the login"
     outcome: refuted

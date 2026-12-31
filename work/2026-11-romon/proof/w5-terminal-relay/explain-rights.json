@@ -1,0 +1,22 @@
+[
+	{
+		"command": "/user/add name=w5-any group=full password=PLACEHOLDER",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/user/active/remove numbers=*10",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/user/group/add name=w5-rights policy=winbox,romon,!telnet",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/user/group/set numbers=w5-rights policy=winbox,telnet,!read",
+		"ok": true,
+		"verdict": "pass"
+	}
+]

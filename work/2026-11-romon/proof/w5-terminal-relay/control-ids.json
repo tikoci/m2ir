@@ -1,0 +1,117 @@
+{
+	"cases": [
+		{
+			"case": "five terminals printing at once",
+			"ids": {
+				"link 1": 78,
+				"link 2 of the same session": 79,
+				"link of another session": 80,
+				"direct": 81,
+				"the agent's own": 78
+			},
+			"lines, and only its own": [
+				[
+					39,
+					true
+				],
+				[
+					39,
+					true
+				],
+				[
+					39,
+					true
+				],
+				[
+					39,
+					true
+				],
+				[
+					39,
+					true
+				]
+			]
+		},
+		{
+			"case": "input for the terminal of link 1, from link 2 of the same session",
+			"answer": {
+				"status": "router-error",
+				"ms": 2,
+				"errno": "0xfe0004",
+				"errstr": null
+			}
+		},
+		{
+			"case": "input for the terminal of link 1, from a link of another session",
+			"answer": {
+				"status": "router-error",
+				"ms": 2,
+				"errno": "0xfe0004",
+				"errstr": null
+			}
+		},
+		{
+			"case": "input for the terminal of link 1, from a direct session",
+			"answer": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0004",
+				"errstr": null
+			}
+		},
+		{
+			"case": "input through link 1 itself, from another session",
+			"answer": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0002",
+				"errstr": null
+			},
+			"request id in the answer": false
+		},
+		{
+			"case": "the terminal of link 1 after that",
+			"state": "prompt",
+			"new output": ""
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		],
+		"romon": [
+			"true",
+			"true"
+		],
+		"link port disabled": "false"
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		],
+		"romon": [
+			"true",
+			"true"
+		],
+		"link port disabled": "false"
+	},
+	"writes": 7
+}

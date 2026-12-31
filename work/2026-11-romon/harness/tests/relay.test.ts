@@ -241,23 +241,31 @@ describe("terminal", () => {
 		expect([0xfe0001, 5, 6].map((k) => value(resize, k))).toEqual([3, 120, 40]);
 	});
 
-	test("interrupt waits for `interrupted` and the prompt after it", async () => {
+	test("interrupt waits for a prompt that is new", async () => {
 		const prompt = "[lab@romon] > ";
+		const fresh = `\r\r\r\x1b[9999B\x1b[K${prompt}`;
 		const router = new FakeRouter(login);
 		const { t } = await open(router);
-		router.push(output(3, prompt));
+		router.push(output(3, fresh));
 		expect(await t.readUntil((x) => x === "prompt", 500)).toBe("prompt");
 		await t.type(":delay 9s\r");
-		// The old prompt, and one drawn again with the echo, are not enough.
+		// Not enough: the old prompt, with a line end, or drawn again by the echo
+		// of a long command.
 		expect(await t.interrupt(60)).toBe("busy");
-		// A long command is echoed over two lines, each drawn again.
-		router.push(output(3, `\r${prompt}:delay\r\n\r${prompt}`));
-		expect(await t.interrupt(60)).toBe("busy");
-		setTimeout(() => router.push(output(3, `\rinterrupted\r\n${prompt}`)), 30);
-		expect(await t.interrupt(500)).toBe("prompt");
-		// Nor is the old prompt with a new line end, or `interrupted` alone.
 		router.push(output(3, "\r\n"));
 		expect(await t.interrupt(60)).toBe("busy");
+		router.push(output(3, `\r${prompt}:delay\r\n\r${prompt}`));
+		expect(await t.interrupt(60)).toBe("busy");
+		// As the router prints it, with and without `interrupted` and `ESC [ K`.
+		for (const s of [
+			`\r${fresh}`,
+			`\rinterrupted\r\n${fresh}`,
+			`\x1b[K\r\n\r\x1b[9999B${prompt}`,
+		]) {
+			router.push(output(3, ":delay 9s\r\n"));
+			setTimeout(() => router.push(output(3, s)), 30);
+			expect(await t.interrupt(500)).toBe("prompt");
+		}
 		router.push(output(3, "\rinterrupted\r\n"));
 		expect(await t.interrupt(60)).toBe("busy");
 	});

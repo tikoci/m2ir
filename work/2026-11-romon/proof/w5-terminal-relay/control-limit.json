@@ -1,0 +1,74 @@
+{
+	"cases": [
+		{
+			"case": "13 through a link, then direct ones until one got no prompt",
+			"direct with a prompt": 12,
+			"the next one": "login"
+		},
+		{
+			"case": "one more through the link",
+			"state": "login"
+		},
+		{
+			"case": "25 through the link, then a direct one",
+			"state": "login"
+		},
+		{
+			"case": "2 s after the client closed its session to the agent",
+			"a direct one": "login",
+			"rows of the user, by via": [
+				[
+					"winbox",
+					2
+				],
+				[
+					"console",
+					25
+				]
+			]
+		},
+		{
+			"case": "after the link's row was removed",
+			"a direct one": "prompt"
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		],
+		"romon": [
+			"true",
+			"true"
+		],
+		"link port disabled": "false"
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		],
+		"romon": [
+			"true",
+			"true"
+		],
+		"link port disabled": "false"
+	},
+	"writes": 3
+}

@@ -1,0 +1,327 @@
+{
+	"cases": [
+		{
+			"case": "login, to the prompt",
+			"same answer and output": true,
+			"seen": {
+				"state": "prompt",
+				"bytes of output": 687
+			},
+			"kinds of message": [
+				4,
+				3
+			],
+			"keys only relayed": [
+				"0xff000b 0x9",
+				"0xff0013 0x18",
+				"0xff001b 0x9"
+			],
+			"keys only direct": [
+				"0xff000b 0x8"
+			]
+		},
+		{
+			"case": "input with the count",
+			"same answer and output": true,
+			"seen": {
+				"bytes of output": 205
+			},
+			"kinds of message": [
+				1,
+				1
+			],
+			"keys only relayed": [
+				"0xff000b 0x9",
+				"0xff0013 0x18",
+				"0xff001b 0x9"
+			],
+			"keys only direct": []
+		},
+		{
+			"case": "input as a request, without key 3",
+			"same answer and output": true,
+			"seen": {
+				"answer": {
+					"status": "ok",
+					"errno": null,
+					"errstr": null
+				},
+				"bytes of output": 77
+			},
+			"kinds of message": [
+				2,
+				2
+			],
+			"keys only relayed": [
+				"0xff000b 0x9",
+				"0xff0013 0x18",
+				"0xff001b 0x9"
+			],
+			"keys only direct": []
+		},
+		{
+			"case": "resize to 60 by 20, then a long line",
+			"same answer and output": true,
+			"seen": {
+				"answer": {
+					"status": "ok",
+					"errno": null,
+					"errstr": null
+				},
+				"after Ctrl-C": "\u001b[m\r\n\r\r\r\r\u001b[9999B\u001b[K[\u001b[m\u001b[36mw5-same\u001b[m@\u001b[m\u001b[32mromon-target\u001b[m] > ",
+				"bytes of output": 474
+			},
+			"kinds of message": [
+				2,
+				2
+			],
+			"keys only relayed": [
+				"0xff000b 0x9",
+				"0xff0013 0x18",
+				"0xff001b 0x9"
+			],
+			"keys only direct": []
+		},
+		{
+			"case": "a running command stopped with interrupt()",
+			"same answer and output": true,
+			"seen": {
+				"state": "prompt",
+				"bytes of output": 61
+			},
+			"kinds of message": [
+				1,
+				1
+			],
+			"keys only relayed": [
+				"0xff000b 0x9",
+				"0xff0013 0x18",
+				"0xff001b 0x9"
+			],
+			"keys only direct": []
+		},
+		{
+			"case": "an id nobody has",
+			"same answer and output": true,
+			"seen": {
+				"answer": {
+					"status": "router-error",
+					"errno": "0xfe0004",
+					"errstr": null
+				}
+			},
+			"kinds of message": [
+				1,
+				1
+			],
+			"keys only relayed": [
+				"0xff000b 0x9",
+				"0xff0013 0x18",
+				"0xff001b 0x9"
+			],
+			"keys only direct": []
+		},
+		{
+			"case": "a command nobody has",
+			"same answer and output": true,
+			"seen": {
+				"answer": {
+					"status": "router-error",
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			"kinds of message": [
+				1,
+				1
+			],
+			"keys only relayed": [
+				"0xff000b 0x9",
+				"0xff0013 0x18",
+				"0xff001b 0x9"
+			],
+			"keys only direct": []
+		},
+		{
+			"case": "close, as a request",
+			"same answer and output": true,
+			"seen": {
+				"answer": {
+					"status": "ok",
+					"errno": null,
+					"errstr": null
+				}
+			},
+			"kinds of message": [
+				1,
+				1
+			],
+			"keys only relayed": [
+				"0xff000b 0x9",
+				"0xff0013 0x18",
+				"0xff001b 0x9"
+			],
+			"keys only direct": []
+		},
+		{
+			"case": "close again",
+			"same answer and output": true,
+			"seen": {
+				"answer": {
+					"status": "router-error",
+					"errno": "0xfe0004",
+					"errstr": null
+				}
+			},
+			"kinds of message": [
+				2,
+				1
+			],
+			"keys only relayed": [
+				"0xff000b 0x9",
+				"0xff0013 0x18",
+				"0xff001b 0x9"
+			],
+			"keys only direct": [
+				"0xff0007 0x8",
+				"0xff000b 0x8"
+			]
+		},
+		{
+			"case": "/quit",
+			"same answer and output": true,
+			"seen": {
+				"state": "closed",
+				"bytes of output": 56
+			},
+			"kinds of message": [
+				5,
+				4
+			],
+			"keys only relayed": [
+				"0xff000b 0x9",
+				"0xff0013 0x18",
+				"0xff001b 0x9"
+			],
+			"keys only direct": [
+				"0xff000b 0x8"
+			]
+		},
+		{
+			"case": "Ctrl-D",
+			"same answer and output": true,
+			"seen": {
+				"state": "closed",
+				"bytes of output": 8
+			},
+			"kinds of message": [
+				5,
+				4
+			],
+			"keys only relayed": [
+				"0xff000b 0x9",
+				"0xff0013 0x18",
+				"0xff001b 0x9"
+			],
+			"keys only direct": [
+				"0xff000b 0x8"
+			]
+		},
+		{
+			"case": "login without a size, questions answered",
+			"same answer and output": true,
+			"seen": {
+				"state": "prompt",
+				"cursor questions": 12
+			},
+			"kinds of message": [
+				3,
+				3
+			],
+			"keys only relayed": [
+				"0xff000b 0x9",
+				"0xff0013 0x18",
+				"0xff001b 0x9"
+			],
+			"keys only direct": []
+		},
+		{
+			"case": "login with a wrong password",
+			"same answer and output": true,
+			"seen": {
+				"state": "login",
+				"bytes of output": 55
+			},
+			"kinds of message": [
+				3,
+				2
+			],
+			"keys only relayed": [
+				"0xff000b 0x9",
+				"0xff0013 0x18",
+				"0xff001b 0x9"
+			],
+			"keys only direct": [
+				"0xff000b 0x8"
+			]
+		},
+		{
+			"case": "time",
+			"direct": {
+				"ms to the prompt": 11,
+				"ms to the prompt without a size": 41,
+				"ms from a key to its echo, median and longest of 60": [
+					0.6,
+					1.5
+				]
+			},
+			"relayed": {
+				"ms to the prompt": 10,
+				"ms to the prompt without a size": 45,
+				"ms from a key to its echo, median and longest of 60": [
+					1.2,
+					3.2
+				]
+			}
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		],
+		"romon": [
+			"true",
+			"true"
+		],
+		"link port disabled": "false"
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		],
+		"romon": [
+			"true",
+			"true"
+		],
+		"link port disabled": "false"
+	},
+	"writes": 3
+}
