@@ -439,9 +439,7 @@ test("the connection types end in a prompt of the list or a close", () => {
 	const end = (c: (typeof cases)[number]) =>
 		c.state === "closed"
 			? "closed"
-			: doc.prompts.find((p) =>
-					c.output.trimEnd().endsWith(p["ends-with"].trim()),
-				)?.state;
+			: doc.prompts.find((p) => c.output.endsWith(p["ends-with"]))?.state;
 	expect(cases.map(end)).toEqual([
 		"login",
 		"host-key",

@@ -88,7 +88,7 @@ counts_now:
   profiles: "profiles/romon (new), physical/romon.yaml (new), romon-relay in profiles/winbox-ipc/mproxy.yaml, terminal.yaml beside it (new)"
   fields: "message types 5, discovery records 5, segment types 6, ports 1, stream ends, authentication with rules; command 2001 with 4 arguments and 3 errors, failures, address lists, routing, link scope, link end, slots, forwarding and trace"
   evidence: "L0, W1, R1, R2, D-pilot, W2, R3, W3, R3-open, W4 and T1 under proof/; fixtures/romon/ and fixtures/winbox-ipc/7.25.3-romon-{connect,relay,failures,link-end}.jsonl and 7.25.3-terminal.jsonl"
-  tests: "903 pass / 0 fail, 93 files (bun run test), 92 of them in work/2026-11-romon/harness"
+  tests: "904 pass / 0 fail, 93 files (bun run test), 93 of them in work/2026-11-romon/harness"
   lint: "the parts of bun run lint:ci green at the T1 promotion"
 vm_state:
   all_stopped: true
@@ -115,6 +115,7 @@ since_t1:
   - "The offline W4 scripts ran again on the raw captures after that: the same but for two times in control-late-login.json that moved by 1 ms, where the old offset had served one request fewer than claimed."
   - "A second lab, with the ways taken in turn: a command goes on after a close about half the time, with and without a request id, and in none of 36 after Ctrl-C; 12 of these have a transcript, with `interrupted` and a new prompt before each close. Terminal.interrupt in harness/terminal.ts waits for both; W5 should close that way."
   - "codex's second check of PR 33: 11 smaller points, all valid and fixed. The Ctrl-C probe would have taken an old prompt; the kept transcript shows a new one in 12 of 12. Its third check: 7 more of the same kind, fixed."
+  - "CodeRabbit on PR 33: 3 minor points, all valid and fixed: the line end of the host key question, which a trimming test had hidden, the interrupt helper (two tests more), and turnover, which showed one free place right after 25 were ended, not 25."
   - "Promoted: profiles/winbox-ipc/terminal.yaml, the four commands in commands.yaml, notes in std-keys, std-errors and processes; fixture 7.25.3-terminal.jsonl, test terminal.test.ts."
   - "For version-reruns, on 6.49.23: input, resize and close with a terminal id of another session (t1.ts sessions). By its code they work there."
   - "harness/terminal.ts now sends the size at 5 and 6, has resize and the state `login`, and sends no acknowledgement before output. A `status: ok` for the login says nothing about the password: read until a state other than busy."

@@ -219,17 +219,18 @@ limit:
     25 terminals got a prompt at the same time, of two users together. The next
     login is answered `ok` and the terminal shows only `Login: `, without a
     reason, and stays so when others close. It holds a place too, so close it.
-    Places are free again at once. By the code the number follows from login
+    A place is free again at once: right after all 25 were ended a new terminal
+    got a prompt. By the code the number follows from login
     taking the password only from file descriptors 3 to 32, not from a limit
     that someone set, so another build may have another one.
 
 # What the output ends with when no command prompt is there. Look for the
 # cursor question in the raw output, and for the others after taking out escape
-# sequences.
+# sequences, with the spaces and line ends as they are here.
 prompts:
   - { ends-with: "Login: ", state: login, answer: "the program asks for a user. For connection type 0 that is a refused password when `Login failed` came before it, and the output does not tell why otherwise; a router with 25 terminals is one cause, see `limit`. Close it. Types 1 and 3 begin with it" }
   - { ends-with: "new password> ", state: change-password, answer: "Ctrl-C leads to the prompt. Never type text: it would set a password" }
-  - { ends-with: "do you want to trust this host key? <y/n>", state: host-key, answer: "for a person to decide" }
+  - { ends-with: "do you want to trust this host key? <y/n>\r\n", state: host-key, answer: "for a person to decide" }
   - { ends-with: "\x1b[6n", state: cursor-question, raw: true, answer: "the position of the cursor, as `ESC [ row ; column R`" }
 console-messages: |
   A message for the console, here a failed login elsewhere, was printed into an
