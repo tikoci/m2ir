@@ -57,18 +57,23 @@ reply-to-text:
 
 # Where the text of a failure ends up.
 #
-# To find the messages in a reply, take the locations off the end of each
-# line, repeatedly, and leave out the indent. Match what is left against
-# `messages`, or against `parser-errors` if it has a line and column.
+# To find the messages in a reply:
+# 1. On v7, take the locations off the end of each line, one after the other.
+#    Stop after `(:error; line N)`: the reply is an error, and what comes
+#    before is the text of a script, whatever it says.
+# 2. Leave out the indent and match each line against `messages`, or against
+#    `parser-errors` if it ends in a line and column.
+# 3. A message with `{value}` can run over several lines, so match it from the
+#    start of each line to the end of the reply. Output can come before it.
 output:
   parser-errors:
     form: "{message} (line {n} column {n})"
-    pattern: '^(?:syntax error|(?:bad|expected|missing) .+) \(line \d+ column \d+\)$'
+    pattern: '^(?:Script Error: )?(?:syntax error|(?:bad|expected|missing) .+) \(line \d+ column \d+\)$'
     messages: "`syntax error`, or a text that starts with `bad`, `expected` or `missing`"
-    notes: "The wording changed: an unknown argument is `expected end of command` up to 7.21.5 and, for most commands, `bad parameter {name}` from 7.23.4 (live from 7.23.8)."
+    notes: "The wording changed: an unknown argument is `expected end of command` up to 7.21.5 and, for most commands, `bad parameter {name}` from 7.23.4 (live from 7.23.8). An error in the command itself has no location. One in an imported file starts with `Script Error:` and can have the location of the import."
   location:
     form: "{message} ({command path}; line {n})"
-    pattern: ' ?\([/:][^()]*(?:\([^()]*\))?; line \d+\)$| ?\([/:][^()]* \*[0-9A-F]+(?: = \*[0-9A-F]+)?\)$'
+    pattern: ' ?\([/:][^()\r\n]*(?:\([^()\r\n]*\))?; line \d+\)$| ?\([/:][^()\r\n]* \*[0-9A-F]+(?: = \*[0-9A-F]+)?\)$'
     notes: |
       Optional: it does not tell an error from output. v6 adds none. On v7
       most errors over SSH exec have one, and an interactive terminal shows
@@ -81,7 +86,7 @@ output:
       - 7.20.8 and 7.21.5: errors in an expression, such as `division by zero`
         and most `Script Error:` texts, `no such item (4)`, `interrupted` and
         a few others. These have one from 7.23.8.
-      - all v7 versions: parser errors, `cannot make shallow copy`,
+      - all v7 versions: parser errors of the command, `cannot make shallow copy`,
         `maximum execution depth reached in '{text}' script`, wrong columns
         of print (`input does not match any value of value-name`), errors of
         `/import verbose=yes`, and some argument errors, such as `leds` of
@@ -103,7 +108,7 @@ output:
   terminal-only:
     notes: "`/file/edit` prints why it refused a directory or a large file only on a terminal. SSH exec returns the location without a message."
   script-error-command:
-    notes: "`:error \"text\"` prints only its own text on a terminal, so nothing marks it as an error. SSH exec adds a location on v7 and the exit status, which can be 0 (see ssh-exec-exit-status)."
+    notes: "`:error \"text\"` prints only its own text on a terminal, so nothing marks it as an error. Nor does anything in the reply of v6 over SSH exec, only the exit status. On v7 SSH exec adds `(:error; line N)`, also when a function or `:do` runs the command. That location is the only sure sign, since the text matches no message and the exit status can be 0 (see ssh-exec-exit-status)."
   console-crash:
     notes: |
       A command that crashes the console, such as endless recursion of a
@@ -112,8 +117,8 @@ output:
       `Could not reconnect to the console` follows. The texts come from
       /nova/bin/login. SSH exec shows none of them: the reply just stops. The
       exit status is then 126 on 6.49.24 but 0 on 7.20.8 to 7.25.3, so nothing
-      tells it from success. 7.26rc4 did not end the command within 10 seconds,
-      nor did the others when it was run a third time in a row.
+      tells it from success. On 7.20.8 to 7.25.3 the third run in a row did not
+      end within 10 seconds; on 7.26rc4 the first did not.
 
 ssh-exec-exit-status:
   role: "1 when the command failed, 0 when it succeeded"
@@ -142,7 +147,7 @@ ssh-exec-exit-status:
 
 # `{name}` is one word, usually the argument (`%n` in the program). `{text}`
 # is any text. `{value}` is what the user typed: any text, which can be empty
-# or have line breaks, so match it against the whole reply and not by line.
+# or have line breaks (see `output`).
 #
 # `errno` lists the error numbers a text stands for; the low 16 bits then
 # follow as `(4)`. `errno-above` adds every higher number. Only the texts with

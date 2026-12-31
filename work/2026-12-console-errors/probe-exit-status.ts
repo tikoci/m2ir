@@ -6,7 +6,7 @@
  * For throwaway CHRs on 127.0.0.1 whose `admin` has no password. A line of
  * the input is one command in v7 form; `/a/b c` is sent to v6 as `/a b c`. A
  * leading `!` says that the command must fail. `--busy` keeps the CPU of the
- * CHR busy with a script loop and then removes all script jobs. Prints one
+ * CHR busy with a script loop, which must run from start to end. Prints one
  * JSON line per command and distinct reply, as in
  * fixtures/console-errors/exit-status.jsonl. A status of null means that the
  * command did not end within 10 seconds; it is not repeated.
@@ -26,10 +26,12 @@ const targets = args
 if (!targets.length) throw new Error("Name a CHR, such as 7.25.3=9102.");
 const commands = (await Bun.stdin.text()).split("\n").filter(Boolean);
 
+/** Quoted text stays as it is. */
 const v6Form = (command: string) =>
 	command.replace(
-		/(?<![\w."=:])\/[a-z0-9-]+(?:\/[a-z0-9-]+)+/g,
-		(path) => `/${path.slice(1).replaceAll("/", " ")}`,
+		/"(?:[^"\\]|\\.)*"|(?<![\w.=:])\/[a-z0-9-]+(?:\/[a-z0-9-]+)+/g,
+		(part) =>
+			part.startsWith('"') ? part : `/${part.slice(1).replaceAll("/", " ")}`,
 	);
 
 interface Row {
@@ -82,12 +84,27 @@ async function probe(version: string, port: string, dir: string) {
 			throw new Error(`${version}: ssh fails: ${command}`);
 		return again;
 	};
+	const isRunning = async (job: string) => {
+		const find = `:put [:len [/system script job find where .id=${job}]]`;
+		const { reply } = await send(find);
+		if (!/^[01]$/.test(reply.trim())) {
+			throw new Error(`${version}: cannot tell if the load runs: ${reply}`);
+		}
+		return reply.trim() === "1";
+	};
 	await connect();
 	const rows: Row[] = [];
+	const errors: unknown[] = [];
+	let load = "";
 	try {
 		if (busy) {
-			await ssh(...options, ':execute ":while (true) do={}"');
+			load = (
+				await ssh(...options, ':put [:execute ":while (true) do={}"]')
+			).reply.trim();
 			await Bun.sleep(1000);
+			if (!/^\*[0-9A-F]+$/.test(load) || !(await isRunning(load))) {
+				throw new Error(`${version}: the load did not start: ${load}`);
+			}
 		}
 		for (const line of commands) {
 			const fails = line.startsWith("!");
@@ -105,21 +122,41 @@ async function probe(version: string, port: string, dir: string) {
 				if (run.exit === null) break;
 			}
 		}
-	} finally {
-		if (busy) await ssh(...options, "/system script job remove [find]");
-		await ssh("-O", "exit", ...options);
+		if (load && !(await isRunning(load))) {
+			throw new Error(`${version}: the load ended early.`);
+		}
+	} catch (error) {
+		errors.push(error);
 	}
+	try {
+		if (load) {
+			await send(`/system script job remove ${load}`);
+			if (await isRunning(load)) {
+				throw new Error(`${version}: job ${load} still loads the CPU.`);
+			}
+		}
+	} catch (error) {
+		errors.push(error);
+	}
+	await ssh("-O", "exit", ...options);
+	if (errors.length) throw new AggregateError(errors, errors.join("\n"));
 	return rows;
 }
 
 const dir = mkdtempSync(join(tmpdir(), "ssh-"));
 try {
 	const merged = new Map<string, Row>();
-	for (const row of (
-		await Promise.all(
-			targets.map(([version, port]) => probe(version, port, dir)),
-		)
-	).flat()) {
+	// Every CHR is cleaned up before a failure of one ends the run.
+	const results = await Promise.allSettled(
+		targets.map(([version, port]) => probe(version, port, dir)),
+	);
+	const errors = results.flatMap((r) =>
+		r.status === "rejected" ? [r.reason] : [],
+	);
+	if (errors.length) throw new AggregateError(errors, errors.join("\n"));
+	for (const row of results.flatMap((r) =>
+		r.status === "fulfilled" ? r.value : [],
+	)) {
 		const key = JSON.stringify([row.command, row.reply]);
 		const known = merged.get(key);
 		if (known) Object.assign(known.exit, row.exit);

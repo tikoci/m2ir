@@ -87,20 +87,35 @@ const patterns = messages.map((message) => {
 const PARSER = new RegExp(schema.output["parser-errors"].pattern);
 const LOCATION = new RegExp(schema.output.location.pattern);
 
+const ERROR_COMMAND = / ?\(:error; line \d+\)$/;
 const stripLocations = (line: string) => {
 	let text = line.trim();
-	while (LOCATION.test(text)) text = text.replace(LOCATION, "");
+	while (LOCATION.test(text)) {
+		const last = ERROR_COMMAND.test(text);
+		text = text.replace(LOCATION, "");
+		if (last) break;
+	}
 	return text;
 };
 const matches = (line: string) =>
 	patterns.flatMap((test, i) => (test(line) ? [i] : []));
-/** An echoed `{value}` can have line breaks, so the whole reply comes first. */
-const lines = ({ reply }: Rejection) => {
-	const whole = stripLocations(reply);
-	const echoes = matches(whole).some((i) =>
-		messages[i]?.text.includes("{value}"),
-	);
-	return echoes ? [whole] : reply.split("\n").map(stripLocations);
+/** The steps in the comment above `output`. */
+const lines = ({
+	reply,
+	versions: [version],
+}: Pick<Rejection, "reply" | "versions">) => {
+	const strip = version?.startsWith("6.")
+		? (line: string) => line.trim()
+		: stripLocations;
+	const raw = reply.split("\n");
+	for (const i of raw.keys()) {
+		const rest = strip(raw.slice(i).join("\n"));
+		const echoes = matches(rest).some((m) =>
+			messages[m]?.text.includes("{value}"),
+		);
+		if (echoes) return [...raw.slice(0, i).map(strip), rest];
+	}
+	return raw.map(strip);
 };
 const range = ({ from, to, "absent-in": absent = [] }: Message) =>
 	versions
@@ -264,9 +279,35 @@ describe("locations", () => {
 				"Script Error: expected message value (line 3 column 1) (:import; line 1)",
 			),
 		).toEqual(["Script Error: expected message value (line 3 column 1)"]);
+		expect(
+			PARSER.test("Script Error: expected message value (line 3 column 1)"),
+		).toBe(true);
 		expect(strip("interrupted (/system/script/job/remove *0 = *0)")).toEqual([
 			"interrupted",
 		]);
+	});
+
+	test("end at the one of :error, before the text of the script", () => {
+		expect(strip("stop (/x; line 9) (:error; line 1)")).toEqual([
+			"stop (/x; line 9)",
+		]);
+		expect(strip("Script Error: x (:error; line 3) (:import; line 1)")).toEqual(
+			["Script Error: x"],
+		);
+	});
+
+	test("mark every :error over SSH exec on v7", () => {
+		const own = rejections.filter(
+			(r) => r.via === "ssh-exec" && !diagnostics(r).length,
+		);
+		const v7 = own.filter((r) => !r.versions[0]?.startsWith("6."));
+		expect(v7).not.toBeEmpty();
+		for (const { reply } of v7) expect(reply).toMatch(ERROR_COMMAND);
+	});
+
+	test("do not span lines", () => {
+		const text = "stop (/x\ncontinued; line 1)";
+		expect(stripLocations(text)).toBe(text);
 	});
 
 	test("leave the text of a message alone", () => {
@@ -283,7 +324,8 @@ describe("locations", () => {
 
 test("an echoed value can have spaces, be empty or have line breaks", () => {
 	const mtu = rejections.filter((row) => /mtu="/.test(row.command));
-	const texts = new Set(mtu.flatMap(lines));
+	const texts = new Set(mtu.flatMap(diagnostics));
+	expect(mtu.some((row) => lines(row)[0] === "before")).toBe(true);
 	expect([...texts].sort()).toEqual(
 		["", "15\nx", "15 x"].map(
 			(value) => `invalid value ${value} for mtu, an integer required`,
@@ -372,6 +414,10 @@ describe("read-console-errors", () => {
 		expect(near("7.26")).toEqual(["7.26rc4"]);
 		expect(near("7.27beta1")).toEqual(["7.26rc4"]);
 		expect(near("7.22.1")).toEqual(["7.21.5", "7.23.4"]);
+		expect(neighbors("7.23.7", ["7.23.4", "7.23.8", "7.25.3"])).toEqual([
+			"7.23.4",
+			"7.23.8",
+		]);
 	});
 
 	test("does not expect later messages in an older branch", () => {
@@ -404,5 +450,7 @@ describe("read-console-errors", () => {
 		expect(hasMessage(program(1), "input not an array")).toBe(true);
 		expect(hasMessage(program(1), "not an array")).toBe(false);
 		expect(hasMessage(program(7), "not an array")).toBe(true);
+		const unloaded = { ...program(7), segments: [] };
+		expect(hasMessage(unloaded, "input not an array")).toBe(false);
 	});
 });

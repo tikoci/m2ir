@@ -123,23 +123,26 @@ async function readRelease(version: string) {
 /**
  * Whether the program has a fixed text of its own. The linker stores a text
  * that ends another one, such as `not an array` in `input not an array`, only
- * once. Such a text counts if something points to its start.
+ * once. Such a text counts if something points to its start. Only what the
+ * program loads counts, not its section names or debug data.
  */
 function hasText({ bytes, segments }: Program, text: string) {
-	const pointer = Buffer.alloc(4);
-	const wanted = `${text}\0`;
-	for (
-		let at = bytes.indexOf(wanted, 0, "latin1");
-		at >= 0;
-		at = bytes.indexOf(wanted, at + 1, "latin1")
-	) {
+	const loaded = (wanted: Buffer) => {
+		const found: { at: number; address: number }[] = [];
+		for (let at = bytes.indexOf(wanted); at >= 0; ) {
+			const end = at + wanted.length;
+			const hit = segments.find(([, o, n]) => at >= o && end <= o + n);
+			if (hit) found.push({ at, address: at - hit[1] + hit[0] });
+			at = bytes.indexOf(wanted, at + 1);
+		}
+		return found;
+	};
+	return loaded(Buffer.from(`${text}\0`, "latin1")).some(({ at, address }) => {
 		if (bytes[at - 1] === 0) return true;
-		const segment = segments.find(([, o, n]) => at >= o && at < o + n);
-		if (!segment) continue;
-		pointer.writeUInt32LE(at - segment[1] + segment[0]);
-		if (bytes.includes(pointer)) return true;
-	}
-	return false;
+		const pointer = Buffer.alloc(4);
+		pointer.writeUInt32LE(address);
+		return loaded(pointer).length > 0;
+	});
 }
 
 /** Whether the program has a fixed text, or all literal parts of a template. */
@@ -185,8 +188,8 @@ function compareVersions(a: string, b: string) {
 
 /**
  * The versions that were read and tell what to expect of `version`: itself,
- * else the nearest one of its branch (7.24.8 for 7.24.9), else the nearest
- * older and newer one of its major version.
+ * else the nearest older and newer one of its branch (only 7.24.8 for 7.24.9),
+ * or of its major version if no release of the branch was read.
  */
 export function neighbors(version: string, read: string[]) {
 	if (read.includes(version)) return [version];
@@ -199,7 +202,7 @@ export function neighbors(version: string, read: string[]) {
 	};
 	const same = read.filter((name) => parseVersion(name)[0] === major);
 	const branch = same.filter((name) => parseVersion(name)[1] === minor);
-	const found = branch.length ? nearest(branch).slice(0, 1) : nearest(same);
+	const found = nearest(branch.length ? branch : same);
 	if (!found.length) throw new Error(`No RouterOS ${major} release was read.`);
 	return found;
 }
