@@ -30,7 +30,7 @@ type Row =
 			questions?: number;
 	  } & Exchange)
 	| ({ kind: "policy" } & Exchange)
-	| ({ kind: "not-mine" } & Exchange)
+	| ({ kind: "not-mine"; session: string; openedBy: string | null } & Exchange)
 	| {
 			kind: "resize";
 			request: Message;
@@ -130,9 +130,15 @@ const errnoOf = (name: string) =>
  * Path, and every private key and tcode as the schema has them, with none of
  * the required ones left out.
  */
-function expectFields(name: string, args: Arg[], m: Message, by: number) {
+function expectFields(
+	name: string,
+	args: Arg[],
+	m: Message,
+	by: number,
+	without: (string | null)[] = [],
+) {
 	expect([name, value(m, by)]).toEqual([name, doc.process["sys-to"]]);
-	for (const a of args.filter((x) => x.required))
+	for (const a of args.filter((x) => x.required && !without.includes(x.name)))
 		expect([name, a.name, value(m, a.key) !== undefined]).toEqual([
 			name,
 			a.name,
@@ -150,10 +156,11 @@ function expectKnown(
 	name: keyof typeof doc.messages,
 	m: Message,
 	by: typeof SYS_TO | typeof SYS_FROM = SYS_TO,
+	without: string[] = [],
 ) {
 	const { command, args } = doc.messages[name];
 	expect(value(m, SYS_CMD)).toBe(command);
-	expectFields(name, args, m, by);
+	expectFields(name, args, m, by, without);
 }
 const known = (m: Message) =>
 	["password", "columns", "rows"].map(
@@ -182,15 +189,27 @@ describe("messages", () => {
 		const w = required(of("window")[0], "window");
 		expectKnown("data", w.output, SYS_FROM);
 		for (const m of [w.input, w.acknowledgement]) expectKnown("data", m);
+		const [bytes, received] = ["bytes", "received"].map(
+			(n) => arg("data", n).key,
+		) as [number, number];
+		expect(value(w.output, bytes)).toMatch(/^hex:/);
+		expect(value(w.input, bytes)).toMatch(/^hex:/);
+		expect(typeof value(w.input, received)).toBe("number");
+		expect(typeof value(w.acknowledgement, received)).toBe("number");
+		expect(value(w.acknowledgement, bytes)).toBeUndefined();
 		// tik4net's case sends keys the router does not read.
 		for (const r of of("login"))
 			if (!r.case.startsWith("tik4net")) expectKnown("login", r.request);
 		for (const r of of("policy")) expectKnown("login", r.request);
-		// The cases that leave a number out are those the router ignored.
-		for (const r of of("resize")) {
-			const whole = r.request.entries.filter((e) => /0x00000[56]/.test(e.key));
-			if (whole.length === 2) expectKnown("resize", r.request);
-		}
+		// Two cases leave a number out, to see that the router ignores them.
+		const left = of("resize").map((r) => {
+			const without = ["columns", "rows"].filter(
+				(n) => value(r.request, arg("resize", n).key) === undefined,
+			);
+			expectKnown("resize", r.request, SYS_TO, without);
+			return without.join();
+		});
+		expect(left).toEqual(["", "", "rows", "columns", "", ""]);
 		for (const r of of("close")) {
 			if (r.request) expectKnown("close", r.request);
 			if (r.pushed) expectKnown("close", r.pushed, SYS_FROM);
@@ -365,6 +384,13 @@ test("another session's id is refused like one nobody has", () => {
 		[resize.command, mine],
 		[close.command, mine],
 		[data.command, 0xffff],
+	]);
+	expect(typeof mine).toBe("number");
+	expect(cases.map((r) => [r.session, r.openedBy])).toEqual([
+		["b", "a"],
+		["b", "a"],
+		["b", "a"],
+		["b", null],
 	]);
 	for (const r of cases)
 		expect(value(r.request, SYS_TO)).toEqual(doc.process["sys-to"]);

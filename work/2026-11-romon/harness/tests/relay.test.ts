@@ -241,6 +241,21 @@ describe("terminal", () => {
 		expect([0xfe0001, 5, 6].map((k) => value(resize, k))).toEqual([3, 120, 40]);
 	});
 
+	test("interrupt waits for a prompt that came after Ctrl-C", async () => {
+		const prompt = "[lab@romon] > ";
+		const router = new FakeRouter(login);
+		const { t } = await open(router);
+		router.push(output(3, prompt));
+		expect(await t.readUntil((x) => x === "prompt", 500)).toBe("prompt");
+		await t.type(":delay 9s\r");
+		// The old prompt, and one drawn again with the echo, are not enough.
+		expect(await t.interrupt(60)).toBe("busy");
+		router.push(output(3, `\r${prompt}`));
+		expect(await t.interrupt(60)).toBe("busy");
+		setTimeout(() => router.push(output(3, `\rinterrupted\r\n${prompt}`)), 30);
+		expect(await t.interrupt(500)).toBe("prompt");
+	});
+
 	test("a login the router refused is not a prompt", async () => {
 		const router = new FakeRouter(login);
 		const { t } = await open(router);

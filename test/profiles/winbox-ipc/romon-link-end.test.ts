@@ -443,7 +443,9 @@ describe("romon-relay early-reply", () => {
 	test("every segment is in order and inside its excerpt", () => {
 		for (const c of cases) {
 			for (const s of c["stream, ms from the request"])
-				expect(s).toMatch(/^-?\d+ (agent|target) [a-z]/);
+				expect(s).toMatch(
+					/^-?\d+ (agent|target) (connect|accept|close|reset|data \d+B [0-9a-f]{2})$/,
+				);
 			const times = steps(c).map((s) => s.ms);
 			expect(times.length).toBeGreaterThan(0);
 			expect(times).toEqual([...times].sort((a, b) => a - b));

@@ -220,6 +220,22 @@ export class Terminal {
 		);
 	}
 
+	/**
+	 * Ctrl-C, then wait for the prompt that follows it. The one from before the
+	 * command may still be the last output, so only a prompt on a new line that
+	 * came after the key counts.
+	 */
+	async interrupt(timeoutMs: number): Promise<TerminalState> {
+		const at = this.output.length;
+		await this.type("\x03");
+		const fresh = () => this.output.slice(at).includes("\n");
+		const state = await this.readUntil(
+			(s) => s !== "busy" && fresh(),
+			timeoutMs,
+		);
+		return state === "closed" || fresh() ? state : "busy";
+	}
+
 	resize(columns: number, rows: number): Promise<void> {
 		return this.session.send(
 			this.message(CMD_TERMINAL_RESIZE, [encU32(5, columns), encU32(6, rows)]),

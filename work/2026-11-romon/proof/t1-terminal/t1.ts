@@ -490,7 +490,7 @@ async function flow(report: Report): Promise<void> {
 			lines.every((m, i) => Number(m[1]) === i + 1),
 		],
 		bytes: t.received - before,
-		"ms until line 1500 began": ms,
+		"ms until a read had line 1500": ms,
 	});
 	await t.close();
 }
@@ -773,13 +773,19 @@ async function running(report: Report): Promise<void> {
 	await addUser(target, ME);
 	const s = await open("a", target, ME);
 	const ways: Array<[string, (t: Terminal) => Promise<unknown>]> = [
-		["request", (t) => ask(s, CMD_TERMINAL_CLOSE, t.id, [], "close")],
+		[
+			"request",
+			async (t) => {
+				const o = await ask(s, CMD_TERMINAL_CLOSE, t.id, [], "close");
+				if (o.status !== "ok")
+					throw new Error(`t1: close got ${JSON.stringify(brief(o))}`);
+			},
+		],
 		["push", (t) => t.close()],
 		[
 			"push after Ctrl-C and a prompt",
 			async (t) => {
-				await t.type("\x03");
-				if ((await t.readUntil((x) => x === "prompt", 1500)) !== "prompt")
+				if ((await t.interrupt(1500)) !== "prompt")
 					throw new Error("t1: no prompt after Ctrl-C");
 				await t.close();
 			},

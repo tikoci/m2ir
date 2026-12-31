@@ -59,7 +59,7 @@ messages:
         role: "TERM of the program, by the code. Leaving it out changed nothing that was looked at"
       - key: 0x000008
         name: connection-type
-        tcodes: [0x09]
+        tcodes: [0x08, 0x09]
         required: false
         role: "see `connection-types`; 0 when absent"
       - key: 0x000009
@@ -169,14 +169,15 @@ window:
   notes: |
     So a count is only looked at when output is sent or a data message comes. A
     count that is too high keeps a stopped terminal stopped, by 1 as well as by a
-    million, and so does 0. On a quiet terminal it lets at least one more piece
+    million, and so does 0 when more than 8192 bytes were sent. On a quiet terminal it lets at least one more piece
     out: 100 too many did no harm, as the first piece was longer, and 100000 too
     many stopped a long output after its first piece. The right count mends all
     of it. The most seen unacknowledged was 12287 bytes. The program reads up
     to 4096 bytes at a time, so it could be a byte more.
   client: |
     Acknowledge the total after every read. 1500 numbered lines then came
-    complete and in order, 41268 bytes; line 1500 began after 93 ms.
+    complete and in order, 41268 bytes with the prompt. The read that had the
+    start of line 1500 was done after 93 ms.
   input: |
     Input the program does not read is kept up to 262144 bytes, by the code.
     Then the terminal prints `Input buffer overflow, session terminated` and a
@@ -195,11 +196,12 @@ closing:
     - { way: socket-closed, pushed: false, rows-left: [] }
   running-command: |
     A command that runs when its terminal is closed may go on. A `:delay 2s`
-    before a log line was closed 50 or 400 ms after it was typed, with and
-    without a request id: the line was in the log in 13 of 24, and in 37 of 72
-    on a second lab, with the ways taken in turn, where the request id made no
-    difference. After Ctrl-C and
-    a prompt it was in none of 36, so do that first when it must stop.
+    before a log line was closed 50 or 400 ms after it was typed: the line was
+    in the log in 13 of 24, and on a second lab, with the ways taken in turn, in
+    19 of 36 closed with a request id and 18 of 36 without. When Ctrl-C and the
+    prompt that follows it came before the close, it was in none of 36. So do
+    that when it must stop, and wait for a prompt that is new: the old one can
+    still be the last output.
   notes: |
     By the code output still held back by the window may be lost when the
     program ends. Not tried.
@@ -224,7 +226,7 @@ limit:
 # cursor question in the raw output, and for the others after taking out escape
 # sequences.
 prompts:
-  - { ends-with: "Login: ", state: login, answer: "the program asks for a user. For connection type 0 that is a refused password when `Login failed` came before it, and was a full router otherwise, see `limit`; close it. Types 1 and 3 begin with it" }
+  - { ends-with: "Login: ", state: login, answer: "the program asks for a user. For connection type 0 that is a refused password when `Login failed` came before it, and the output does not tell why otherwise; a router with 25 terminals is one cause, see `limit`. Close it. Types 1 and 3 begin with it" }
   - { ends-with: "new password> ", state: change-password, answer: "Ctrl-C leads to the prompt. Never type text: it would set a password" }
   - { ends-with: "do you want to trust this host key? <y/n>", state: host-key, answer: "for a person to decide" }
   - { ends-with: "\x1b[6n", state: cursor-question, raw: true, answer: "the position of the cursor, as `ESC [ row ; column R`" }

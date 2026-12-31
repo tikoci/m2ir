@@ -549,6 +549,8 @@ const REMOVEOBJ = 0xfe0006;
 const W4 = "w4-lifetime";
 /** What w4.ts waited for a reply: to a try of `end`, to a read, to `policy`. */
 const [TRY_MS, READ_MS, REMOVE_MS] = [1500, 3000, 1000];
+/** And after a try of `end` returned, for the logout. */
+const LOGOUT_MS = 1000;
 type Sourced = Message & { source: string };
 function linkEndRecords(): object[] {
 	const out: object[] = [];
@@ -558,34 +560,36 @@ function linkEndRecords(): object[] {
 		tx: T,
 		link: number,
 		waitMs: number,
-		isWatched = (m: T) => m.tMs < tx.tMs + waitMs,
+		/** Given when the reply came or the wait for it ended. */
+		isWatched: (m: T, returned: number) => boolean = () => false,
 	) => {
 		const own = all.filter(
 			(m) => m.direction === "rx" && m.seq > tx.seq && m.session === tx.session,
 		);
 		const later = own.filter((m) => m.tMs < tx.tMs + waitMs);
+		// By the id, if the request had one. A link id that has ended is
+		// refused without it, so an error from the same path counts too.
+		const reply =
+			later.find(
+				(m) =>
+					get(tx, SYS_REQID) !== undefined &&
+					get(m, SYS_REQID) === get(tx, SYS_REQID),
+			) ??
+			later.find(
+				(m) =>
+					get(m, SYS_REQID) === undefined &&
+					get(m, SYS_CMD) === undefined &&
+					get(m, SYS_STATUS) === STATUS_ERROR &&
+					get(m, SYS_ERRNO) !== undefined &&
+					same(path(m, SYS_FROM), path(tx, SYS_TO)),
+			);
+		const returned = reply?.tMs ?? tx.tMs + waitMs;
 		return {
-			// By the id, if the request had one. A link id that has ended is
-			// refused without it, so an error from the same path counts too.
-			reply: part(
-				later.find(
-					(m) =>
-						get(tx, SYS_REQID) !== undefined &&
-						get(m, SYS_REQID) === get(tx, SYS_REQID),
-				) ??
-					later.find(
-						(m) =>
-							get(m, SYS_REQID) === undefined &&
-							get(m, SYS_CMD) === undefined &&
-							get(m, SYS_STATUS) === STATUS_ERROR &&
-							get(m, SYS_ERRNO) !== undefined &&
-							same(path(m, SYS_FROM), path(tx, SYS_TO)),
-					),
-			),
+			reply: part(reply),
 			logouts: own
 				.filter(
 					(m) =>
-						isWatched(m) &&
+						isWatched(m, returned) &&
 						get(m, SYS_CMD) === CMD_DISCONNECTED &&
 						// The low byte is cleared in some, as in logoutMs.
 						[link, (link & ~0xff) >>> 0].includes(path(m, SYS_FROM)[1] ?? 0),
@@ -645,7 +649,13 @@ function linkEndRecords(): object[] {
 			link,
 			row: way.row,
 			request: part(tx),
-			...after(end, tx, link, TRY_MS),
+			...after(
+				end,
+				tx,
+				link,
+				way.case === PUSH ? 0 : TRY_MS, // it waited for no reply to a push
+				(m, returned) => m.tMs < returned + LOGOUT_MS,
+			),
 			readAfter: after(end, read, link, READ_MS).reply,
 		});
 	}
@@ -787,7 +797,7 @@ write(
 	{
 		...lab,
 		report: `${HERE}/${W4}/report.yaml`,
-		note: "decoded M2 entries. A null reply means none came while the script waited: 1.5 s for a client-request, 1 s for a policy. In agent-check each pair is the ms since the last new data of [the target, the agent] on one open link; `ended` and `kept` are the links the agent ended and left at that moment",
+		note: "decoded M2 entries. A null reply means none came while the script waited: 1.5 s for a client-request, none for a push, 1 s for a policy. In agent-check each pair is the ms since the last new data of [the target, the agent] on one open link; `ended` and `kept` are the links the agent ended and left at that moment",
 	},
 	linkEndRecords(),
 );
@@ -870,7 +880,17 @@ function terminalRecords(): object[] {
 		(m) =>
 			m.direction === "tx" && / another connection|nobody/.test(m.note ?? ""),
 	))
-		exchange("not-mine", tx.note ?? "", foreign, tx);
+		out.push({
+			kind: "not-mine",
+			case: tx.note,
+			session: tx.session,
+			openedBy:
+				sent(foreign, TERMINAL_LOGIN).find(
+					(m) => get(replyTo(foreign, m) as Sent, STD_ID) === get(tx, STD_ID),
+				)?.session ?? null,
+			request: slim(tx),
+			reply: slim(replyTo(foreign, tx)),
+		});
 
 	const closes = step("close");
 	for (const c of control<{

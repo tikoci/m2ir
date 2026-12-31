@@ -59,10 +59,12 @@ describe("clockOffset", () => {
 		expect(clockOffset([...right, ...stray], of)).toBeCloseTo(1000, 0);
 	});
 	test("does not trade requests for the middle of the jitter", () => {
-		const split = asked.map((t, i) => t + (i % 2 ? 1001.9 : 1000));
-		const offset = clockOffset(split, links);
-		for (const [i, t] of asked.entries())
-			expect(Math.abs((split[i] ?? 0) - t - offset)).toBeLessThanOrEqual(1.001);
+		for (const apart of [1.9, 2, 2.000001]) {
+			const split = asked.map((t, i) => t + 1000 + (i % 2 ? apart : 0));
+			const offset = clockOffset(split, links);
+			for (const [i, t] of asked.entries())
+				expect(Math.abs((split[i] ?? 0) - t - offset)).toBeLessThan(1.00001);
+		}
 	});
 	test("sees a rival that begins next to the best offset, on both sides", () => {
 		for (const side of [-3.5, 3.5]) {

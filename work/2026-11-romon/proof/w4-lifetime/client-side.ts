@@ -189,10 +189,11 @@ export function clockOffset(
 	const served = gaps(found.offset, REACH);
 	const near = gaps(found.offset, 3 * JITTER_MS);
 	const move = Math.min(
-		Math.max(near[near.length >> 1] ?? 0, (served.at(-1) ?? 0) - JITTER_MS),
-		(served[0] ?? 0) + JITTER_MS,
+		Math.max(near[near.length >> 1] ?? 0, (served.at(-1) ?? 0) - REACH),
+		(served[0] ?? 0) + REACH,
 	);
-	const best = scored(found.offset + move);
+	const middle = scored(found.offset + move);
+	const best = middle.n < found.n ? found : middle; // the rounding of sums
 	const next = search(best.offset);
 	console.log(
 		` clock: ${best.n} of ${links.length} requests have a handshake within ${JITTER_MS} ms, ${next.n} with the next best offset`,
