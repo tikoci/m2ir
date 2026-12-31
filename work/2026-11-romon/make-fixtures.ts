@@ -47,6 +47,27 @@ const write = (rel: string, provenance: object, records: object[]) => {
 	console.log(rel, records.length, "records");
 };
 
+interface StreamFrame {
+	seq: number;
+	direction: "tx" | "rx";
+	tMs: number;
+	frameHex: string;
+	source: string;
+}
+const streamFrame = ({
+	seq,
+	direction,
+	tMs,
+	frameHex,
+	source,
+}: StreamFrame) => ({
+	seq,
+	direction,
+	tMs,
+	frameHex,
+	source,
+});
+
 const lab = {
 	routeros_version: "7.25.3",
 	lab: "two x86_64 CHRs on one socket link, RoMON secrets not set; MACs, ids and names are throwaway lab values",
@@ -95,6 +116,28 @@ write(
 		note: "the first payload of a login stream and of a plaintext stream, whole. What `replaced` names was overwritten at the same length",
 	},
 	jsonl<object>("d-pilot/step-d-first-payloads.jsonl"),
+);
+
+// ── ports 1 and 3 ────────────────────────────────────────────────────────
+write(
+	"fixtures/romon/7.25.3-ping.jsonl",
+	{
+		...lab,
+		report: `${HERE}/r5-ping/report.yaml`,
+		note: "whole Ethernet frames of four /tool/romon/ping commands on the agent, with their answers. tMs counts from the first frame of each",
+	},
+	jsonl<{ case: string } & StreamFrame>("r5-ping/step-r5-frames.jsonl").map(
+		(r) => ({ case: r.case, ...streamFrame(r) }),
+	),
+);
+write(
+	"fixtures/romon/7.25.3-ssh-stream.jsonl",
+	{
+		...lab,
+		report: `${HERE}/s1-ssh/report.yaml`,
+		note: "whole Ethernet frames of one /tool/romon/ssh with command=, from connect to close. Payload bytes are written as 00, but for the version line of each side",
+	},
+	jsonl<StreamFrame>("s1-ssh/step-s1-stream.jsonl").map(streamFrame),
 );
 
 // ── command 2001 ─────────────────────────────────────────────────────────

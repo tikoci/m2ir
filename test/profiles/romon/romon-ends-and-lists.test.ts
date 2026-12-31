@@ -79,9 +79,9 @@ describe("romon stream ends", () => {
 			expect([f.type, f.link]).toEqual(["data", answer?.link]);
 		expect(logout?.link).not.toBe(answer?.link);
 		const waited = (logout?.tMs ?? 0) - (rest[0]?.tMs ?? 0);
-		expect(Math.abs(waited - lostPeer["unacknowledged-data-ms"])).toBeLessThan(
-			150,
-		);
+		// The shorter one is of port 3, whose lost streams are not in a fixture.
+		const [, onWinbox] = lostPeer["unacknowledged-data-ms"];
+		expect(Math.abs(waited - onWinbox)).toBeLessThan(150);
 	});
 
 	test("a reset repeats the numbers of the segment it answers", () => {

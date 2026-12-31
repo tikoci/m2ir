@@ -26,6 +26,7 @@ export interface SeqItem {
 	unexplained?: boolean;
 	kind?: string;
 	repeat?: string;
+	"present-when"?: { field: string; mask: number; equals: number };
 	"switch-on"?: string;
 	cases?: Record<string, string>;
 }
@@ -60,6 +61,9 @@ export interface Layout {
 export const physical = readYaml<{
 	transport: { ethertype: number };
 	scope: { "versions-observed": string[] };
+	piece: Scoped & {
+		bits: { "is-piece": number; last: number; offset: number };
+	};
 	digest: { algorithm: string; over: string; "zeroed-field": string };
 	structure: Record<string, { size?: number; seq: SeqItem[] }>;
 	"value-encodings": Record<string, { size: number | null; endian?: string }>;
@@ -72,13 +76,14 @@ export const profile = readYaml<{
 	records: Record<string, RecordType>;
 	"records-not-seen": { tags: number[] };
 	layouts: Scoped & { rows: Layout[] };
+	datagrams: Scoped & { "whole-up-to": number; "piece-bytes": number };
 	ports: Record<string, Scoped & { name: string; payload: string }>;
 	"segment-types": Record<string, Scoped & { name: string; data?: string }>;
 	authentication: Scoped & { rules: Record<string, string> };
 	stream: Scoped & {
 		"lost-peer": {
 			"unanswered-ack-ms": number;
-			"unacknowledged-data-ms": number;
+			"unacknowledged-data-ms": [number, number];
 		};
 		"port-gone": { "source-port-offset": number; payload: string };
 		"ack-ranges": { "most-seen": number };
@@ -137,6 +142,8 @@ export function decodeStruct(
 		return v;
 	};
 	for (const item of def.seq) {
+		const when = item["present-when"];
+		if (when && (numberAt(when.field) & when.mask) !== when.equals) continue;
 		if (item.offset !== undefined && item.offset !== pos)
 			throw new Error(`${name}.${item.name} is at ${pos}, not ${item.offset}`);
 		if (item["switch-on"]) {

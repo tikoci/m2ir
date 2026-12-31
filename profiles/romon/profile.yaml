@@ -1,4 +1,4 @@
-# cspell:ignore seqerr
+# cspell:ignore seqerr ROSSSH
 # romon profile — MikroTik's Router Management Overlay Network
 #
 # Names the frame grammar in physical/romon.yaml: message types, RoMON ids,
@@ -6,7 +6,7 @@
 #
 # Promoted from work/2026-11-romon (pilot legs L0, W1, R1 and R2, checked by
 # a blind review; work/2026-11-romon/proof/pilot-reviewer/report.yaml) and leg R3 on secrets
-# (work/2026-11-romon/proof/w2-r3-reviewer/report.yaml). The scope is narrow: one version, one hop. Opening a link through an agent router is a
+# (work/2026-11-romon/proof/w2-r3-reviewer/report.yaml), later from W3, W5, S1 and R5. The scope is narrow: one version, one hop. Opening a link through an agent router is a
 # WinBox message, not a RoMON frame: see romon-relay in
 # profiles/winbox-ipc/mproxy.yaml.
 ---
@@ -33,7 +33,7 @@ scope:
   architectures-observed: [x86_64]
   topology: "two CHRs, one socket link on ether2, one hop"
   secrets: "types 4 and 5 and `authentication` come from routers with secrets, the rest from routers without"
-  not-covered: "more than one hop, ping and SSH, any other version"
+  not-covered: "more than one hop, any other version"
 
 evidence:
   - source: sample
@@ -376,9 +376,65 @@ discovery:
     - source: sample
       ref: "work/2026-11-romon/proof/r1-r2-header-discovery/control-refresh.json (one stream open); fixtures/romon/7.25.3-discovery.jsonl"
 
+# ── datagrams ────────────────────────────────────────────────────────────
+# What two ports send each other is a datagram: ports and payload. A large one
+# goes in several data frames, see `piece` in physical/romon.yaml.
+datagrams:
+  whole-up-to: 1444
+  piece-bytes: 1440
+  confidence: observed-only
+  versions-seen: ["7.25.3"]
+  notes: |
+    Both sizes count the ports. They are for one hop and an Ethernet MTU of
+    1500, the only case tried. The first piece starts with the ports, the last
+    one can be shorter. Each router counts its own ids, from 0 and for
+    datagrams in pieces only, and again from 0 after its RoMON was off. So tell
+    a piece by its bit, not by the id.
+    The target joined pieces in any order and those of two datagrams that came
+    mixed, with one piece twice too. With a piece missing it gave no answer. A
+    last piece 2.5 s after the others was still in time, the longest wait
+    tried. Datagrams of up to 65535 bytes came back whole.
+    Only pings were seen in pieces, and none with a digest. A stream's segments
+    fit one frame.
+  evidence:
+    - source: sample
+      ref: "fixtures/romon/7.25.3-ping.jsonl; work/2026-11-romon/proof/r5-ping/control-ask.json (sizes); work/2026-11-romon/proof/r5-ping/control-answer.json (joining, with frames of our own)"
+
 # ── ports and streams ────────────────────────────────────────────────────
-# A data frame goes between two ports; the service has the fixed one.
+# A data frame goes between two ports; the service has the fixed one. Of the
+# ports 0 to 16 only these three have a service.
 ports:
+  1:
+    name: ping
+    payload: echo
+    confidence: observed-only
+    versions-seen: ["7.25.3"]
+    notes: |
+      The target sends any payload back as it was, with the ports swapped.
+      /tool/romon/ping sends from one port of its own a u32 that counts from 1
+      and then zeros, `size` bytes together. No answer, for whatever reason,
+      is `timeout` after 1 s.
+      Do not answer a datagram from port 1 to port 1. Two routers sent one back
+      and forth for the 10 s it was watched, until RoMON was switched off at
+      one of them. An answer to a port that is closed by then starts a short
+      exchange, see `stream` port-gone; a ping of the router itself did so once.
+    evidence:
+      - source: sample
+        ref: "fixtures/romon/7.25.3-ping.jsonl"
+      - source: sample
+        ref: "work/2026-11-romon/proof/r5-ping/control-answer.json (payloads that are not zeros); work/2026-11-romon/proof/r5-ping/control-loops.json"
+  3:
+    name: ssh
+    payload: segment
+    carries: "SSH, from the first byte of the stream"
+    confidence: observed-only
+    versions-seen: ["7.25.3"]
+    notes: |
+      What /tool/romon/ssh on the agent opens. Both sides start with their SSH
+      version line, `SSH-2.0-ROSSSH`. The segments are those of port 4.
+    evidence:
+      - source: sample
+        ref: "fixtures/romon/7.25.3-ssh-stream.jsonl"
   4:
     name: winbox
     payload: segment
@@ -437,11 +493,12 @@ stream:
   # Neither end is announced on the wire: the agent just stops.
   lost-peer:
     unanswered-ack-ms: 30000
-    unacknowledged-data-ms: 5700
+    unacknowledged-data-ms: [4500, 5700]
     notes: |
       The agent gave a stream up 30.0 s after the first bare ack that got no
-      answer. With data waiting it resent it 10 times over 4.7 s, at growing
-      gaps of up to 1 s, and gave up 1 s after the last.
+      answer. With data waiting it resent it 10 times, at growing gaps of up to
+      1 s, and gave up 1 s after the last: over 4.7 s on port 4 and 3.5 s on
+      port 3.
   # A router that no longer has the stream answers in one of two ways.
   reset: |
     A target whose RoMON had been off answered data for its old streams with
@@ -456,6 +513,12 @@ stream:
       The agent answered a segment for a port it no longer had with a data
       frame that ends after the ports. Its source port is the missing port
       plus 0x8000, 221 of 221 times. The target went on sending.
+      A router says the same for any port without a service. In a destination
+      port it ignores that top bit: 0x8001 echoes like 1.
+      A router has a budget of 10 for these messages, one more for each 10 ms,
+      and drops them when it is empty. That is from its code, and 33 bursts of
+      10 to 13 fit it. By its code it sends none in answer to one, but port 1
+      echoes one like any payload.
   notes: |
     An acknowledged segment only means the other router's stream layer has it.
     On a link that never logged in the target acknowledged every byte and
@@ -467,6 +530,8 @@ stream:
       ref: "work/2026-11-romon/proof/r1-r2-header-discovery/step-r1-streams.jsonl"
     - source: sample
       ref: "fixtures/romon/7.25.3-stream-ends.jsonl, and the counts in work/2026-11-romon/proof/w3-failures/control-stream-ends.json"
+    - source: sample
+      ref: "fixtures/romon/7.25.3-ssh-stream.jsonl (port 3); work/2026-11-romon/proof/r5-ping/control-answer.json (ports without a service); work/2026-11-romon/proof/r5-ping/control-captures.json (port-gone bursts, lost streams on port 3)"
     - source: sample
       ref: "fixtures/romon/7.25.3-stream-acks.jsonl, and the counts in work/2026-11-romon/proof/w5-terminal-relay/control-streams.json"
   revision-history:
@@ -484,7 +549,7 @@ open-questions:
   - "Whether the first id of a data frame is the end of the stream or the previous router (O-ids). Next: R4, three routers."
   - "Whether more open streams mean more discovery requests; the review saw no higher rate with ten, in a window no committed file holds."
   - "Hops: the four bytes before the MAC, the byte after the hop count, how a router in the middle rewrites the list, and which way sides a and b of its route entry point (O-route-header, O-route-hop, O-tlv-route). Next: R4, three routers."
-  - "Bytes 56 to 59 of a data frame and large payloads (O-fragment); padding after an even number of hops (O-data-alignment). Next: R4 and R6."
+  - "Padding after an even number of hops (O-data-alignment). Next: R4."
+  - "How many unfinished datagrams a router keeps and for how long (O-piece-limits), and where it cuts with more hops or another MTU. Next: R4 and R6."
   - "The u16 before each cost in a route entry. Next: hardware, or an interface with a settable L2MTU."
   - "Byte 2 of the version record. Next: the 7.26rc4 rerun."
-  - "Ports 1 (ping) and 3 (SSH), named by other sources and not captured here (O-ports, O-stream-types). Next: R5 to R7."

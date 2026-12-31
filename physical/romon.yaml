@@ -23,8 +23,8 @@ scope:
   versions-observed: ["7.25.3"]
   notes: |
     Untagged frames between two x86_64 CHRs on one link, with and without
-    RoMON secrets, WinBox streams only. No frame with more than one hop, no fragment
-    and no frame with trailing Ethernet padding was seen.
+    RoMON secrets: pings, SSH and WinBox streams. No frame with more than one hop
+    and none with trailing Ethernet padding was seen.
 
 endian-policy: "every multi-byte integer is big-endian"
 
@@ -85,12 +85,15 @@ structure:
       - { name: first-id, offset: 42, encoding: mac48, profile-naming: required }
       - { name: second-id, offset: 48, encoding: mac48, profile-naming: required }
       - { name: hop-count, offset: 54, encoding: u8, supported: [1] }
-      - { name: unexplained-55, offset: 55, encoding: bytes, size: 5, unexplained: true }
+      - { name: unexplained-55, offset: 55, encoding: bytes, size: 1, unexplained: true }
+      - { name: datagram-id, offset: 56, encoding: u16be, role: "the same in all pieces of one datagram; 0 in a whole one, but also in the first one that a router sends in pieces" }
+      - { name: piece, offset: 58, encoding: u16be, role: "see `piece` below; 0 in a whole datagram" }
       - { name: hops, offset: 60, kind: hop, repeat: hop-count }
       # At 70 and 72 with one hop, the only count seen (2094 of 2094 frames).
-      # Whether they follow an even number of hops directly is open.
-      - { name: source-port, encoding: u16be }
-      - { name: destination-port, encoding: u16be }
+      # Whether they follow an even number of hops directly is open. A later
+      # piece has no ports: its payload starts right here.
+      - { name: source-port, encoding: u16be, present-when: { field: piece, mask: 0xfff8, equals: 0 } }
+      - { name: destination-port, encoding: u16be, present-when: { field: piece, mask: 0xfff8, equals: 0 } }
       # Can be empty: see port-gone in profiles/romon/profile.yaml.
       - { name: payload, encoding: bytes, size: eos, profile-naming: required }
   # Types 4 and 5 have no RoMON ids, no hops and no records.
@@ -141,6 +144,24 @@ structure:
     seq:
       - { name: start, encoding: u32be }
       - { name: end, encoding: u32be }
+
+# The word at 58 of a data frame. What a router cuts, and how it joins, is in
+# profiles/romon/profile.yaml `datagrams`.
+piece:
+  bits:
+    is-piece: 0x0001
+    last: 0x0002
+    offset: 0xfff8 # in bytes, from the source port of the datagram
+  confidence: observed-only
+  versions-seen: ["7.25.3"]
+  notes: |
+    Pieces came from pings of more than 1444 bytes, ports included. Bit 0x0004
+    was never sent by a router; one frame of ours with it was taken as whole.
+  evidence:
+    - source: sample
+      ref: "fixtures/romon/7.25.3-ping.jsonl, case size 3000"
+    - source: code
+      ref: "RouterOS 7.25.3 x86 nova/bin/romon; see O-fragment in work/2026-11-romon/candidates.yaml"
 
 # Which secret, and what a receiver does with the result, is in
 # profiles/romon/profile.yaml `authentication`.

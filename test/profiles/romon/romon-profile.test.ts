@@ -123,6 +123,8 @@ describe("romon schema shape", () => {
 			...Object.values(profile.ports),
 			...Object.values(profile["segment-types"]),
 			profile.layouts,
+			profile.datagrams,
+			physical.piece,
 			profile.authentication,
 			profile.stream,
 		];
