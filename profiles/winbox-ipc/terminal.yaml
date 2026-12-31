@@ -1,0 +1,253 @@
+# WinBox terminal — a command line over a WinBox session
+#
+# M2 messages between a client and /nova/bin/mepty at SYS_TO [76]. The command
+# numbers are listed in commands.yaml; this file has their keys and what the
+# router does with them.
+---
+m2ir-version: 0.1
+schema-version: 0.1
+
+profile: winbox-ipc
+maturity: exploratory
+
+process: { path: /nova/bin/mepty, sys-to: [76] }
+versions-seen: ["7.25.3"]
+scope: |
+  Everything here was seen on direct sessions to 7.25.3 x86_64 CHRs unless it
+  says `by the code`, which is the mepty or login program of that package.
+  6.49.23 was read and not run, see `versions-read`.
+
+confidence: observed-only
+evidence:
+  - source: sample
+    ref: "fixtures/winbox-ipc/7.25.3-terminal.jsonl"
+  - source: sample
+    ref: "work/2026-11-romon/proof/t1-terminal/report.yaml, reviewed blind in proof/t1-reviewer"
+  - source: code
+    ref: "RouterOS 7.25.3 and 6.49.23 x86 nova/bin/mepty and 7.25.3 nova/bin/login; addresses in work/2026-11-romon/proof/t1-terminal/report.yaml"
+  - source: code
+    ref: "danikf/tik4net terminal and byte-acknowledgement notes: the same commands, the acknowledged count and the window"
+    url: "https://github.com/danikf/tik4net/blob/200155f/Docs/findings-mepty-byte-ack.md"
+
+messages:
+  login:
+    command: 0x0a0065
+    direction: client-to-router
+    args:
+      - key: 0x000001
+        name: password
+        tcodes: [0x21]
+        credential: true
+        required: true
+        role: "password of the user in `user`, or of the WinBox session's user. A wrong one is not refused here, see `refused-login`"
+      - key: 0x000005
+        name: columns
+        tcodes: [0x09]
+        required: false
+        role: "send it together with rows, see `size`"
+      - key: 0x000006
+        name: rows
+        tcodes: [0x09]
+        required: false
+        role: "as columns"
+      - key: 0x000007
+        name: terminal-type
+        tcodes: [0x21]
+        required: false
+        role: "TERM of the program, by the code. Leaving it out changed nothing that was looked at"
+      - key: 0x000008
+        name: connection-type
+        tcodes: [0x09]
+        required: false
+        role: "see `connection-types`; 0 when absent"
+      - key: 0x000009
+        name: address
+        tcodes: [0x21]
+        required: false
+        role: "where connection types 1 to 3 connect to; by the code it may end in `%interface`"
+      - key: 0x00000a
+        name: user
+        tcodes: [0x21]
+        required: false
+        role: "another user than the session's, one case; may carry login options, see `size`. The policy is still that of the session's user"
+      - key: 0x00000b
+        name: null
+        tcodes: [0x29]
+        required: false
+        role: "by the code numbers and addresses at 8 to 13 inside it become options of telnet and ssh"
+    response:
+      - key: 0xfe0001
+        name: STD_ID
+        role: "terminal id; every later message of the terminal has it, in both directions"
+  data:
+    command: 0x0a0067
+    direction: both
+    args:
+      - key: 0xfe0001
+        name: STD_ID
+        tcodes: [0x08, 0x09]
+        required: true
+        role: "terminal id"
+      - key: 0x000002
+        name: bytes
+        tcodes: [0x30, 0x31]
+        required: false
+        role: "output from the router, keystrokes from the client. Raw bytes only: input as a string is answered `ok` and ignored"
+      - key: 0x000003
+        name: received
+        tcodes: [0x08, 0x09]
+        required: false
+        role: "from the client only: output bytes received so far, see `window`. When absent the router keeps the last one"
+    notes: |
+      The router sends output on its own, starting right after the login. No
+      ready signal is needed. Its messages have no request id and were 4095
+      bytes at most. Input needs no request id; with one it gets an empty reply.
+  resize:
+    command: 0x0a0068
+    direction: client-to-router
+    args:
+      - { key: 0xfe0001, name: STD_ID, tcodes: [0x08, 0x09], required: true, role: "terminal id" }
+      - { key: 0x000005, name: columns, tcodes: [0x09], required: true, role: "new width" }
+      - { key: 0x000006, name: rows, tcodes: [0x09], required: true, role: "new height" }
+    notes: |
+      The line editor and the pager follow at once. With one of the two missing,
+      or both 0, the request is answered `ok` and nothing changes.
+  close:
+    command: 0x0a0066
+    direction: both
+    args:
+      - { key: 0xfe0001, name: STD_ID, tcodes: [0x08, 0x09], required: true, role: "terminal id" }
+    notes: "From the router it says that the program in the terminal has ended, see `closing`."
+
+errors:
+  - errno: 0xfe0009
+    name: ERROR_NOTALLOWED
+    when: "a login without the policy it needs, see `policies`; or a command the service does not have"
+  - errno: 0xfe0004
+    name: ERROR_UNKNOWNID
+    when: "data, resize or close with an id that no terminal has, one that was closed, or one that another session opened"
+  - errno: 0xfe0006
+    name: ERROR_FAILED
+    when: "by the code, not tried: a user name the router's check rejects, or a program that does not start"
+
+policies:
+  # Policy of the WinBox session's user that a login needs, by connection type.
+  by-connection-type: { 0: telnet, 1: test, 2: test, 3: test }
+  notes: |
+    Tried for types 0 and 1, each with the 16 policies other than winbox left
+    out one at a time. Types 2 and 3 are by the code. The policy named local is
+    not the one. By the code the policy is tested again on every later command,
+    where a miss gives 0xfe0004.
+
+refused-login: |
+  A wrong or missing password is answered `ok` with an id like a good one.
+  About a second later the terminal prints `Login failed, incorrect username or
+  password` and `Login: `. So a client knows only from the output, by a prompt,
+  that a login worked.
+
+size: |
+  With columns and rows in the login the prompt came after about 5 ms. Without
+  one of them the router moves the cursor and asks for its position, 12 times,
+  and the prompt came after about 50 ms on a client that answered right.
+  Login options go after the user name of the WinBox session, or after that in
+  `user`: `+c` turns color off, but columns and rows are then ignored and the
+  questions come back. `+ct30h100w`, 30 rows and 100 columns without color, has no
+  questions, and wins over columns and rows.
+
+window:
+  size: 8192
+  rule: |
+    The router stops sending when the output bytes sent minus `received` are
+    over 8192, and goes on when a data message brings them to 8192 or below.
+    With full pieces up to 12287 bytes were unacknowledged. The difference has
+    no sign, so a count above what was sent stops the output too, and so does a
+    count of 0 after 8192 bytes. The right count mends either.
+  client: |
+    Acknowledge the total after every message. 1500 numbered lines then came
+    complete and in order, 41268 bytes in 93 ms.
+  input: |
+    Input the program does not read is kept up to 262144 bytes, by the code.
+    Then the terminal prints `Input buffer overflow, session terminated` and a
+    NUL byte. No close comes and the row in /user/active stays; by the code the
+    program lives on and later input is answered `ok` and dropped. Close it.
+
+closing:
+  # `pushed`: the router sends the close message. `rows-left`: what
+  # /user/active then has of the client. One try each.
+  ways:
+    - { way: client-close, pushed: false, rows-left: [session] }
+    - { way: quit-command, pushed: true, rows-left: [session] }
+    - { way: ctrl-d, pushed: true, rows-left: [session] }
+    - { way: terminal-row-removed, pushed: true, rows-left: [session] }
+    - { way: session-row-removed, pushed: false, rows-left: [] }
+    - { way: socket-closed, pushed: false, rows-left: [] }
+  running-command: |
+    A command that runs when its terminal is closed may go on: 13 of 24 did,
+    whether or not the close had a request id.
+  notes: |
+    By the code output still held back by the window may be lost when the
+    program ends. Not tried.
+
+several-terminals: |
+  Each login opens one more terminal, with a row of its own in /user/active.
+  Ids count up for the whole router. Terminals of one session send mixed
+  messages, told apart by the id. A session cannot use the terminal of another;
+  by the code of 6.49.23 that version does not check it.
+
+limit:
+  with-prompt: 25
+  notes: |
+    25 terminals got a prompt at the same time, of two users together. The next
+    login is answered `ok` and the terminal shows only `Login: `, without a
+    reason, and stays so when others close. It holds a place too, so close it.
+    Places are free again at once. By the code the number follows from login
+    taking the password only from file descriptors 3 to 32, not from a limit
+    that someone set, so another build may have another one.
+
+# What the output ends with when no command prompt is there. Compare after
+# taking out escape sequences.
+prompts:
+  - { ends-with: "Login: ", state: login, answer: "close it; after `Login failed` the password was wrong, without it there was no place" }
+  - { ends-with: "new password> ", state: change-password, answer: "Ctrl-C leads to the prompt. Never type text: it would set a password" }
+  - { ends-with: "do you want to trust this host key? <y/n>", state: host-key, answer: "for a person to decide" }
+  - { ends-with: "\x1b[6n", state: cursor-question, answer: "the position of the cursor, as `ESC [ row ; column R`" }
+console-messages: |
+  A message for the console, here a failed login elsewhere, was printed into an
+  open terminal while a command was being typed: the line is cleared,
+  `<time> echo: <topics> <text>` printed, and the prompt with the typed text drawn
+  again. New critical log lines also come with the banner.
+
+connection-types:
+  0: { name: local, opens: "a login on the router itself" }
+  1: { name: telnet, opens: "telnet from the router to `address`" }
+  2: { name: ssh, opens: "ssh from the router to `address`; first asks to trust the host key" }
+  3: { name: mac-telnet, opens: "MAC-Telnet from the router to `address`" }
+  4: { name: null, opens: "nothing, closed at once; in 6.49.23 a serial terminal, by the code" }
+  notes: "Types 1 to 3 were taken as far as the first question. No login was completed over them."
+
+versions-read:
+  - version: "6.49.23"
+    same: "the four commands, login keys 1 and 5 to 10, policies, window, input limit, resize and error numbers"
+    different: "an id is not compared with the session that opened it; login key 11 is not read; connection type 4"
+
+revision-history:
+  - date: 2026-12-30
+    belief: "terminal type, columns and rows are at keys 2, 3 and 4 of the login"
+    outcome: refuted
+    evidence:
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-terminal.jsonl, kind login: with only these the router asks for the size"
+  - date: 2026-12-30
+    belief: "a client sends a data message with count 0 before output comes"
+    outcome: refuted
+    evidence:
+      - source: sample
+        ref: "work/2026-11-romon/proof/t1-terminal/control-data.json, first case"
+
+open-questions:
+  - "Do 6.49.23 and 7.26 act the same, and does 6.49.23 take input for a terminal of another session? Next: t1.ts login, flow, close and sessions on both."
+  - "Why do the commands begin with 0x0a while the path is 0x4c? The program compares the whole number."
+  - "What decides whether a running command goes on after a close?"
+  - "Do terminals of connection types 1 to 3 take from the 25?"
+  - "What do the numbers inside login key 11 mean? Next: open type 1 and 2 with one of them at a time."
+  - "Other questions the login program has a text for were not met: the software license, a console session that does not respond, a locked session."

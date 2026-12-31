@@ -109,6 +109,15 @@ The Dude fixture collection remains unpopulated. Broader format
 discovery starts at the [profile index](../profiles/README.md); a profile
 placeholder does not imply a decoder or fixture corpus exists.
 
+## WinBox terminal
+
+[`winbox-ipc/7.25.3-terminal.jsonl`](winbox-ipc/7.25.3-terminal.jsonl) holds
+logins, resizes, closes and one long output of the WinBox terminal on 7.25.3
+CHRs, made by
+[`make-fixtures.ts`](../work/2026-11-romon/make-fixtures.ts).
+[`terminal.test.ts`](../test/profiles/winbox-ipc/terminal.test.ts) replays it
+against [`terminal.yaml`](../profiles/winbox-ipc/terminal.yaml).
+
 ## Console errors
 
 [`console-errors/rejections.jsonl`](console-errors/rejections.jsonl) holds one

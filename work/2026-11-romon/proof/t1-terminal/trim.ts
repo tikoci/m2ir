@@ -6,7 +6,7 @@
  *
  * Terminal bytes over 128 become their length and the first 32 of them. `flow`
  * ends with its first terminal, whose first 20 KB are whole, for the fixture.
- * `data` leaves out the long outputs and what acknowledged them.
+ * An SSH host key fingerprint becomes as many `x`. `data` leaves out the long outputs and what acknowledged them.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -42,10 +42,16 @@ for (const part of PARTS) {
 				if (e.key !== "0x000002" || typeof e.value !== "string") continue;
 				if (!e.value.startsWith("hex:")) continue;
 				const bytes = (e.value.length - 4) / 2;
+				const raw = Buffer.from(e.value.slice(4), "hex").toString("latin1");
+				if (raw.includes("SHA256:"))
+					e.value = `hex:${Buffer.from(
+						raw.replace(/(?<=SHA256:)\S+/, (key) => "x".repeat(key.length)),
+						"latin1",
+					).toString("hex")}`;
 				left -= bytes;
 				// The other parts have prompts and echoes, which are short.
 				if (left > 0 || bytes <= WHOLE) continue;
-				e.value = `${e.value.slice(0, 4 + 2 * HEAD)}... ${bytes} bytes`;
+				e.value = `${(e.value as string).slice(0, 4 + 2 * HEAD)}... ${bytes} bytes`;
 			}
 			return `${JSON.stringify(r)}\n`;
 		})

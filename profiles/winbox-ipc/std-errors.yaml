@@ -136,7 +136,7 @@ errors:
   0xfe0009:
     canonical-name: ERROR_NOTALLOWED
     confidence: documented
-    notes: "First live sighting: a command number the handler has no policy for, e.g. 99 on [149,1] (also seen on [24,2]). No errstr."
+    notes: "First live sighting: a command number the handler has no policy for, e.g. 99 on [149,1] (also seen on [24,2]). No errstr. A command the handler has gives it too when the user lacks the policy, as the terminal login on [76] does without telnet (terminal.yaml)."
     evidence:
       - source: sample
         ref: "live arm64 CHR 7.25.3 (2026-12-22): command 99 on [149,1] -> NOTALLOWED — fixtures/winbox-ipc/7.25.3-zerotier.json"

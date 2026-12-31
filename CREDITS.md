@@ -43,6 +43,17 @@ The programs in the x86 packages themselves. Source of the error texts and
 version ranges in `profiles/winbox-ipc/console-errors.yaml` and of
 `error-text` in `std-errors.yaml`. The packages and their hashes are listed in
 `work/2026-12-console-errors/packages.sha256`.
+The terminal and login programs of 7.25.3 and 6.49.23 are a source of
+`profiles/winbox-ipc/terminal.yaml`; their hashes are in
+`work/2026-11-romon/`.
+
+### [danikf / tik4net](https://github.com/danikf/tik4net)
+
+C# library for RouterOS, Apache-2.0. Its notes on RoMON and on the WinBox
+terminal gave the leads for `romon-relay` in `profiles/winbox-ipc/mproxy.yaml`
+and for `profiles/winbox-ipc/terminal.yaml`: command 2001, the terminal
+commands and the acknowledged count. Facts only, checked on our own routers;
+no code was taken.
 
 ### [tikoci / donny](https://github.com/tikoci/donny)
 

@@ -212,7 +212,7 @@ async function login(report: Report): Promise<void> {
 			const { output, state } = terminal;
 			Object.assign(row, {
 				state,
-				"messages until then": chunks.length,
+				"reads until then": chunks.length,
 				"ms until then": chunks.at(-1)?.[0] ?? null,
 				"cursor questions": output.split("\x1b[6n").length - 1,
 				// biome-ignore lint/suspicious/noControlCharactersInRegex: color codes
@@ -339,7 +339,7 @@ async function data(report: Report): Promise<void> {
 	report({
 		case: "a long output, all acknowledged",
 		bytes: sum(chunks),
-		messages: chunks.length,
+		reads: chunks.length,
 		state: t.state,
 	});
 	const sizes = messagesFrom(from, "rx").map((r) => {
@@ -469,12 +469,14 @@ async function flow(report: Report): Promise<void> {
 		await pump(t, 20);
 	const ms = Math.round(performance.now() - t0);
 	await pump(t, 200);
+	const lines = [...t.output.matchAll(/line (\d+) of a long output\r\n/g)];
 	report({
 		case: "acknowledged after every message",
 		state: t.state,
-		"every line once": [
-			...t.output.matchAll(/line (\d+) of a long output\r\n/g),
-		].every((m, i) => Number(m[1]) === i + 1),
+		"lines, and all in order": [
+			lines.length,
+			lines.every((m, i) => Number(m[1]) === i + 1),
+		],
 		bytes: t.received - before,
 		ms,
 	});

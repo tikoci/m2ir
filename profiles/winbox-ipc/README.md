@@ -349,6 +349,9 @@ complete format coverage is implied by these tools.
 - [`processes.yaml`](processes.yaml) — handler/process IDs.
 - [`commands.yaml`](commands.yaml) — handler-private and legacy
   short-form SYS_CMD values.
+- [`terminal.yaml`](terminal.yaml) — the WinBox terminal: login, data, resize
+  and close messages, the acknowledgement window, and what a client can meet
+  instead of a prompt (7.25.3 captures).
 - [`mproxy.yaml`](mproxy.yaml) — MarginResearch/Tenable seed for the
   WinBox front-end proxy, including the documented handler-2 file-transfer
   surface, and command 2001, which opens a RoMON link through the router

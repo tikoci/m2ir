@@ -787,3 +787,142 @@ write(
 	},
 	linkEndRecords(),
 );
+
+// ── the WinBox terminal ──────────────────────────────────────────────────
+const T1 = "t1-terminal";
+const [TERMINAL_LOGIN, TERMINAL_CLOSE, TERMINAL_DATA, TERMINAL_RESIZE] = [
+	0x0a0065, 0x0a0066, 0x0a0067, 0x0a0068,
+];
+const [BYTES, COUNT, STD_ID] = ["0x000002", "0x000003", "0xfe0001"];
+
+function terminalRecords(): object[] {
+	const out: object[] = [];
+	const step = (part: string) => jsonl<Message>(`${T1}/step-t1-${part}.jsonl`);
+	type Sent = ReturnType<typeof step>[number];
+	const command = (m: Message) => get(m, SYS_CMD);
+	const slim = (m: Sent | undefined) =>
+		m ? { entries: m.decode.entries, source: m.source } : null;
+	const replyTo = (rows: Sent[], tx: Sent) =>
+		get(tx, SYS_REQID) === undefined
+			? undefined
+			: rows.find(
+					(m) =>
+						m.seq > tx.seq &&
+						m.session === tx.session &&
+						m.direction === "rx" &&
+						get(m, SYS_REQID) === get(tx, SYS_REQID),
+				);
+	const exchange = (kind: string, name: string, rows: Sent[], tx: Sent) =>
+		out.push({
+			kind,
+			case: name,
+			request: slim(tx),
+			reply: slim(replyTo(rows, tx)),
+		});
+	const sent = (rows: Sent[], cmd: number) =>
+		rows.filter((m) => m.direction === "tx" && command(m) === cmd);
+
+	// Logins: what was sent, the reply, and what the terminal then showed.
+	const logins = step("login");
+	for (const c of control<{
+		case: string;
+		state: string;
+		colored?: boolean;
+		"cursor questions"?: number;
+	}>(`${T1}/control-login.json`)) {
+		const tx = sent(logins, TERMINAL_LOGIN).find((m) => m.session === c.case);
+		if (!tx) throw new Error(`no login for ${c.case}`);
+		out.push({
+			kind: "login",
+			case: c.case,
+			request: slim(tx),
+			reply: slim(replyTo(logins, tx)),
+			state: c.state,
+			colored: c.colored,
+			questions: c["cursor questions"],
+		});
+	}
+
+	const policies = step("policy");
+	for (const tx of sent(policies, TERMINAL_LOGIN))
+		exchange("policy", tx.session, policies, tx);
+
+	const resizes = step("resize");
+	const sizes = control<{ columns: number; "lines on a page": number }>(
+		`${T1}/control-resize.json`,
+	);
+	sent(resizes, TERMINAL_RESIZE).forEach((tx, i) => {
+		const shown = sizes[i + 1];
+		out.push({
+			kind: "resize",
+			request: slim(tx),
+			reply: slim(replyTo(resizes, tx)),
+			shown: { columns: shown?.columns, lines: shown?.["lines on a page"] },
+		});
+	});
+
+	const foreign = step("sessions");
+	for (const tx of foreign.filter(
+		(m) =>
+			m.direction === "tx" && / another connection|nobody/.test(m.note ?? ""),
+	))
+		exchange("not-mine", tx.note ?? "", foreign, tx);
+
+	const closes = step("close");
+	for (const c of control<{
+		case: string;
+		state: string;
+		"rows left": string[];
+	}>(`${T1}/control-close.json`)) {
+		const rows = closes.filter((m) => m.session === c.case);
+		const tx = sent(rows, TERMINAL_CLOSE)[0];
+		out.push({
+			kind: "close",
+			case: c.case,
+			request: slim(tx),
+			reply: tx ? slim(replyTo(rows, tx)) : null,
+			pushed: slim(
+				rows.find((m) => m.direction === "rx" && command(m) === TERMINAL_CLOSE),
+			),
+			rowsLeft: c["rows left"],
+		});
+	}
+
+	// One terminal with a long output: every message with bytes or a count, as
+	// [direction, bytes, count]. The first of each kind is also given whole.
+	const flow = step("flow").filter((m) => command(m) === TERMINAL_DATA);
+	const size = (m: Message) => {
+		const v = get(m, BYTES);
+		if (typeof v !== "string") return 0;
+		const cut = /\.\.\. (\d+) bytes$/.exec(v);
+		return cut ? Number(cut[1]) : (v.length - "hex:".length) / 2;
+	};
+	out.push({
+		kind: "window",
+		output: slim(flow.find((m) => m.direction === "rx")),
+		input: slim(flow.find((m) => m.direction === "tx" && size(m) > 0)),
+		acknowledgement: slim(
+			flow.find((m) => m.direction === "tx" && size(m) === 0),
+		),
+		id: get(flow[0] as Message, STD_ID),
+		messages: flow.map((m) => [m.direction, size(m), get(m, COUNT) ?? null]),
+		source: `${flow[0]?.source} and the lines after it`,
+	});
+
+	for (const c of control<{ case: string; state?: string; output?: string }>(
+		`${T1}/control-kinds.json`,
+	))
+		out.push({ kind: "connection-type", ...c });
+	for (const c of control<object>(`${T1}/control-limit.json`))
+		out.push({ kind: "limit", ...c });
+	return out;
+}
+write(
+	"fixtures/winbox-ipc/7.25.3-terminal.jsonl",
+	{
+		...lab,
+		report: `${HERE}/${T1}/report.yaml`,
+		note: "decoded M2 entries of the WinBox terminal on a direct session. Passwords are `<redacted>`. Output over 128 bytes outside `window` is cut to its first 32 and its length",
+	},
+	terminalRecords(),
+);

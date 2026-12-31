@@ -33,7 +33,7 @@ keys:
     semantic: object-id
     role: "object identifier for SETOBJ / REMOVEOBJ / GETOBJ; row-id on every list row (rendered *<hex> per CLI convention)"
     aliases:
-      - { name: SESSION_ID, status: project-repurpose, source: "this project's mepty handler reuses STD_ID as session id from the auth phase" }
+      - { name: SESSION_ID, status: project-repurpose, source: "mepty's id of one terminal, given in the reply to the terminal login (0x0a0065); see terminal.yaml" }
     confidence: documented
     notes: "Project's `SESSION_ID = 0xFE0001` is `STD_ID` repurposed by mepty. First-party: GETOBJ-family object id = get<u32>(msg, 0xfe0001); a missing id answers ERROR_UNKNOWNID."
 

@@ -33,7 +33,21 @@ handler-private:
     evidence:
       - source: code
         ref: "this project's PROTOCOL.md and working code"
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-terminal.jsonl; keys and behavior in terminal.yaml"
     notes: "Project-named; consistent with the process_id=0x0a convention. VERSION-SCOPED: the 6.49.23 loader map assigns 0x0a to discover (mepty = 0x4c) — the 0x0a command top byte is a fossil or shared dispatch, not the v6 mepty id. See processes.yaml 0x0a/0x4c."
+
+  0x0a0066:
+    canonical-name: meptyClose
+    process-id: 0x0a
+    process-name: mepty
+    confidence: documented
+    evidence:
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-terminal.jsonl; keys and behavior in terminal.yaml"
+      - source: code
+        ref: "RouterOS 7.25.3 and 6.49.23 x86 nova/bin/mepty; see work/2026-11-romon/proof/t1-terminal/report.yaml"
+    notes: "Named cmd_logout in the debug texts of both builds. Sent by either side. Same 0x0a version-scoping as meptyLogin above."
 
   0x0a0067:
     canonical-name: meptyData
@@ -43,7 +57,21 @@ handler-private:
     evidence:
       - source: code
         ref: "this project's PROTOCOL.md"
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-terminal.jsonl; keys and behavior in terminal.yaml"
     notes: "Same 0x0a version-scoping as meptyLogin above — see processes.yaml 0x0a/0x4c."
+
+  0x0a0068:
+    canonical-name: meptyResize
+    process-id: 0x0a
+    process-name: mepty
+    confidence: documented
+    evidence:
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-terminal.jsonl; keys and behavior in terminal.yaml"
+      - source: code
+        ref: "RouterOS 7.25.3 and 6.49.23 x86 nova/bin/mepty; see work/2026-11-romon/proof/t1-terminal/report.yaml"
+    notes: "Named cmd_winch in the debug texts of 6.49.23. Same 0x0a version-scoping as meptyLogin above."
 
 # ── slot-19 private sub-commands (first-party) ─────────────────────────────
 # SYS_CMD values outside 0xfe0000-0xfe0016 reach slot 19 cmdUnknown.
@@ -219,3 +247,8 @@ investigation-trail:
       dispatch-model slot-map-v7; per-link citations in
       work/2026-11-winbox-attributes/proof/F0b-slot19/report.yaml,
       blind-corroborated by proof/F-reviewer/report.yaml.
+  - date: 2026-12-30
+    finding: |
+      The mepty catalog is complete for 7.25.3 and 6.49.23: the handler knows
+      0x0a0065 to 0x0a0068 and nothing else (both binaries read, 0x0a0069
+      refused live on 7.25.3). Keys and behavior in terminal.yaml.
