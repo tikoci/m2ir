@@ -8,7 +8,7 @@ spend: { approved: "none set, own CHRs", spent: "34w+0r for the kept runs (odd 8
 tooling:
   script: "w3.ts refuse | lost | odd; stream-ends.ts reads the raw capture afterwards"
   shape: "one change per case, undone before the next; a second agent session with its own link in every case; a normal connect after each undo but the last of each part"
-  validation: "every REST command passed centrs explain (explain-*.json); RoMON, interfaces and the winbox service read back equal to the start"
+  validation: "the commands the script declares passed centrs explain (explain-*.json), the ones that put a setting back were not checked; RoMON, interfaces and the winbox service read back equal to the start"
 coverage: "10 connects, 7 breaks, 2 links with 6 low bytes each, raw 0xff0018 relayed and direct. Both routers 7.25.3 x86, one hop"
 proven:
   - "P-w3-agent-policy: an agent user without the romon policy, whose group has every other one, gets 0xfe0009 without text in 1 ms, and nothing goes out over RoMON (refuse, 3 of 3 runs)"

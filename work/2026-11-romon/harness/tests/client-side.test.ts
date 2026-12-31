@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	clockOffset,
 	type Link,
+	linksIn,
 	type Message,
 	requestsTo,
 } from "../../proof/w4-lifetime/client-side.ts";
@@ -43,19 +44,36 @@ describe("clockOffset", () => {
 	});
 });
 
-describe("requestsTo", () => {
-	const message = (
-		direction: "tx" | "rx",
-		t: number,
-		fields: Record<string, unknown>,
-	): Message => ({
-		direction,
-		session: "s",
-		at: t,
-		decode: {
-			entries: Object.entries(fields).map(([key, value]) => ({ key, value })),
-		},
+const message = (
+	direction: "tx" | "rx",
+	t: number,
+	fields: Record<string, unknown>,
+): Message => ({
+	direction,
+	session: "s",
+	at: t,
+	decode: {
+		entries: Object.entries(fields).map(([key, value]) => ({ key, value })),
+	},
+});
+
+describe("linksIn", () => {
+	const connect = message("tx", 0, { "0xff0007": 2001, "0xff0006": 1 });
+	const opened = message("rx", 9, { "0xff0006": 1, "0xfe0001": 0x305 });
+	const logout = (t: number, id: number) =>
+		message("rx", t, { "0xff0007": 0xfe0014, "0xff0002": [2, id] });
+
+	test("knows a logout by the counter, whatever its low byte", () => {
+		for (const id of [0x305, 0x306, 0x300]) {
+			const all = [connect, opened, logout(50, id), logout(60, 0x305)];
+			expect(linksIn(all).map((l) => l.loggedOut)).toEqual([50]);
+		}
+		const other = [connect, opened, logout(50, 0x405)];
+		expect(linksIn(other)[0]?.loggedOut).toBe(Number.POSITIVE_INFINITY);
 	});
+});
+
+describe("requestsTo", () => {
 	const link = { ...(links[0] as Link), id: 0x305, answered: 0 };
 	const ask = (t: number, id: number) =>
 		message("tx", t, { "0xff0001": [2, 0x305, 24, 1], "0xff0006": id });

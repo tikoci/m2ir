@@ -11,7 +11,7 @@
 # checkpoint label instead (plan, durable handoff rule):
 #   git log -1 --format=%s -- work/2026-11-romon/handoff.yaml
 # must start with the value of checkpoint below.
-checkpoint: "feat(romon): W4 reviewed and promoted — link end, sweep and slots"
+checkpoint: "feat(romon): W4 reviewed and promoted"
 # Machines this track created. A write needs no approval only on a machine
 # listed here with the same name and quickchr createdAt (plan, Lab shape).
 lab:
@@ -83,7 +83,7 @@ counts_now:
   profiles: "profiles/romon (new), physical/romon.yaml (new), romon-relay in profiles/winbox-ipc/mproxy.yaml"
   fields: "message types 5, discovery records 5, segment types 6, ports 1, stream ends, authentication with rules; command 2001 with 4 arguments and 3 errors, failures, address lists, routing, link scope, link end, slots, forwarding and trace"
   evidence: "L0, W1, R1, R2, D-pilot, W2, R3, W3, R3-open and W4 under proof/; fixtures/romon/ and fixtures/winbox-ipc/7.25.3-romon-{connect,relay,failures,link-end}.jsonl"
-  tests: "852 pass / 0 fail, 91 files (bun run test), 81 of them in work/2026-11-romon/harness"
+  tests: "853 pass / 0 fail, 91 files (bun run test), 82 of them in work/2026-11-romon/harness"
   lint: "bun run lint:ci green at the W4 promotion"
 vm_state:
   all_stopped: true
@@ -112,6 +112,7 @@ since_w4:
   - "/user/group/set policy=... only changes the policies it names; the others need a `!`."
   - "Three transcripts, 5 MB, are only in ~/.local/state/m2ir-romon/transcripts/w4, those of the reruns in w4-rerun, w4-rerun-2, w4-rerun-3 and w4-rerun-4."
   - "codex (gpt-6.2-sol, high) on PR 31: 15 points, all valid and fixed; its second check found 6 more, mostly in how ends.ts matched the clocks and in loose tests, and its third 8, mostly about the early reply the second round had added; and its fourth mostly rare paths in the scripts and loose tests; all valid. No result changed after the first round, but the early reply was added. Its fifth check still said Request changes; what it left is in the next line. On the way a connect answered before its login was done turned up: AgentSession.connect returns loggedIn, do not take a link without it for open; mustOpen waits for it (settled in harness/leg.ts). UndoStack in harness/cleanup.ts runs every undo step; change() callers read the value to put back."
+  - "CodeRabbit on PR 31: three minor points, all valid and fixed. linksIn matches logouts by the link counter; the reports of W3, R3-open and W4 no longer say that every REST command was checked; the checkpoint label is now the part that all W4 subjects share."
   - "Known gaps in the offline W4 scripts, shown by codex with made-up input and not fixed. None touches the committed evidence: checked with 10000 clock candidates instead of 200, and on every policy and early-reply record. (1) clockOffset scores only the 200 offsets with most votes, so a close rival could be missed. (2) requestsTo can call a refusal without an id `refused` where `unclear` is right, and gives settling requests 3 s though the script waits 1 s. (3) The policy fixture would take a reply after 1 s, and drop a logout after 1.5 s. (4) The early-reply test does not check that all segments lie inside the excerpt. Fix them before using these scripts on new captures."
 since_w3:
   - "For W4 scripts: read the target's current-id before each connect (w3.ts readTargetId); w2.ts, r3.ts and forged-trace.ts still use ether2's MAC. loginTimeoutMs on AgentSession.open closes a probe login that does not finish. removeNewRows (harness/cleanup.ts) cleans a menu whose rows cannot carry a name of ours."

@@ -81,10 +81,15 @@ export function requestsTo(messages: readonly Message[], link: Link) {
 		};
 	});
 }
-export function linksOf(transcript: string): Link[] {
+export const linksOf = (transcript: string) => linksIn(messagesOf(transcript));
+/**
+ * The links by their counter, id >> 8: the low byte can change on the way, from
+ * 05 to 06 after an early reply, or to 00 in a logout.
+ */
+export function linksIn(messages: readonly Message[]): Link[] {
 	const connects = new Map<string, Message>();
 	const links = new Map<number, Link>();
-	for (const m of messagesOf(transcript)) {
+	for (const m of messages) {
 		const id = `${m.session} ${get(m, "0xff0006")}`;
 		if (m.direction === "tx") {
 			if (get(m, "0xff0007") === 2001) connects.set(id, m);
@@ -93,7 +98,7 @@ export function linksOf(transcript: string): Link[] {
 		const connect = connects.get(id);
 		const link = get(m, "0xfe0001");
 		if (connect && typeof link === "number") {
-			links.set(link, {
+			links.set(link >> 8, {
 				id: link,
 				note: connect.note ?? "",
 				asked: connect.at,
@@ -103,7 +108,7 @@ export function linksOf(transcript: string): Link[] {
 				loggedOut: Infinity,
 			});
 		} else if (get(m, "0xff0007") === 0xfe0014) {
-			const link = links.get((get(m, "0xff0002") as number[])[1] ?? 0);
+			const link = links.get(((get(m, "0xff0002") as number[])[1] ?? 0) >> 8);
 			if (link) link.loggedOut = Math.min(link.loggedOut, m.at);
 		}
 	}

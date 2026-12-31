@@ -8,7 +8,7 @@ spend: { approved: "120w+0r in leg-w4.yaml, own CHRs", spent: "OVER BUDGET: 162w
 tooling:
   script: "w4.ts address | end | row | policy | close | idle | limit | full | evict | late, on harness/leg.ts; ends.ts and late-login.ts read the raw captures and the transcripts, offline"
   shape: "one part per run; every setting is put back and compared; the lab's RoMON is turned off and on before each filling, which ends all links"
-  validation: "every REST command passed centrs explain (explain-*.json); services, users and RoMON read back equal to the start in every part"
+  validation: "the commands each part declares passed centrs explain (explain-*.json); other writes, such as removing address-list rows in idle, were not checked; services, users and RoMON read back equal to the start in every part"
 coverage: "one agent, one target, one hop, both 7.25.3 x86 CHRs. One target user name for most links"
 proven:
   - "P-w4-address: with 203.0.113.0/24 as the target's `/ip/service` winbox address list (available-from), or as the address of the target user, a direct login from 10.0.2.2 failed and a login through the agent worked, as did a link opened before. Lists that hold the client's network, 0.0.0.0/0 or ::/0 let both in (address, 10 cases, the same on two labs). Whether the target ignores the lists for a link or checks another address is open"
