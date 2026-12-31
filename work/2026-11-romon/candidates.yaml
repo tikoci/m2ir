@@ -210,11 +210,11 @@ overlay:
     tested_by: R4
     result: "also after a plain reboot, with id never set: ether2 to ether1. A client that saved the old id then gets timeout (W2, control-foreign-link.json)"
   - id: O-stream-recovery
-    claim: "acks name what arrived out of order in ranges of 8 bytes; a lost segment is sent again after about 12 to 100 ms, and after 1.0 s when that one is lost too; segments hold up to 1430 bytes, and about 32 KB are in flight"
-    sources: ["raw captures of W5, on a link that drops bursts of frames"]
+    claim: "a lost segment is sent again, at first after a few ms up to about 1 s, and up to 10 times; segments hold up to 1430 bytes, and up to 66.9 KB were not acknowledged"
+    sources: ["proof/w5-terminal-relay/control-streams.json, on a link that drops bursts of frames"]
     status: candidate
     tested_by: R6
-    result: "a lead only: read with throwaway scripts, no committed file holds it"
+    result: "of 12631 segments sent again 27 % were within 100 ms and 47 % at about 1.0 s. What decides between the two is open. The ranges in acks are promoted: profiles/romon stream ack-ranges"
   - id: O-mac-login-evicts
     claim: "a MAC login to a full agent ends only links silent for 100 s, where a TCP login ends those silent for 1.5 s"
     sources: ["7.25.3 nova/bin/mproxy: 0x8050f60 takes 150 or 10000 jiffies, called at 0x8051c30 and 0x80531c1. The same code has the 100 sessions, the 120 s and the 180 s that W4 measured"]
@@ -391,49 +391,57 @@ terminal:
   - id: T-relay-same
     claim: "through a link the terminal is that of a direct session at [2, link, 76]: same messages, answers, output, window and limit of 25"
     sources: ["proof/w5-terminal-relay"]
-    status: observed
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/terminal.yaml romon-link"
     tested_by: W5
-    result: "14 cases the same but for keys the agent adds or changes (control-same.json); window control-flow.json; limit control-limit.json. Waits for the blind review"
+    result: "13 cases the same but for keys the agent adds or changes (control-same.json); window control-flow.json; limit control-limit.json"
   - id: T-relay-local
     claim: "a terminal through a link needs the policy local of the target's user on top of telnet; without it the login is answered ok and ends at `Login: `"
     sources: ["proof/w5-terminal-relay"]
-    status: observed
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/terminal.yaml romon-link target-user-needs"
     tested_by: W5
-    result: "all but local fails and winbox, telnet and local works; directly winbox and telnet are enough (control-rights.json). Why is open: the target logs both kinds as `via local`"
+    result: "all but local fails and winbox, telnet and local works; directly winbox and telnet are enough (control-rights.json). Why is open. A lead: a failed login is logged `via local` through a link and `via winbox` directly"
   - id: T-relay-ids
     claim: "terminal ids are each router's own count, so a terminal is told by path and id; one of another link or session is refused"
     sources: ["proof/w5-terminal-relay"]
-    status: observed
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/terminal.yaml romon-link ids"
     tested_by: W5
     result: "the agent's own and one on the target were both 78; five printing at once were kept apart (control-ids.json)"
   - id: T-relay-orphan
     claim: "closing the session to the agent leaves the terminal and what runs in it on the target, for as long as the link lives"
     sources: ["proof/w5-terminal-relay"]
-    status: observed
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/terminal.yaml romon-link ends"
     tested_by: W5
+    result: "3 of 3 ways, watched for 4 s (control-ends.json); a quiet one was swept after 148 s, one that prints stayed (control-idle.json)"
   - id: T-flood
-    claim: "output printed as fast as possible in short lines ends the whole link; a client that acknowledges 8192 less than it got, so that the router sends a piece at a time, makes it rare"
+    claim: "output printed as fast as possible in short lines can end the whole link; none ended with a client that acknowledges 8192 less than it got, so that the router sends a piece at a time"
     sources: ["proof/w5-terminal-relay", "7.25.3 nova/bin/mproxy"]
-    status: observed
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/terminal.yaml romon-link fast-output and small-window, as what this lab showed"
     tested_by: W5
-    result: "8 of 20 with the full window, none of 16 with a window of 0 (control-flood.json), 1 of 16 in a run that was not kept. The lab's link drops bursts, so the rate elsewhere is open; the code closes a session whose socket buffer is full"
+    result: "at least 9 of 20 with the full window, two of them by a lost segment, none of 16 with a window of 0 (control-flood.json, control-streams.json). The lab's link drops bursts, so the rate elsewhere is open; the code closes a session whose write would block"
   - id: T-output-lost
     claim: "output the window holds back is lost when the shell ends"
     sources: ["proof/w5-terminal-relay"]
-    status: observed
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/terminal.yaml closing notes"
     tested_by: W5
-    result: "direct and relayed (control-held.json)"
+    result: "direct and relayed, and with every read acknowledged too (control-held.json)"
   - id: T-keepalive
-    claim: "an idle terminal keeps its link only with something the target answers, such as an acknowledgement sent as a request; one without a request id does not count"
+    claim: "a client keeps the link of a quiet terminal with something the target answers, such as an acknowledgement sent as a request; one without a request id does not count. Output of the terminal keeps it too"
     sources: ["proof/w5-terminal-relay"]
-    status: observed
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/terminal.yaml romon-link keep-alive"
     tested_by: W5
     result: "swept after 148 s against alive after 331 s and two sweeps, one link each (control-idle.json). Fits the sweep rule of W4"
   - id: T-chunk-end
     claim: "a WinBox message ends at its announced length, not at a chunk under 255; the router sends no empty chunk after a full last one"
     sources: ["proof/w5-terminal-relay", "7.25.3 nova/bin/mproxy"]
-    status: observed
-    promoted_part: "profiles/winbox-ipc/transport.yaml reassembly end, as a correction, before its review"
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/transport.yaml reassembly end"
     tested_by: W5
     result: "2 of 2 messages of 3570 bytes from the router; our reader failed on them until it was changed (control-chunks.json)"
 

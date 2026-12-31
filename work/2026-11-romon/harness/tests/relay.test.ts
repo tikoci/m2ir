@@ -1,6 +1,8 @@
 // cspell:ignore nnew madmin
 import { describe, expect, spyOn, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { Socket } from "node:net";
+import { parse } from "yaml";
 import {
 	ChunkConn,
 	frameMessage,
@@ -28,7 +30,7 @@ import {
 	parseRomonId,
 	type TranscriptRecord,
 } from "../relay.ts";
-import { CursorProbe, plainText, Terminal } from "../terminal.ts";
+import { CursorProbe, NEW_PROMPT, plainText, Terminal } from "../terminal.ts";
 
 const PASS = "Lab-target-password";
 const TARGET = { romonId: "02:bb:00:00:00:02", user: "bob", pass: PASS };
@@ -241,6 +243,24 @@ describe("terminal", () => {
 		expect([0xfe0001, 5, 6].map((k) => value(resize, k))).toEqual([3, 120, 40]);
 	});
 
+	test("NEW_PROMPT tells the forms of terminal.yaml apart", () => {
+		const url = new URL(
+			"../../../../profiles/winbox-ipc/terminal.yaml",
+			import.meta.url,
+		);
+		const forms = parse(readFileSync(url, "utf8"))["new-prompt"] as Record<
+			string,
+			string
+		>;
+		expect(
+			Object.entries(forms).map(([k, s]) => [k, NEW_PROMPT.test(`x${s}[`)]),
+		).toEqual([
+			["new", true],
+			["new-without-color", true],
+			["drawn-again", false],
+		]);
+	});
+
 	test("interrupt waits for a prompt that is new", async () => {
 		const prompt = "[lab@romon] > ";
 		const fresh = `\r\r\r\x1b[9999B\x1b[K${prompt}`;
@@ -256,11 +276,15 @@ describe("terminal", () => {
 		expect(await t.interrupt(60)).toBe("busy");
 		router.push(output(3, `\r${prompt}:delay\r\n\r${prompt}`));
 		expect(await t.interrupt(60)).toBe("busy");
-		// As the router prints it, with and without `interrupted` and `ESC [ K`.
+		// Drawn again after a message for the console, as the router does it.
+		router.push(output(3, `\r\x1b[K a line\x1b[K\r\n\r\x1b[9999B${prompt}`));
+		expect(await t.interrupt(60)).toBe("busy");
+		// As the router prints it, with and without `interrupted`, and as it does
+		// for a login without color.
 		for (const s of [
 			`\r${fresh}`,
 			`\rinterrupted\r\n${fresh}`,
-			`\x1b[K\r\n\r\x1b[9999B${prompt}`,
+			`\r\n\r\r\r\x1b[9999B${prompt}`,
 		]) {
 			router.push(output(3, ":delay 9s\r\n"));
 			setTimeout(() => router.push(output(3, s)), 30);

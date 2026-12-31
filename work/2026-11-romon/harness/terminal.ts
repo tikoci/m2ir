@@ -129,9 +129,13 @@ export type TerminalState =
 	| "closed"
 	| "busy";
 
-/** What comes right before a prompt that is new, and never before its echo. */
+/**
+ * What comes right before a prompt that is new. After a message for the console
+ * the old one is drawn again, with one carriage return in place of three or
+ * more. Without color neither has `ESC [ K` (W5, T1; every prompt seen fits).
+ */
 // biome-ignore lint/suspicious/noControlCharactersInRegex: ESC starts every sequence
-export const NEW_PROMPT = /\x1b\[9999B(?:\x1b\[K)?\[/;
+export const NEW_PROMPT = /\r{3}\x1b\[9999B(?:\x1b\[K)?\[/;
 
 export class Terminal {
 	/** Everything the router printed, escape sequences included. */

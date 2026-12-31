@@ -85,7 +85,8 @@ reassembly:
                               decryption (AES-128-CBC) yields an m2 message.
     Continuation chunks always carry tag=0xFF.
   # Total bytes of the assembled message, from the length in its first two.
-  announced: { 0x01: "2 + body_length", 0x06: "2 + 16 + enc_length" }
+  # 0x05 is by the code only; see `framing` of romon-relay in mproxy.yaml.
+  announced: { 0x01: "2 + body_length", 0x05: "2 + 10 + length", 0x06: "2 + 16 + enc_length" }
   end: |
     A message ends at its announced length. When that is a multiple of 255 the
     last chunk is full, and a 7.25.3 router sends nothing after it: the next
@@ -94,12 +95,13 @@ reassembly:
     which terminal output does now and then. The router takes such a message
     with or without an empty chunk (00 ff) after it, 4 of 4 each. Handshake
     messages announce no length; those seen are one chunk under 0xFF. Tag 0x01
-    follows the same code in the router and was not tried at such a size.
+    follows the same code in the router and was not tried at such a size. As a
+    receiver the router looks at the announced length only, by the code.
   evidence:
     - source: sample
-      ref: "work/2026-11-romon/proof/w5-terminal-relay/control-chunks.json, looked at between client and router; not reviewed yet"
+      ref: "work/2026-11-romon/proof/w5-terminal-relay/control-chunks.json, looked at between client and router"
     - source: code
-      ref: "RouterOS 7.25.3 x86 nova/bin/mproxy, 0x804fe9e (send) and 0x804fb0c (receive)"
+      ref: "RouterOS 7.25.3 x86 nova/bin/mproxy, 0x804fe9e (send), 0x804fb0c (receive), 0x8050b94, 0x8055c68 and 0x8056326 (the length of tags 1, 5 and 6)"
   revision-history:
     - date: 2026-12-31
       belief: "a chunk of 0xFF is always followed by another chunk of the same message"

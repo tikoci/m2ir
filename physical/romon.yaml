@@ -131,6 +131,12 @@ structure:
       - { name: sequence, encoding: u32be }
       - { name: acknowledgement, encoding: u32be }
       - { name: data, encoding: bytes, size: eos }
+  # The data of the segment type that profiles/romon lists with `data: ack-range`.
+  ack-range:
+    size: 8
+    seq:
+      - { name: start, encoding: u32be }
+      - { name: end, encoding: u32be }
 
 # Which secret, and what a receiver does with the result, is in
 # profiles/romon/profile.yaml `authentication`.

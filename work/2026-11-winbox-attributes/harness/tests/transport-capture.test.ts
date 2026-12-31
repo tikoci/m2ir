@@ -104,6 +104,8 @@ describe("chunk framing", () => {
 		[0x06, 3570, 3552, true],
 		[0x06, 3586, 3568, false],
 		[0x01, 510, 508, false],
+		[0x05, 510, 498, false],
+		[0x05, 522, 510, false],
 	] as Array<[number, number, number, boolean]>)
 		test(`tag ${tag}, ${size} bytes, ${trailing ? "with" : "without"} an empty chunk after a full one`, async () => {
 			const a = new Uint8Array(size).fill(0xab);
@@ -126,6 +128,25 @@ describe("chunk framing", () => {
 				},
 			);
 		});
+
+	test("a handshake message, which announces no length, is one short chunk", async () => {
+		// Its first two bytes are a user name here: "ad", 24932 as a length.
+		const hello = new Uint8Array([...Buffer.from("admin\0"), 0xee, 0x01]);
+		const next = bx("4d32" + "0600ff09" + "03");
+		await withServer(
+			(sock) => {
+				sock.write(
+					Buffer.concat([frameMessage(0x06, hello), frameMessage(0x06, next)]),
+				);
+			},
+			async (port) => {
+				const conn = await ChunkConn.open("127.0.0.1", port, 5000);
+				const got = [await conn.readMessage(), await conn.readMessage()];
+				conn.close();
+				expect(got.map((m) => m.payload)).toEqual([hello, next]);
+			},
+		);
+	});
 
 	test("bad continuation tag fails explicitly", async () => {
 		await withServer(

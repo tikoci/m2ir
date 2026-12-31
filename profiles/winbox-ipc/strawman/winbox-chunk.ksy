@@ -12,8 +12,10 @@ doc: |
 
   The wire bytes are a sequence of chunks. Each chunk has a 1-byte length, a
   1-byte tag, and `length` payload bytes. A chunk with `length == 0xFF` carries
-  255 payload bytes and signals "more chunks follow"; any chunk with
-  `length < 0xFF` is the last chunk of the current message.
+  255 payload bytes, and more chunks follow unless the message has reached the
+  length its first two bytes announce; any chunk with `length < 0xFF` is the
+  last chunk of the current message. This file cannot express the first case,
+  see `reassembly` end in ../transport.yaml.
 
   Concatenating the payloads of all chunks of one message yields the assembled
   payload, which is either:
@@ -44,7 +46,7 @@ types:
     seq:
       - id: len
         type: u1
-        doc: Payload byte count. 0xFF means "full chunk, more follow".
+        doc: Payload byte count. 0xFF means "full chunk", mostly with more to follow.
       - id: tag
         type: u1
         enum: chunk_tag
@@ -55,7 +57,7 @@ types:
         size: len
     instances:
       is_last:
-        value: len < 0xFF
+        value: len < 0xFF # misses a last chunk that is full
 
 enums:
   chunk_tag:

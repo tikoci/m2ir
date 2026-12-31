@@ -402,7 +402,7 @@ segment-types:
   0: { name: connect, confidence: observed-only, versions-seen: ["7.25.3"], evidence: [{ source: sample, ref: "fixtures/romon/7.25.3-streams.jsonl" }] }
   1: { name: accept, confidence: observed-only, versions-seen: ["7.25.3"], evidence: [{ source: sample, ref: "fixtures/romon/7.25.3-streams.jsonl" }] }
   2: { name: data, confidence: observed-only, versions-seen: ["7.25.3"], evidence: [{ source: sample, ref: "fixtures/romon/7.25.3-streams.jsonl" }] }
-  3: { name: ack, confidence: observed-only, versions-seen: ["7.25.3"], evidence: [{ source: sample, ref: "fixtures/romon/7.25.3-streams.jsonl" }] }
+  3: { name: ack, data: ack-range, confidence: observed-only, versions-seen: ["7.25.3"], evidence: [{ source: sample, ref: "fixtures/romon/7.25.3-streams.jsonl, fixtures/romon/7.25.3-stream-acks.jsonl" }] }
   4: { name: close, confidence: observed-only, versions-seen: ["7.25.3"], evidence: [{ source: sample, ref: "fixtures/romon/7.25.3-streams.jsonl" }] }
   5: { name: reset, confidence: observed-only, versions-seen: ["7.25.3"], evidence: [{ source: sample, ref: "fixtures/romon/7.25.3-stream-ends.jsonl" }] }
 
@@ -415,13 +415,22 @@ stream:
     the first data segment has the sender's first number. `acknowledgement` is
     the next byte expected from the other side, and 0 in a connect.
   bare-ack: |
-    An ack segment has no payload and sequence 0, except the one that ends the
-    opening, which has the sender's first number.
+    An ack segment has sequence 0, except the one that ends the opening, which
+    has the sender's first number. It has no payload unless data arrived out of
+    order, see `ack-ranges`.
+  ack-ranges:
+    most-seen: 8
+    notes: |
+      The runs of data past `acknowledgement` that have arrived: `start` is the
+      sequence of the first byte, `end` the one after the last. Of 34988 such
+      acks 34984 fit what the capture had seen arrive; 19902 of them named only
+      some of the runs.
   close: |
     Both sides send a close. It carries both first sequence numbers, not the
     current ones. The agent sent the first one when it ended silent WinBox links,
-    the target when the link's session was removed there. A lost peer gets
-    none, see `lost-peer`.
+    the target when the link's session was removed there, or when its mproxy
+    dropped the session under fast output. A lost peer gets none, see
+    `lost-peer`.
   keepalive: |
     Each side sends a bare ack every 10 s from the open, with or without
     traffic.
@@ -437,7 +446,9 @@ stream:
   reset: |
     A target whose RoMON had been off answered data for its old streams with
     segment type 5. It has the sequence and acknowledgement of the segment it
-    answers.
+    answers. A target that got no answer for one segment, sent 7 and 10 times,
+    stopped sending and answered the agent's next ack, 1.9 and 2.3 s after its
+    last data, the same way.
   port-gone:
     source-port-offset: 0x8000
     payload: none
@@ -456,6 +467,15 @@ stream:
       ref: "work/2026-11-romon/proof/r1-r2-header-discovery/step-r1-streams.jsonl"
     - source: sample
       ref: "fixtures/romon/7.25.3-stream-ends.jsonl, and the counts in work/2026-11-romon/proof/w3-failures/control-stream-ends.json"
+    - source: sample
+      ref: "fixtures/romon/7.25.3-stream-acks.jsonl, and the counts in work/2026-11-romon/proof/w5-terminal-relay/control-streams.json"
+  revision-history:
+    - date: 2026-12-31
+      belief: "an ack segment never has a payload"
+      outcome: refuted
+      evidence:
+        - source: sample
+          ref: "fixtures/romon/7.25.3-stream-acks.jsonl, scene ack with ranges"
 
 # Ids like O-hmac are rows of work/2026-11-romon/candidates.yaml.
 open-questions:

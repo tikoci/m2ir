@@ -3,8 +3,8 @@
 // [len:u1][tag:u1][payload:len], first chunk carries the message tag
 // (0x01/0x06), continuations use 0xFF. A message ends with a chunk under
 // 0xFF, or at the length its first two bytes announce: the router sends no
-// empty chunk after a last one that is full. That length leaves out the two
-// bytes, and in an encrypted message (0x06) also the IV of 16.
+// empty chunk after a last one that is full. NOT_ANNOUNCED is what that length
+// leaves out: the two bytes, and what stands between them and the body.
 import { connect, type Socket } from "node:net";
 
 /** Split an assembled payload into wire chunks under the given first tag. */
@@ -31,6 +31,9 @@ export function frameMessage(tag: number, payload: Uint8Array): Uint8Array {
 	}
 	return out;
 }
+
+/** By tag. 0x06 has an IV of 16; 0x05 is from the router's code, not seen. */
+const NOT_ANNOUNCED: Record<number, number> = { 1: 2, 5: 12, 6: 18 };
 
 export interface ChunkedMessage {
 	tag: number;
@@ -149,7 +152,8 @@ export class ChunkConn {
 			// A handshake message has no length in front, but is one short chunk.
 			if (first)
 				announced =
-					(tag === 0x06 ? 18 : 2) + (((part[0] ?? 0) << 8) | (part[1] ?? 0));
+					(NOT_ANNOUNCED[tag] ?? Number.POSITIVE_INFINITY) +
+					(((part[0] ?? 0) << 8) | (part[1] ?? 0));
 			first = false;
 			parts.push(part);
 			got += len;

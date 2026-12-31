@@ -961,3 +961,129 @@ write(
 	},
 	terminalRecords(),
 );
+
+// ── the terminal through a link ──────────────────────────────────────────
+const W5 = "w5-terminal-relay";
+function relayedTerminalRecords(): object[] {
+	const out: object[] = [];
+	type Sent = Message & { source: string };
+	const step = (part: string) => jsonl<Message>(`${W5}/step-w5-${part}.jsonl`);
+	const cases = <T>(part: string) =>
+		(JSON.parse(text(`${W5}/control-${part}.json`)) as { cases: T[] }).cases;
+	const slim = (m: Sent | undefined) =>
+		m ? { entries: m.decode.entries, source: m.source } : null;
+	const command = (m: Message) => get(m, SYS_CMD);
+	const relayed = (m: Message) => m.path.length > 1;
+	/**
+	 * The answer to a request, or the refusal of its link, which has no id. By
+	 * place in the file: sessions one after another share names and ids.
+	 */
+	const replyTo = (rows: Sent[], tx: Sent) => {
+		if (get(tx, SYS_REQID) === undefined) return undefined;
+		return rows.find(
+			(m, i) =>
+				i > rows.indexOf(tx) &&
+				m.session === tx.session &&
+				m.direction === "rx" &&
+				(get(m, SYS_REQID) === get(tx, SYS_REQID) ||
+					isLinkRefusal(m.decode.entries, tx.path)),
+		);
+	};
+
+	// One script on a direct terminal and on one through a link: each request.
+	const both = step("same").filter((m) => m.path.at(-1) === 76);
+	const requests = (viaLink: boolean) =>
+		both.filter(
+			(m) =>
+				m.direction === "tx" &&
+				relayed(m) === viaLink &&
+				get(m, SYS_REQID) !== undefined,
+		);
+	// The first direct terminal was opened to wait for the new user.
+	const [direct, linked] = [requests(false).slice(1), requests(true)];
+	if (direct.length !== linked.length)
+		throw new Error(`${direct.length} direct, ${linked.length} relayed`);
+	direct.forEach((d, i) => {
+		const l = linked[i] as Sent;
+		if (d.note !== l.note) throw new Error(`${d.note} against ${l.note}`);
+		out.push({
+			kind: "same",
+			case: d.note,
+			direct: { request: slim(d), reply: slim(replyTo(both, d)) },
+			relayed: { request: slim(l), reply: slim(replyTo(both, l)) },
+		});
+	});
+
+	const rights = step("rights");
+	const logins = rights.filter(
+		(m) => m.direction === "tx" && command(m) === TERMINAL_LOGIN,
+	);
+	const groups = cases<{ case: string; state?: string }>("rights").filter(
+		(c) => !c.case.includes("log of these"),
+	);
+	if (groups.length !== logins.length)
+		throw new Error(`${groups.length} cases, ${logins.length} logins`);
+	groups.forEach((c, i) => {
+		const tx = logins[i] as Sent;
+		if (c.case.startsWith("relayed") !== relayed(tx))
+			throw new Error(`${c.case} at ${tx.source}`);
+		out.push({
+			kind: "policy",
+			case: c.case,
+			request: slim(tx),
+			reply: slim(replyTo(rights, tx)),
+			state: c.state ?? null,
+		});
+	});
+
+	const ids = step("ids");
+	for (const tx of ids.filter((m) => / from /.test(m.note ?? "")))
+		out.push({
+			kind: "not-mine",
+			case: tx.note,
+			request: slim(tx),
+			reply: slim(replyTo(ids, tx)),
+		});
+	out.push({ kind: "ids", ...cases<object>("ids")[0] });
+
+	const ends = step("ends");
+	for (const c of cases<{ case: string; "rows after 4 s": string[] }>("ends")) {
+		const rows = ends.filter((m) => m.session === c.case);
+		const login = rows.find((m) => command(m) === TERMINAL_LOGIN) as Sent;
+		out.push({
+			kind: "end",
+			case: c.case,
+			opened: slim(replyTo(rows, login)),
+			// Without a request id: the close of the terminal, logouts of the link.
+			pushed: rows
+				.filter(
+					(m) =>
+						m.direction === "rx" &&
+						[TERMINAL_CLOSE, CMD_DISCONNECTED].includes(command(m) as number),
+				)
+				.map(slim),
+			rowsLeft: c["rows after 4 s"],
+		});
+	}
+
+	for (const c of cases<object>("chunks")) out.push({ kind: "chunks", ...c });
+	return out;
+}
+write(
+	"fixtures/winbox-ipc/7.25.3-romon-terminal.jsonl",
+	{
+		...lab,
+		report: `${HERE}/${W5}/report.yaml`,
+		note: "decoded M2 entries of the WinBox terminal through a RoMON link, and of the same script on a direct session. Passwords are `<redacted>`. chunks: chunk sizes of messages, not their bytes",
+	},
+	relayedTerminalRecords(),
+);
+write(
+	"fixtures/romon/7.25.3-stream-acks.jsonl",
+	{
+		...lab,
+		report: `${HERE}/${W5}/report.yaml`,
+		note: "whole Ethernet frames of links under fast terminal output. Every byte after the second of a data segment is written as 00; acks are as sent. The scenes `reset` end with a target giving up. t is the capture's clock in seconds",
+	},
+	jsonl<object>(`${W5}/step-w5-streams.jsonl`),
+);
