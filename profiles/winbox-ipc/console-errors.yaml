@@ -80,13 +80,15 @@ ssh-exec-exit-status:
   role: "1 when the command failed, 0 when it succeeded"
   confidence: observed-only
   notes: |
-    7.20.8 to 7.25.3 can return 0 for a failed command, so check the text as
-    well. 6.49.24 and 7.26rc4 did not in the same tests. No command that
-    succeeded returned 1. The wrong 0 mostly came the first time a command
-    ran; repeated soon after, the same command returned 1. That is an
-    observation, not a rule, and the cause is unknown. A refused
-    `/system/backup/save` on 7.20.8 returned 0 each time. A command that
-    crashed the 6.49.24 console returned 126.
+    A failed command can return 0, so check the text as well. No command
+    that succeeded returned 1. Two cases were seen:
+    - 6.49.24 and 7.20.8 return 0 each time `/system/backup/save` or
+      `/system/backup/load` fails. Only the text tells.
+    - 7.20.8 to 7.25.3 can return 0 for any failed command, mostly the first
+      time it runs. Repeated soon after, it returned 1. That is an
+      observation, not a rule, and the cause is unknown.
+    7.26rc4 returned 1 for every failed command. A command that crashed the
+    6.49.24 console returned 126.
   evidence:
     - source: sample
       ref: "fixtures/console-errors/rejections.jsonl: `exit` holds the status of one attempt per version"
@@ -144,8 +146,8 @@ messages:
     - { text: "\"{text}\" is a directory", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
     - { text: "\"{text}\" is too large for editing", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
     - { text: "file operation error" }
-    - { text: "Failed to save system configuration backup", program: /nova/lib/console/1073741824.mem, seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
-    - { text: "Failed to restore system configuration", program: /nova/lib/console/1073741824.mem, seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "Failed to save system configuration backup", program: /nova/lib/console/1073741824.mem, seen-live: all }
+    - { text: "Failed to restore system configuration", program: /nova/lib/console/1073741824.mem, seen-live: all }
     - { text: "setup aborted, missing page information" }
     - { text: "cannot execute setup in safe mode" }
     - { text: "Failed to determine file size", from: "7.20.7" }

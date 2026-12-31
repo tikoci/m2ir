@@ -201,17 +201,17 @@ describe("messages", () => {
 	});
 });
 
-test("only 7.20.8 to 7.25.3 returned 0 for a failed command", () => {
-	const wrong = new Set(
-		rejections.flatMap(({ exit = {} }) =>
-			Object.keys(exit).filter((version) => exit[version] === 0),
-		),
-	);
-	expect([...wrong].sort()).toEqual([
-		"7.20.8",
-		"7.21.5",
-		"7.23.8",
-		"7.24.8",
-		"7.25.3",
-	]);
+test("versions that returned 0 for a failed command", () => {
+	const wrong = (rows: Rejection[]) =>
+		testedLive.filter((version) => rows.some((r) => r.exit?.[version] === 0));
+	const backup = rejections.filter((r) => r.command.includes("backup"));
+	const others = rejections.filter((r) => !r.command.includes("backup"));
+	const affected = ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3"];
+	expect(wrong(others)).toEqual(affected);
+	expect(wrong(backup)).toEqual(["6.49.24", ...affected]);
+	for (const { exit = {} } of backup) {
+		for (const version of ["6.49.24", "7.20.8"]) {
+			expect(exit[version] ?? 0).toBe(0);
+		}
+	}
 });
