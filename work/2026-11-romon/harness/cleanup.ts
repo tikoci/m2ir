@@ -171,6 +171,29 @@ export async function withCleanup(
 		throw new AggregateError(failures, failures.map(String).join("; "));
 }
 
+/** Steps that put a router back, run last first. */
+export class UndoStack {
+	private steps: Array<() => Promise<unknown>> = [];
+	push(step: () => Promise<unknown>): void {
+		this.steps.push(step);
+	}
+	/** Every step is tried; one that fails stays for the next call. */
+	async run(): Promise<void> {
+		const failures: unknown[] = [];
+		const failed: typeof this.steps = [];
+		for (const step of this.steps.splice(0).reverse())
+			try {
+				await step();
+			} catch (e) {
+				failures.push(e);
+				failed.unshift(step);
+			}
+		this.steps.unshift(...failed);
+		if (failures.length > 0)
+			throw new AggregateError(failures, failures.map(String).join("; "));
+	}
+}
+
 /**
  * The name of an evidence file. A failed run gets one of its own, so that it
  * never overwrites the evidence of a complete one.

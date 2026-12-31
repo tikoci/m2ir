@@ -192,6 +192,8 @@ write(
 // ── requests through a link ──────────────────────────────────────────────
 type Row = Message & { source: string };
 const [SYS_TO, SYS_FROM] = ["0xff0001", "0xff0002"];
+const [SYS_STATUS, SYS_ERRNO] = ["0xff0004", "0xff0008"];
+const STATUS_ERROR = 2;
 const CMD_NOTIFY = 0xfe000b;
 const path = (m: Message, key: string) => get(m, key) as number[];
 const same = (p: number[], q: number[]) =>
@@ -558,13 +560,20 @@ function linkEndRecords(): object[] {
 				m.session === tx.session,
 		);
 		return {
-			// A link id that has ended is refused without a request id.
+			// By the id, if the request had one. A link id that has ended is
+			// refused without it, so an error from the same path counts too.
 			reply: part(
-				later.find((m) => get(m, SYS_REQID) === get(tx, SYS_REQID)) ??
+				later.find(
+					(m) =>
+						get(tx, SYS_REQID) !== undefined &&
+						get(m, SYS_REQID) === get(tx, SYS_REQID),
+				) ??
 					later.find(
 						(m) =>
 							get(m, SYS_REQID) === undefined &&
 							get(m, SYS_CMD) === undefined &&
+							get(m, SYS_STATUS) === STATUS_ERROR &&
+							get(m, SYS_ERRNO) !== undefined &&
 							same(path(m, SYS_FROM), path(tx, SYS_TO)),
 					),
 			),
@@ -588,10 +597,31 @@ function linkEndRecords(): object[] {
 			"0xfe0001",
 		) as number;
 
-	// Each request a client tried on a link of its own.
-	const end = jsonl<Message>(`${W4}/step-w4-end.jsonl`);
-	const ways = control<{ case: string; row: number }>(`${W4}/control-end.json`);
-	for (const way of ways) {
+	// Each request a client tried on a link of its own. The push of the first run
+	// had request id 0, so the one without an id is from the run on a third lab.
+	type Way = { case: string; row: number; source: string };
+	const [PUSH, ID_ZERO] = [
+		"logout push to [2, link]",
+		"logout with request id 0 to [2, link]",
+	];
+	const rerun = JSON.parse(text(`${W4}/control-rerun-2.json`)) as {
+		end: Control<Way>;
+		full: Control<{ case: string }>;
+		row: Control<{ case: string; "group row": string }>;
+	};
+	const runs: Array<[Sourced[], Way[]]> = [
+		[
+			jsonl<Message>(`${W4}/step-w4-end.jsonl`),
+			control<Way>(`${W4}/control-end.json`),
+		],
+		[
+			jsonl<Message>(`${W4}/step-w4-end-rerun.jsonl`),
+			rerun.end.cases.filter((c) => c.case === PUSH),
+		],
+	];
+	for (const [run, [end, way]] of runs.flatMap(([e, ways], i) =>
+		ways.map((w) => [i, [e, w]] as const),
+	)) {
 		const connect = end.find(
 			(m) => m.direction === "tx" && m.note === way.case,
 		);
@@ -604,7 +634,7 @@ function linkEndRecords(): object[] {
 		if (!tx) continue; // nothing sent, or removed on the target
 		out.push({
 			kind: "client-request",
-			way: way.case,
+			way: run === 0 && way.case === PUSH ? ID_ZERO : way.case,
 			link,
 			row: way.row,
 			request: part(tx),
@@ -629,17 +659,23 @@ function linkEndRecords(): object[] {
 			kind: "policy",
 			policies: connect?.note,
 			request: part(tx),
-			// Later logouts of refused links come from the clean-up.
-			...(done.reply ? { ...done, logouts: [] } : done),
+			...done,
+			// The script removes a refused link itself, right after the reply. Those
+			// logouts came 84 ms or more after the request, one of its own within 7.
+			logouts: done.logouts.filter((l) => l.afterMs < 50),
 		});
 	}
 
 	// Rows of [13, 4] for users of groups whose number is known.
 	type Field = Record<string, unknown>;
 	const seen = new Set<unknown>();
-	for (const c of control<{
+	const lists = rerun.row.cases as unknown as Array<{
+		"group row": string;
 		"sessions as the link lists them": { "rows of this part"?: Field[] };
-	}>(`${W4}/control-row.json`)) {
+	}>;
+	const groupRow = (group: string) =>
+		rerun.row.cases.find((c) => c.case === group)?.["group row"];
+	for (const [i, c] of lists.entries()) {
 		const listed = c["sessions as the link lists them"]["rows of this part"];
 		for (const fields of listed ?? []) {
 			const id = fields["0xfe0001"];
@@ -648,7 +684,13 @@ function linkEndRecords(): object[] {
 			// Users of this leg are named after their group; lab-target is in full.
 			const user = String(fields[USER]);
 			const group = user === "lab-target" ? "full" : user.slice(11);
-			out.push({ kind: "session-row", group, fields, source: c.source });
+			out.push({
+				kind: "session-row",
+				group,
+				groupRow: groupRow(group),
+				fields,
+				source: `${HERE}/${W4}/control-rerun-2.json row.cases[${i}]`,
+			});
 		}
 	}
 
@@ -669,7 +711,15 @@ function linkEndRecords(): object[] {
 	}
 
 	for (const c of control<{ case: string }>(`${W4}/control-full.json`))
-		out.push({ kind: "slots", ...c });
+		if (!c.case.startsWith("last")) out.push({ kind: "eviction", ...c });
+	// The count, from the run that read the sessions before each login.
+	for (const [i, c] of rerun.full.cases.entries())
+		if (c.case.startsWith("direct logins to"))
+			out.push({
+				kind: "slots",
+				...c,
+				source: `${HERE}/${W4}/control-rerun-2.json full.cases[${i}]`,
+			});
 	for (const c of control<{
 		case: string;
 		"read back": { service: Field[]; user: Field };

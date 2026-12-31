@@ -103,8 +103,8 @@ romon-relay:
     The request carries the target's password to the agent, inside the
     agent's own WinBox session. The agent ends the target's encrypted session,
     so it holds every relayed message in clear. Disabling the target's
-    winbox service does not stop a login through an agent, and neither does an
-    address list, see `address-lists`. The target user's rights
+    winbox service does not stop a login through an agent, and neither did an
+    address list that left out the client, see `address-lists`. The target user's rights
     decide what a relayed write may do; the agent user needs no write policy.
     The origin text in the target's log can start with words the client chose,
     see `trace`.
@@ -210,7 +210,7 @@ romon-relay:
     notes: |
       A direct login to the target failed while its winbox service was
       disabled, and one through the agent worked, as did links already open.
-      What is true of `disabled` is true of the service's address list too.
+      For the address list of the service see `address-lists`.
     evidence:
       - source: sample
         ref: "fixtures/winbox-ipc/7.25.3-romon-failures.jsonl, kind connect-failure"
@@ -218,8 +218,12 @@ romon-relay:
   # On the target. With a list that leaves the client out, a direct login failed
   # and one through the agent worked, as did a link already open.
   address-lists:
-    not-applied-to-links: ["/ip/service winbox available-from", "/user address"]
-    notes: "A list that names the agent, or leaves it out on purpose, was not tried."
+    did-not-stop-links: ["/ip/service winbox available-from", "/user address"]
+    tried: "203.0.113.0/24, one setting at a time; the client was at 10.0.2.2"
+    notes: |
+      Whether the target ignores the lists for a link, or checks another
+      address than the client's, is open. A list that names the agent was not
+      tried.
     evidence:
       - source: sample
         ref: "fixtures/winbox-ipc/7.25.3-romon-link-end.jsonl, kind address-list"
@@ -381,21 +385,33 @@ romon-relay:
       policy: reboot
       errno-without-policy: 0xfe0009
       notes: |
-        The logout comes instead of a reply, within about 4 ms. A user may
-        remove any session row, also one of another user, and then gets a
-        normal reply. It works the same on a direct session. Of the target
-        user's policies, read and winbox were not enough and `reboot` was the
-        only single one that made it work. The default groups read, write and
-        full have it. Nothing the client gets names its own row: see
-        open-questions.
-    not-ended-by: |
-      Closing the session to the agent, or removing it there: the links stay
-      open until the agent ends them, see `by-agent`. Nor do a logout
-      (0xfe0014) from the client to [2], [2, link], [0xff0003, link],
-      [2, link, 2] or [2, link, 13, 4], or REMOVEOBJ of the link id at [2].
+        The logout comes instead of a reply, within about 4 ms. Users of the
+        groups read and full also removed links of another user, through a link,
+        on a direct session and over REST, and then got a normal reply. A row
+        of a direct session was not tried. The policy was looked for with one
+        group and the user's own row: read and winbox were not enough, and of
+        15 policies added one at a time only `reboot` made it work. The default
+        groups read, write and full have it. Nothing the client gets names its
+        own row: see open-questions.
+    not-ended-by:
+      notes: |
+        Closing the session to the agent, or removing it there: the links stay
+        open until the agent ends them, see `by-agent`.
+      # Tried once each. `id` is the SYS_REQID; the one with 0 had SYS_REPLYEXP
+      # twice. Those to [2] had the link id in 0xfe0001.
+      requests:
+        - { command: 0xfe0014, sys-to: "[2, link]", id: set }
+        - { command: 0xfe0014, sys-to: "[2, link]", id: zero }
+        - { command: 0xfe0014, sys-to: "[2, link]", id: absent }
+        - { command: 0xfe0014, sys-to: "[0xff0003, link]", id: set }
+        - { command: 0xfe0014, sys-to: "[2]", id: set }
+        - { command: 0xfe0006, sys-to: "[2]", id: set }
+        - { command: 0xfe0014, sys-to: "[2, link, 2]", id: set }
+        - { command: 0xfe0014, sys-to: "[2, link, 13, 4]", id: set }
     # Links the agent ends itself. What counts is the last new data from the
-    # target on the link: a reply, a push, or a logout it passes on. A segment
-    # sent again does not count, nor do acks, nor anything the agent sends.
+    # target on the link: a reply, a push, or a logout it passes on. Acks do
+    # not count, nor does anything the agent sends, nor, as seen with a full
+    # agent, a segment the target sent again.
     by-agent:
       measure: last-data-from-target
       sweep:
@@ -403,9 +419,11 @@ romon-relay:
         silent-ms: 120000
         measured: { kept-up-to-ms: 119548, ended-from-ms: 123455 }
         notes: |
-          One clock for all links, so a link ends 120 to 300 s after the last
-          data from the target. A link no client touches can live longer,
-          because the target passes other logouts through it: one lived 377 s.
+          One clock for all links, so the sweep ends a link 120 to 300 s after
+          the last new data from the target, if nothing else, such as a lost
+          target or a full agent, ends it before. A link no client touches can
+          live longer, because the target passes other logouts through it: one
+          lived 377 s.
       full:
         trigger: "a direct WinBox login to an agent that is full, see `slots`"
         silent-ms: 1500
@@ -419,8 +437,7 @@ romon-relay:
       notes: |
         A client that wants to keep a link should ask for something that is
         answered at least every 100 s. When many links end at once some close
-        segments do not arrive, so the target's list can lag behind. A connect
-        right after it took 1.0 s three times and ended in `timeout` once.
+        segments do not arrive, so the target's list can lag behind.
     evidence:
       - source: sample
         ref: "fixtures/winbox-ipc/7.25.3-romon-failures.jsonl, kinds break and idle-end; fixtures/winbox-ipc/7.25.3-romon-connect.jsonl, kind link-ended"
@@ -434,19 +451,21 @@ romon-relay:
   slots:
     sessions: 100
     refuses: "a direct login: the router closes the socket without an error, and logs `too many winbox/dude sessions, drop connect from <address>`"
-    does-not-refuse: "a connect. 300 links opened through one session and all answered"
+    does-not-refuse: "a connect, for lack of room: 300 links opened through one session, one more through another, and the 300 all answered"
     notes: |
       The last direct login that worked was the 100th session, on either
-      router. A full target ends no link for a login, so 99 links to one target
-      close it to direct logins until they end; a full agent does, see
-      link-end `by-agent`. The max-sessions of the winbox service, 20 by
-      default, does not limit links. Sessions of WebFig, the API or REST were
-      not tried as part of the 100.
+      router. A full target ends no link for a login, so 100 links to one
+      target close it to direct logins until some end; a full agent does,
+      see link-end `by-agent`. Right after a session with 300 links had
+      closed, a connect took 1.0 to 2.3 s five times and ended in `timeout`
+      once. The max-sessions of the winbox service, 20 by default, does not
+      limit links. Sessions of WebFig, the API or REST were not tried as
+      part of the 100.
     evidence:
       - source: sample
         ref: "fixtures/winbox-ipc/7.25.3-romon-link-end.jsonl, kind slots"
       - source: sample
-        ref: "work/2026-11-romon/proof/w4-lifetime/control-limit.json, and control-rerun.json beside it"
+        ref: "work/2026-11-romon/proof/w4-lifetime/control-limit.json, and control-rerun.json and control-rerun-2.json beside it"
 
   target-view: |
     The target lists each link that logged in, and no other, as a WinBox

@@ -35,22 +35,35 @@ type Row =
 			readAfter: Message;
 	  } & Exchange)
 	| ({ kind: "policy"; policies: string } & Exchange)
-	| { kind: "session-row"; group: string; fields: Record<string, unknown> }
+	| {
+			kind: "session-row";
+			group: string;
+			groupRow: string;
+			fields: Record<string, unknown>;
+	  }
 	| {
 			kind: "agent-check";
 			lab: number;
 			by: string;
+			at: string;
+			time: string;
 			ended: Ages[];
 			kept: Ages[];
+			"ended, new data and a later repeat"?: [fresh: number, repeat: number][];
+	  }
+	| {
+			kind: "eviction";
+			case: string;
+			answer: unknown;
+			"ended in the end": { n: number };
+			"left on the target": number;
 	  }
 	| {
 			kind: "slots";
 			case: string;
-			agent: { links: number; "other sessions": number };
-			target: { links: number; "other sessions": number };
-			answer: unknown;
-			"ended in the end": { n: number };
-			"left on the target": number;
+			"last that worked": Probe;
+			"first that failed": Probe;
+			"none worked after a failure": boolean;
 	  }
 	| {
 			kind: "address-list";
@@ -62,13 +75,20 @@ type Row =
 			direct: string;
 	  };
 
+/** What the router listed right before a direct login, and how that went. */
+interface Probe {
+	"links on the target": number;
+	"other sessions": number;
+	"direct login": string;
+}
+
 interface Limit {
 	"silent-ms": number;
 	measured: { "kept-up-to-ms": number; "ended-from-ms": number };
 }
 const relay = loadYamlDoc<{
 	"romon-relay": {
-		"address-lists": { "not-applied-to-links": string[] };
+		"address-lists": { "did-not-stop-links": string[] };
 		"link-end": {
 			command: number;
 			"messages-to": { opener: number };
@@ -78,6 +98,9 @@ const relay = loadYamlDoc<{
 				reply: null;
 				policy: string;
 				"errno-without-policy": number;
+			};
+			"not-ended-by": {
+				requests: { command: number; "sys-to": string; id: string }[];
 			};
 			"by-agent": { sweep: Limit & { "period-ms": number }; full: Limit };
 		};
@@ -97,9 +120,10 @@ const rows: Row[] = readFileSync(
 	.map((l) => JSON.parse(l));
 const of = <K extends Row["kind"]>(kind: K) =>
 	rows.filter((r): r is Extract<Row, { kind: K }> => r.kind === kind);
-const [SYS_TO, SYS_FROM, SYS_CMD, SYS_ERRNO] = [
+const [SYS_TO, SYS_FROM, SYS_REQID, SYS_CMD, SYS_ERRNO] = [
 	"0xff0001",
 	"0xff0002",
+	"0xff0006",
 	"0xff0007",
 	"0xff0008",
 ];
@@ -134,19 +158,37 @@ describe("romon-relay link-end by-client", () => {
 		expect(get(own.readAfter, SYS_ERRNO)).toBe(relay["link-scope"].errno);
 	});
 
-	test("the seven other requests leave the link open", () => {
+	test("each listed other request leaves the link open", () => {
 		const others = requests.filter((r) => !removes(r));
-		expect(others.length).toBe(7);
+		const tried = others.map((r) => {
+			const id = get(r.request, SYS_REQID);
+			const to = (get(r.request, SYS_TO) as number[]).map((x) =>
+				x === r.link ? "link" : x === 0xff0003 ? "0xff0003" : x,
+			);
+			return {
+				command: get(r.request, SYS_CMD) as number,
+				"sys-to": `[${to.join(", ")}]`,
+				id: id === undefined ? "absent" : id === 0 ? "zero" : "set",
+			};
+		});
+		const { requests: listed } = relay["link-end"]["not-ended-by"];
+		const key = (x: (typeof listed)[number]) => JSON.stringify(x);
+		expect(tried.map(key).sort()).toEqual(listed.map(key).sort());
+		expect(new Set(tried.map(key)).size).toBe(8);
 		for (const r of others) {
 			expect(r.logouts).toEqual([]);
 			expect(get(r.readAfter, SYS_ERRNO)).toBeUndefined();
 			expect(get(r.readAfter, SYS_FROM)).toEqual([2, r.link, 24, 2]);
+			if ((get(r.request, SYS_TO) as number[]).length === 1)
+				expect(get(r.request, rowKey)).toBe(r.link);
 		}
 	});
 
 	test("of the single policies only the listed one is enough", () => {
 		const tried = of("policy");
+		// Read and winbox, 15 more one at a time, and the read group's own.
 		expect(tried.length).toBe(17);
+		expect(new Set(tried.map((p) => p.policies)).size).toBe(17);
 		const enough: string[] = [];
 		for (const p of tried) {
 			const link = (get(p.request, SYS_TO) as number[])[1] ?? 0;
@@ -196,17 +238,39 @@ describe("romon-relay link-end by-agent", () => {
 		expect(Math.max(...kept)).toBeLessThan(silent + 10);
 	});
 
+	test("the sweeps seen lie whole periods apart", () => {
+		const period = byAgent.sweep["period-ms"];
+		const at = checks
+			.filter((c) => c.by === "sweep" && !c.time.startsWith("computed"))
+			.map((c) => Date.parse(`2026-12-30T${c.at}Z`));
+		expect(at.length).toBe(5);
+		for (const t of at.slice(1)) {
+			const periods = (t - (at[0] ?? 0)) / period;
+			expect(Math.round(periods)).toBeGreaterThan(0);
+			expect(Math.abs(periods - Math.round(periods)) * period).toBeLessThan(50);
+		}
+	});
+
 	test("what the agent sent does not decide it", () => {
 		const sweeps = checks.filter((c) => c.by === "sweep");
 		const silent = byAgent.sweep["silent-ms"];
-		// Ended although the agent had sent data within the limit,
-		expect(
-			sweeps.some((c) => c.ended.some(([, agent]) => (agent ?? 0) < silent)),
-		).toBe(true);
-		// and kept although it had not.
-		expect(
-			sweeps.some((c) => c.kept.some(([, agent]) => (agent ?? 0) > silent)),
-		).toBe(true);
+		const agentAges = (of: Ages[]) =>
+			of.flatMap(([, agent]) => (agent === null ? [] : [agent]));
+		// Links ended although the agent had sent data within the limit,
+		const ended = agentAges(sweeps.flatMap((c) => c.ended));
+		expect(ended.filter((ms) => ms < silent).length).toBe(68);
+		// and stayed although it had not.
+		const kept = agentAges(sweeps.flatMap((c) => c.kept));
+		expect(Math.max(...kept)).toBeGreaterThan(silent);
+	});
+
+	test("data the target sent again does not keep a link", () => {
+		const repeats = checks
+			.filter((c) => c.by === "login to a full agent")
+			.flatMap((c) => c["ended, new data and a later repeat"] ?? []);
+		const silent = byAgent.full["silent-ms"];
+		expect(repeats.filter(([, again]) => again < silent).length).toBe(58);
+		for (const [fresh] of repeats) expect(fresh).toBeGreaterThan(silent);
 	});
 
 	test("a login is refused when no link is silent for long enough", () => {
@@ -223,20 +287,32 @@ describe("romon-relay link-end by-agent", () => {
 });
 
 describe("romon-relay slots", () => {
-	const slots = of("slots");
-
 	test("the last direct login that works is the session that fills it", () => {
-		const last = required(
-			slots.find((s) => s.case.startsWith("last direct login")),
-			"the count",
-		);
-		for (const on of [last.agent, last.target])
-			expect(on.links + on["other sessions"] + 1).toBe(relay.slots.sessions);
+		const { sessions } = relay.slots;
+		const [agent, target, ...more] = of("slots");
+		expect(more).toEqual([]);
+		for (const [name, on] of [
+			["agent", required(agent, "agent")],
+			["target", required(target, "target")],
+		] as const) {
+			expect(on.case).toContain(`to the ${name}`);
+			const [last, first] = [on["last that worked"], on["first that failed"]];
+			const others = (p: Probe) =>
+				p["links on the target"] + p["other sessions"];
+			expect([others(last), last["direct login"]]).toEqual([
+				sessions - 1,
+				"open",
+			]);
+			expect(others(first)).toBe(sessions);
+			expect(first["direct login"]).toMatch(/socket closed/);
+			expect(on["none worked after a failure"]).toBe(true);
+		}
 	});
 
 	test("only a direct login to the agent makes a full router end links", () => {
-		const triggers = slots.filter((s) => !s.case.startsWith("last"));
+		const triggers = of("eviction");
 		expect(triggers.length).toBe(10);
+		expect(new Set(triggers.map((s) => s.case)).size).toBe(5);
 		for (const s of triggers) {
 			const toAgent = s.case.startsWith("a direct login to the agent");
 			expect(s["ended in the end"].n).toBe(toAgent ? 120 : 0);
@@ -253,15 +329,32 @@ describe("romon-relay address-lists", () => {
 		const cases = of("address-list");
 		expect(cases.length).toBe(10);
 		for (const c of cases) expect([c.relayed, c.read]).toEqual(["open", "ok"]);
-		const refused = cases.filter((c) => c.direct !== "open");
-		expect(refused.map((c) => [c.service !== "", c.user !== ""])).toEqual([
-			[true, false],
-			[false, true],
-		]);
-		expect(relay["address-lists"]["not-applied-to-links"].length).toBe(2);
+		// The setting each case changed, by its name in the YAML.
+		const settings = {
+			service: "/ip/service winbox available-from",
+			user: "/user address",
+		};
+		const refused = cases
+			.filter((c) => c.direct !== "open")
+			.map((c) => {
+				const [set, ...more] = (["service", "user"] as const).filter(
+					(k) => c[k],
+				);
+				expect(more).toEqual([]);
+				const key = required(set, `a setting in ${c.case}`);
+				expect(c.case).toBe(`${key}: another network`);
+				expect(c[key]).toBe("203.0.113.0/24");
+				return settings[key];
+			});
+		expect(refused.sort()).toEqual(
+			[...relay["address-lists"]["did-not-stop-links"]].sort(),
+		);
 		// Both controls without a list let the direct login in.
 		const open = cases.filter((c) => !c.service && !c.user);
-		expect(open.map((c) => c.direct)).toEqual(["open", "open"]);
+		expect(open.map((c) => [c.case, c.direct])).toEqual([
+			["control", "open"],
+			["control again", "open"],
+		]);
 	});
 });
 
@@ -278,16 +371,17 @@ describe("active-sessions-13-4 rows by group", () => {
 		return fmtKey(Number(required(hit, name)[0]));
 	};
 
-	test("the group field follows the user's group", () => {
+	test("the group field is the row of the user's group", () => {
 		const seen = new Map<string, Set<unknown>>();
-		for (const { group, fields: f } of of("session-row")) {
-			const values = seen.get(group) ?? new Set();
-			seen.set(group, values.add(`${f[keyOf("group")]} ${f[keyOf("type")]}`));
+		for (const { group, groupRow, fields: f } of of("session-row")) {
+			const id = Number.parseInt(groupRow.slice(1), 16);
+			expect(f[keyOf("group")]).toBe(id);
+			seen.set(group, (seen.get(group) ?? new Set()).add(f[keyOf("type")]));
 		}
 		expect(Object.fromEntries([...seen].map(([g, v]) => [g, [...v]]))).toEqual({
-			read: ["1 0"],
-			full: ["3 2"],
-			"lab-read-only": ["9 0"],
+			read: [0],
+			full: [2],
+			"lab-read-only": [0],
 		});
 	});
 });

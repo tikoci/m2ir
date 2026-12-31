@@ -419,8 +419,9 @@ stream:
     opening, which has the sender's first number.
   close: |
     Both sides send a close. It carries both first sequence numbers, not the
-    current ones. When the agent ends a WinBox link it sends the first one; when
-    the link's session is removed on the target, the target does.
+    current ones. The agent sent the first one when it ended silent WinBox links,
+    the target when the link's session was removed there. A lost peer gets
+    none, see `lost-peer`.
   keepalive: |
     Each side sends a bare ack every 10 s from the open, with or without
     traffic.

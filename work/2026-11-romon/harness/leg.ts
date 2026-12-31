@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CMD_GET } from "../../2026-10-chr-extraction/ws3c/probe.ts";
 import type { PumpOutcome } from "../../2026-11-winbox-attributes/harness/pump.ts";
-import { evidenceName, withCleanup } from "./cleanup.ts";
+import { evidenceName, UndoStack, withCleanup } from "./cleanup.ts";
 import { toFrameRecord } from "./decode-pcap.ts";
 import { AGENT, TARGET } from "./lab.ts";
 import {
@@ -78,8 +78,11 @@ export async function write(
 	await m.rest.rest(method, path, body);
 	spent.writes++;
 }
-const undo: Array<() => Promise<void>> = [];
-/** Set `on` now and `off` in restore(), whatever happens in between. */
+const undo = new UndoStack();
+/** Run `step` in restore(), whatever happens in between. */
+export const onRestore = (step: () => Promise<unknown>) => undo.push(step);
+export const restore = () => undo.run();
+/** Set `on` now and `off`, what the router had before, in restore(). */
 export async function change(
 	m: Machine,
 	path: string,
@@ -102,13 +105,6 @@ export async function add(m: Machine, path: string, body: Json): Promise<void> {
 	await m.rest.rest("PUT", path, body);
 	spent.writes++;
 }
-export async function restore(): Promise<void> {
-	while (undo.length > 0) {
-		await undo.at(-1)?.();
-		undo.pop();
-	}
-}
-
 // ── sessions ────────────────────────────────────────────────────────────
 export type Timed = TranscriptRecord & { at: number };
 export const records: Timed[] = [];

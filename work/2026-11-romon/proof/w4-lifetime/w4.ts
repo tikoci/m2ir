@@ -17,7 +17,9 @@
  */
 import {
 	encBool,
+	encodeM2,
 	encU32,
+	encU32Array,
 	findEntry,
 } from "../../../2026-10-chr-extraction/ws3c/m2.ts";
 import {
@@ -27,6 +29,7 @@ import {
 } from "../../../2026-10-chr-extraction/ws3c/probe.ts";
 import { losslessMessage } from "../../../2026-11-winbox-attributes/harness/capture.ts";
 import { splitPage } from "../../../2026-11-winbox-attributes/harness/paging.ts";
+import { removeRows, requireNoRows } from "../../harness/cleanup.ts";
 import { labSecret } from "../../harness/lab-secrets.ts";
 import {
 	add,
@@ -42,6 +45,7 @@ import {
 	type Machine,
 	mustOpen,
 	now,
+	onRestore,
 	open,
 	type Part,
 	pushesSince,
@@ -78,11 +82,22 @@ async function snapshot(): Promise<Json> {
 		),
 		users: pick(await m.rows("/user"), "name", "group", "address"),
 		groups: pick(await m.rows("/user/group"), "name", "policy"),
+		"our address-list rows": (await m.rows("/ip/firewall/address-list")).filter(
+			(r) => r["list"] === LIST,
+		).length,
 	});
 	return { agent: await of(agent), target: await of(target) };
 }
 
 /** WinBox sessions as the router lists them; `by-romon` are the links. */
+const LIST = "m2ir-w4";
+const winboxService = async (m: Machine) => {
+	const row = (await m.rows("/ip/service")).find(
+		(s) => s["name"] === "winbox" && s["dynamic"] !== "true",
+	);
+	if (!row) throw new Error(`w4: no winbox service on ${m.name}`);
+	return row;
+};
 const winboxRows = async (m: Machine) =>
 	(await m.rows("/user/active")).filter((r) => r["via"] === "winbox");
 const linkRows = async () =>
@@ -156,7 +171,13 @@ async function address(report: (row: Json) => void): Promise<void> {
 		const before = await openLink(a, `opened before, ${name}`);
 		if (what) {
 			const [path, on] = what(value);
-			await change(target, path, on, { ...on, address: "" });
+			const had =
+				what === service
+					? (await winboxService(target))["available-from"]
+					: (await target.rows("/user")).find((u) => u["name"] === "lab-target")?.[
+							"address"
+						];
+			await change(target, path, on, { ...on, address: had ?? "" });
 		}
 		const inForce = ((await snapshot())["target"] as Json) ?? {};
 		const known = new Set((await target.rows("/log")).map((r) => r[".id"]));
@@ -200,8 +221,22 @@ async function end(report: (row: Json) => void): Promise<void> {
 					note: "way",
 				}),
 			);
-	/** Without SYS_REQID and SYS_REPLYEXP, as the agent's own logouts are. */
+	/** As the agent's own logouts are: no SYS_REQID and no SYS_REPLYEXP. */
 	const push =
+		(to: (l: Link) => number[]): Way =>
+		async (s, l) => {
+			await s.send(
+				encodeM2([
+					encU32(0xff0007, CMD_LOGOUT),
+					encU32Array(0xff0001, to(l)),
+					encU32Array(0xff0002, [0, s.sourceId]),
+				]),
+				"way",
+			);
+			return null;
+		};
+	/** With request id 0, and SYS_REPLYEXP twice: true, then false. */
+	const idZero =
 		(to: (l: Link) => number[]): Way =>
 		async (s, l) => {
 			await s.send(
@@ -226,6 +261,7 @@ async function end(report: (row: Json) => void): Promise<void> {
 		["nothing", async () => null],
 		["logout request to [2, link]", send((l) => [2, l.link], CMD_LOGOUT)],
 		["logout push to [2, link]", push((l) => [2, l.link])],
+		["logout with request id 0 to [2, link]", idZero((l) => [2, l.link])],
 		["logout request to [0xff0003, link]", send((l) => [0xff0003, l.link], CMD_LOGOUT)],
 		["logout request to [2] with the id", send(() => [2], CMD_LOGOUT, true)],
 		["remove from [2] with the id", send(() => [2], REMOVEOBJ, true)],
@@ -332,6 +368,9 @@ async function row(report: (row: Json) => void): Promise<void> {
 		};
 		report({
 			case: group,
+			"group row": (await target.rows("/user/group")).find(
+				(g) => g["name"] === group,
+			)?.[".id"],
 			rows: { mine: mine.row, other: other.row, theirs: [theirs.row, theirs2.row, theirs3.row] },
 			"sessions as the link lists them": seen,
 			"removes a row of lab-target": await remove(theirs, mine),
@@ -434,18 +473,19 @@ async function close(report: (row: Json) => void): Promise<void> {
 // ── limit ───────────────────────────────────────────────────────────────
 const MAX = 300;
 async function limit(report: (row: Json) => void): Promise<void> {
-	const service = (m: Machine, n: string) =>
+	const service = async (m: Machine, n: string) =>
 		change(
 			m,
 			"/ip/service/set",
 			{ numbers: "winbox", "max-sessions": n },
-			{ numbers: "winbox", "max-sessions": "20" },
+			{
+				numbers: "winbox",
+				"max-sessions": (await winboxService(m))["max-sessions"],
+			},
 		);
 	const fill = async (name: string, max: number) => {
 		const inForce = async (m: Machine) =>
-			(await m.rows("/ip/service")).find(
-				(s) => s["name"] === "winbox" && s["dynamic"] !== "true",
-			)?.["max-sessions"];
+			(await winboxService(m))["max-sessions"];
 		const maxSessions = {
 			agent: await inForce(agent),
 			target: await inForce(target),
@@ -542,24 +582,33 @@ async function full(report: (row: Json) => void): Promise<void> {
 	await reset();
 	const counter = await open("counter", agent, "lab-agent");
 	await connectMany(counter, 85);
-	const lastOpen: Json = {};
-	// Sessions that are no links, before the probes: the opener's own.
-	const others = async (m: Machine) =>
-		(await winboxRows(m)).filter((r) => r["by-romon"] === undefined).length;
+	/** What the router lists right before a probe, and how the probe went. */
+	const probe = async (m: Machine, user: string) => {
+		const [own, there] = [await winboxRows(m), await linkRows()];
+		return {
+			"links on the target": there.length,
+			"other sessions": own.filter((r) => r["by-romon"] === undefined).length,
+			"direct login": await tryLogin(m, user),
+		};
+	};
+	const probes = { agent: [] as Json[], target: [] as Json[] };
 	for (let n = 85; n <= 110; n++) {
-		const other = { agent: await others(agent), target: await others(target) };
-		const [a, t] = [
-			await tryLogin(agent, "lab-agent"),
-			await tryLogin(target, "lab-target"),
-		];
-		if (a === "open")
-			lastOpen["agent"] = { links: n, "other sessions": other.agent };
-		if (t === "open")
-			lastOpen["target"] = { links: n, "other sessions": other.target };
-		if (a !== "open" && t !== "open") break;
+		// The target first: a login to a full agent can end links.
+		const t = await probe(target, "lab-target");
+		const a = await probe(agent, "lab-agent");
+		probes.target.push(t);
+		probes.agent.push(a);
+		if (a["direct login"] !== "open" && t["direct login"] !== "open") break;
 		await connectMany(counter, 1);
 	}
-	report({ case: "last direct login that worked", ...lastOpen });
+	const isOpen = (p: Json) => p["direct login"] === "open";
+	for (const [on, all] of Object.entries(probes))
+		report({
+			case: `direct logins to the ${on} while the links grow`,
+			"last that worked": all.findLast(isOpen),
+			"first that failed": all.find((p) => !isOpen(p)),
+			"none worked after a failure": all.findLastIndex(isOpen) < all.findIndex((p) => !isOpen(p)),
+		});
 	await leave(counter);
 
 	const TRIGGERS: Array<[string, boolean, (o: AgentSession) => Promise<unknown>]> =
@@ -732,6 +781,8 @@ async function idle(report: (row: Json) => void): Promise<void> {
 		agent: await open("direct agent", agent, "lab-agent"),
 		target: await open("direct target", target, "lab-target"),
 	};
+	await requireNoRows(target.rest, LIST);
+	onRestore(() => removeRows(target.rest, LIST));
 	const c = checkpoint();
 	const t0 = Date.now();
 	type Kind = "idle" | "read every 50 s" | "read every 100 s" | "pushes only";
@@ -763,7 +814,7 @@ async function idle(report: (row: Json) => void): Promise<void> {
 		// A row that comes and goes makes two pushes.
 		every(20_000, async () => {
 			const r = (await target.rest.rest("PUT", "/ip/firewall/address-list", {
-				list: "m2ir-w4",
+				list: LIST,
 				address: "198.51.100.1",
 			})) as Record<string, string>;
 			spent.writes++;
@@ -809,6 +860,8 @@ const ask = (s: AgentSession) =>
 
 /** RoMON off on the agent ends every link at once (W3). */
 async function reset(): Promise<void> {
+	const romon = (await agent.rest.rest("GET", "/tool/romon")) as Json;
+	if (romon["enabled"] !== "true") throw new Error("w4: RoMON is off on the agent");
 	await change(agent, "/tool/romon/set", { enabled: "no" }, { enabled: "yes" });
 	await Bun.sleep(500);
 	await restore();

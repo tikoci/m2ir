@@ -273,14 +273,14 @@ relay:
     status: promoted
     promoted_to: "profiles/winbox-ipc/mproxy.yaml romon-relay link-end by-client, not-ended-by and by-agent"
     tested_by: W4
-    result: "disproven for 7.25.3 by W4: REMOVEOBJ of the link's own row in the target's [13, 4], through the link, ends it, for a user with the reboot policy. Seven other requests did not. The agent sweeps every 180 s and ends links without data from the target for 120 s; a full agent ends those without for 1.5 s when somebody logs in directly. Closing the client's session ends nothing: ten links still exchanged acks minutes later (W1, W4)"
+    result: "disproven for 7.25.3 by W4: REMOVEOBJ of the link's own row in the target's [13, 4], through the link, ends it, for a user with the reboot policy. Eight other requests did not. The agent sweeps every 180 s and ends links without data from the target for 120 s; a full agent ends those without for 1.5 s when somebody logs in directly. Closing the client's session ends nothing: ten links still exchanged acks minutes later (W1, W4)"
   - id: W-session-limit
     claim: "an agent holds 100 WinBox and Dude sessions, dead links included"
     sources: [S11, "static_recon_r01: string 'too many winbox/dude sessions'"]
     status: promoted
     promoted_to: "profiles/winbox-ipc/mproxy.yaml romon-relay slots"
     tested_by: W4
-    result: "100 is the limit for direct logins, on the agent and on the target, and links count for it; links are not refused, 300 opened. On the agent links without data from the target for 1.5 s give way. max-sessions of the winbox service, 20, does not limit links"
+    result: "100 is the limit for direct logins, on the agent and on the target, and links count for it; no connect was refused for lack of room up to 301 links. On the agent links without data from the target for 1.5 s give way. max-sessions of the winbox service, 20, does not limit links"
   - id: W-romon-handlers
     claim: "[127,1] ports (1 interface, 2 forbid, 3 cost, 4 secrets), [127,2] settings (1 enabled, 2 id, 3 secrets, 0x65 current id) and ping, [127,4] discovery (1 address to 0xa uptime)"
     sources: ["static: roteros .jg in 7.25.3", S11]

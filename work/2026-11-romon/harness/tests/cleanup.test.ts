@@ -6,6 +6,7 @@ import {
 	removeNewRows,
 	removeRows,
 	requireNoRows,
+	UndoStack,
 	withCleanup,
 } from "../cleanup.ts";
 
@@ -198,5 +199,24 @@ describe("rows that were not there before", () => {
 		await expect(added.add(forbid, lost)).rejects.toThrow("reply lost");
 		expect(added.ours(row("*5", "true"))).toBe(true);
 		expect(added.ours(row("*5", "false"))).toBe(false);
+	});
+});
+
+describe("undo", () => {
+	test("a failing step stops no other and is tried again", async () => {
+		const [undo, ran] = [new UndoStack(), [] as string[]];
+		let broken = true;
+		undo.push(async () => ran.push("first"));
+		undo.push(async () => {
+			if (broken) throw new Error("no answer");
+			ran.push("second");
+		});
+		undo.push(async () => ran.push("third"));
+		await expect(undo.run()).rejects.toThrow("no answer");
+		expect(ran).toEqual(["third", "first"]);
+		broken = false;
+		await undo.run();
+		await undo.run();
+		expect(ran).toEqual(["third", "first", "second"]);
 	});
 });
