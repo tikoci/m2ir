@@ -1,4 +1,4 @@
-"""List the texts near every place where the console program raises an error.
+"""List texts near places where the console program raises an error.
 
     python3 -I raise-sites.py PROGRAM
 
@@ -7,6 +7,10 @@ Needs objdump. It finds the routine that formats "%s (%d)", takes the error
 constructor it calls, and prints the strings loaded before each call to the
 constructor or a thin wrapper of it. Pieces of one text are joined by " | ".
 Calls without a string near them are listed by address.
+
+This finds candidates, not all messages: it guesses the constructor from its
+arguments, reads code in address order and can join texts of two branches. It
+does not see text written straight to the terminal or kept in command data.
 """
 
 import collections

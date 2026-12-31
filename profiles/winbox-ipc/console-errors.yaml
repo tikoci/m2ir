@@ -30,54 +30,66 @@ evidence:
     ref: "commands run on CHRs of tested-live, 2026-12-30 — fixtures/console-errors/rejections.jsonl"
 
 # How the console words an error reply (SYS_STATUS = 2). First match wins.
+# This is the routine most commands use. Other parts of the console print
+# errors their own way.
 reply-to-text:
   confidence: documented
+  default-errno: 0xfe0001
   rules:
-    - { when: "SYS_ERRNO = 0xfd0001", text: "interrupted" }
-    - { when: "SYS_ERRSTR is not empty", text: "failure: {SYS_ERRSTR}" }
-    - { when: "SYS_ERRNO is outside 0xfe0000-0xfeffff", text: "failure" }
-    - { when: "otherwise", text: "{console-text} ({low 16 bits of SYS_ERRNO})" }
+    - { errno: 0xfd0001, text: "interrupted" }
+    - { errstr: true, text: "failure: {errstr}" }
+    - { errno-class-not: { mask: 0xff0000, value: 0xfe0000 }, text: "failure" }
+    - { text: "{console-text} ({number})" }
   notes: |
-    console-text is the error-text table in std-errors.yaml. So
+    default-errno stands in for a missing SYS_ERRNO. {number} is the low 16
+    bits of SYS_ERRNO and {console-text} its text in the error-text table of
+    std-errors.yaml; a number above 14 has the text of 14. So
     `no such item (4)` is 0xfe0004 without a string, and `no such item`
     without a number is a check the console made itself. SYS_ERRSTR hides
     the number: `failure: already have such address` does not show it.
+    The mask ignores the top byte. Errors nested in field 0x450 are copied
+    first; how they print was not read.
   evidence:
     - source: code
-      ref: "7.25.3 /nova/bin/parser 0x80a6d8a (isError, 0xfd0001, errstr, class mask, table 0x8105620, format '%s (%d)' at 0x80fa4f6); same branches in 6.49.24 and 7.26rc4"
+      ref: "7.25.3 /nova/bin/parser 0x80a6d8a (isError, 0xfd0001, 0x450, errstr, and 0xff0000 at 0x80a6e76, table 0x8105620, format '%s (%d)' at 0x80fa4f6); same branches in 6.49.24 and 7.26rc4"
+    - source: code
+      ref: "7.25.3 libumsg.so nv::isError 0x3539f: SYS_ERRNO read with default 0xfe0001"
 
 # Where the text of a failure ends up.
 output:
   parser-errors:
     form: "{message} (line {n} column {n})"
     messages: "`syntax error`, or a text that starts with `bad`, `expected` or `missing`"
-    notes: "The wording changed: an unknown argument is `expected end of command` up to 7.21.5 and `bad parameter {name}` from 7.23.8."
+    notes: "The wording changed: an unknown argument is `expected end of command` up to 7.21.5 and, for most commands, `bad parameter {name}` from 7.23.4 (live from 7.23.8)."
   location:
     form: "{message} ({command path}; line {n})"
-    notes: "SSH exec adds it on v7; an interactive terminal does not. v6 adds none. An argument error names the argument: `(/ip/address/add (address); line 1)`."
+    notes: "SSH exec adds it on v7; an interactive terminal does not. v6 adds none. An argument error names the argument: `(/ip/address/add (address); line 1)`. An interrupted command names the item instead of the line: `(/system/script/job/remove *0)`."
   nested:
     form: "invalid value for argument {name}:"
     notes: "When every accepted form of a value fails, the reason for each follows on its own line, indented four spaces."
+  other-lines:
+    notes: "Some commands print more before the message: `Saving system configuration`, the fields `status: failed` and `downloaded: 0KiB` of `/tool/fetch`, or `SSH error` and `telnet error`. `/system/telnet` and `/system/ssh` run another program on a terminal. If it cannot connect, only its own text shows, such as `telnet: connect() failed: Connection refused`, and then `Welcome back!`."
+  terminal-only:
+    notes: "`/file/edit` prints why it refused a directory or a large file only on a terminal. SSH exec returns the location without a message."
   script-error-command:
-    notes: "`:error \"text\"` prints only its own text on a terminal, so nothing marks it as an error. Only the SSH exec exit status does."
+    notes: "`:error \"text\"` prints only its own text on a terminal, so nothing marks it as an error. SSH exec adds a location on v7 and the exit status, which can be 0."
   console-crash:
-    notes: "A command that crashes the console, such as endless recursion of a function, ends with `Console has crashed, attempting to reconnect... success`. The text comes from /nova/bin/login."
+    notes: "A command that crashes the console, such as endless recursion of a function, ends with `Console has crashed, attempting to reconnect... success`. If that fails, the line ends in `failure` and `Could not reconnect to the console` follows. The texts come from /nova/bin/login."
 
 ssh-exec-exit-status:
   role: "1 when the command failed, 0 when it succeeded"
   confidence: observed-only
   notes: |
-    7.20.8 to 7.25.3 sometimes return 0 for a failed command; the same
-    command returns 1 on the next try. Commands sent right after the
-    connection opened lost it most often. 6.49.24 and 7.26rc4 never did in
-    the same tests. No command that succeeded returned 1. Check the text as
-    well on 7.20.8 to 7.25.3. The cause is unknown; all commands shared one
-    SSH connection, and 54 on connections of their own were all right.
+    7.20.8 to 7.25.3 can return 0 for a failed command, so check the text as
+    well. 6.49.24 and 7.26rc4 did not in the same tests. No command that
+    succeeded returned 1. The wrong 0 mostly came the first time a command
+    ran; repeated soon after, the same command returned 1. That is an
+    observation, not a rule, and the cause is unknown. A refused
+    `/system/backup/save` on 7.20.8 returned 0 each time. A command that
+    crashed the 6.49.24 console returned 126.
   evidence:
     - source: sample
-      ref: "fixtures/console-errors/rejections.jsonl: rows with exit 0"
-    - source: sample
-      ref: "90 failing commands sent three times without pause (2026-12-30): exit 0 for 20, 2, 10, 15 and 19 of them on 7.20.8, 7.21.5, 7.23.8, 7.24.8 and 7.25.3 in the first pass, none in the next two; 0 of 270 on 7.26rc4"
+      ref: "fixtures/console-errors/rejections.jsonl: `exit` holds the status of one attempt per version"
 
 # `{name}` is one word, usually the argument (`%n` in the program). `{text}`
 # is any text. `errno` marks the texts that also stand for an error number,
@@ -85,11 +97,17 @@ ssh-exec-exit-status:
 # whose replies had the message.
 #
 # Left out: prompts, native API replies (`missing =name=`), background-task
-# and safe-mode notices, and internal messages.
+# and safe-mode notices, and internal messages. Also the errors about
+# aliases, such as `alias limit reached`, in the program from 7.23.4: no
+# version read live has a menu for aliases.
+#
+# The backup texts come from the command data in
+# /nova/lib/console/1073741824.mem.
 messages:
   any-command:
     - { text: "failure: {text}", seen-live: all }
     - { text: "failure" }
+    - { text: "interrupted", seen-live: all }
     - { text: "Script Error: {text}", seen-live: all }
     - { text: "Cannot open import file, {text}", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
     - { text: "Cannot read import file", from: "7.20.7" }
@@ -112,7 +130,8 @@ messages:
     - { text: "runtime limit exceeded" }
     - { text: "action cancelled" }
     - { text: "action cancelled, {text}", from: "7.20.7" }
-    - { text: "Console has crashed, {text}", program: /nova/bin/login, seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "Console has crashed, {text}", from: "7.20.7", program: /nova/bin/login, seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "Could not reconnect to the console", from: "7.20.7", program: /nova/bin/login }
     - { text: "this command requires user input" }
     - { text: "incomplete input: {text}", from: "6.49.24", to: "6.49.24" }
     - { text: "ambiguous input ({text})" }
@@ -122,7 +141,13 @@ messages:
     - { text: "cannot open file", from: "7.23.6" }
     - { text: "cannot open output file" }
     - { text: "cannot write file", from: "7.23.6" }
+    - { text: "\"{text}\" is a directory", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "\"{text}\" is too large for editing", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
     - { text: "file operation error" }
+    - { text: "Failed to save system configuration backup", program: /nova/lib/console/1073741824.mem, seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "Failed to restore system configuration", program: /nova/lib/console/1073741824.mem, seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "setup aborted, missing page information" }
+    - { text: "cannot execute setup in safe mode" }
     - { text: "Failed to determine file size", from: "7.20.7" }
     - { text: "failed to write file contents", from: "7.20.7" }
     - { text: "invalid path \"{text}\"", from: "7.23.6" }
@@ -138,6 +163,7 @@ messages:
     - { text: "unexpected interface value", from: "7.20.7" }
     - { text: "unexpected route distinguisher value", from: "7.20.7" }
     - { text: "invalid value of {name}, {text}", seen-live: all }
+    - { text: "invalid value of \"counter\"" }
     - { text: "invalid value {name} for {name}, {text}", seen-live: all }
     - { text: "invalid netmask value {name} for {name}", seen-live: all }
     - { text: "incorrectly formed hexadecimal value of {name}", from: "7.20.7" }
@@ -156,8 +182,8 @@ messages:
     - { text: "start value of {name} should be less {text}", seen-live: all }
     - { text: "while resolving {name}: could not get answer from dns server", seen-live: ["6.49.24", "7.20.8"] }
     - { text: "while resolving {name}: name does not exist", seen-live: ["6.49.24", "7.20.8"] }
-    - { text: "missing value of argument {name}" }
-    - { text: "missing value(s) of argument(s) {text}" }
+    - { text: "missing value of argument {name}", seen-live: all }
+    - { text: "missing value(s) of argument(s) {text}", seen-live: all }
     - { text: "missing values", errno: 0xfe0005 }
     - { text: "invalid date", seen-live: all }
     - { text: "invalid time", seen-live: all }
@@ -165,6 +191,7 @@ messages:
     - { text: "invalid filename", from: "7.20.7" }
     - { text: "invalid log topic" }
     - { text: "invalid regex pattern", from: "7.20.7" }
+    - { text: "incorrect usage, a comma-separated list is expected", from: "7.20.7" }
   print-and-import:
     - { text: "{name} and {name} cannot be used together", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
     - { text: "config and default-config flags cannot be used together", from: "7.20.7" }
@@ -185,9 +212,14 @@ messages:
     - { text: "conditional is not boolean", seen-live: all }
     - { text: "conditional not boolean" }
     - { text: "division by zero", seen-live: all }
-    - { text: "shift count is negative", from: "7.20.7" }
-    - { text: "shift count out of range", from: "7.23.6" }
+    - { text: "shift count is negative", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "shift count out of range", from: "7.23.6", seen-live: ["7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
     - { text: "shift count too big", from: "7.23.4" }
+    - { text: ":break is not in a loop", from: "7.23.4", seen-live: ["7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: ":continue is not in a loop", from: "7.23.4", seen-live: ["7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "invalid variable", from: "7.23.4" }
+    - { text: "invalid variable count", from: "7.23.4" }
+    - { text: "invalid variable type", from: "7.23.4" }
     - { text: "step value of ':for' loop can't be zero", seen-live: all }
     - { text: "invalid array index", from: "7.26rc4" }
     - { text: "invalid assignment target", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
@@ -201,6 +233,7 @@ messages:
     - { text: "{name} parameter has no effect in json mode", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
     - { text: "unsupported options", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
     - { text: "invalid options", from: "7.20.7" }
+    - { text: "unsupported mode", from: "7.20.7" }
     - { text: "quote mismatch, line {name}", from: "7.20.7", seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
     - { text: "column/value count mismatch, line {name}", from: "7.20.7" }
     - { text: "column name not a string", from: "7.20.7" }

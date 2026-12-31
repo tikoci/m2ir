@@ -119,7 +119,7 @@ errors:
   0xfe0008:
     canonical-name: null
     confidence: observed-only
-    notes: "RouterOS has no name for it: libumsg.so describes it as `???`. cerm, cloud, led, net and route pass it to nv::errorMsg (26 of 876 calls in 7.25.3); what it means there is open. No live sample."
+    notes: "RouterOS has no name for it: libumsg.so describes it as `???`. cerm, cloud, led, net and route pass it to nv::errorMsg (21 of 809 calls in 7.25.3); what it means there is open. No live sample."
     evidence:
       - source: code
         ref: "constant arguments of nv::errorMsg calls in 7.20.8 and 7.25.3; see work/2026-12-console-errors/README.md"
@@ -139,10 +139,11 @@ errors:
 investigation-trail:
   - date: 2026-12-30
     finding: |
-      Numbers above 14: none. In 7.20.8 and 7.25.3 every constant that a
-      program passes to nv::errorMsg is 1 to 14 (853 and 876 calls; 8
-      calls in each pass a computed value). Constants such as 0xfe0013
-      elsewhere in the code are message keys, not errors.
+      Numbers above 14: none found. In 7.20.8 and 7.25.3 the constants
+      near calls of nv::errorMsg are 0xfe0001 to 0xfe000e, and 0xfd0001
+      twice in each (785 and 809 calls; 6 calls in each have no constant
+      nearby). Constants such as 0xfe0013 elsewhere in the code are message
+      keys, not errors.
   - date: 2026-10-31
     finding: |
       WS-4 drain of first-party grounding: zero-value success convention

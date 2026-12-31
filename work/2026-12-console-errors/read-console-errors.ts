@@ -5,12 +5,16 @@
  *   bun work/2026-12-console-errors/read-console-errors.ts <version> [base]
  *
  * Prints the two number tables if they differ from std-errors.yaml, the
- * messages of console-errors.yaml without a `to` that the release lacks,
- * and, with a base version, the sentences that only one of the two has. Needs
- * unsquashfs. Downloads go to a temporary folder that is removed.
+ * messages whose version range in console-errors.yaml disagrees with the
+ * release, and, with a base version, the sentences that only one of the two
+ * has. A fixed text is compared up to its end. For a template, finding each of
+ * its parts somewhere is only a hint. Needs unsquashfs. Downloads go to a
+ * temporary folder that is removed; a package listed in packages.sha256 must
+ * have that hash.
  */
 
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { lstatSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parse } from "yaml";
@@ -53,7 +57,7 @@ function stringAt({ bytes, segments }: Program, address: number) {
 	return bytes.toString("latin1", offset, bytes.indexOf(0, offset));
 }
 
-/** The 15 strings of the pointer table that holds `anchor` at `index`. */
+/** The strings of the pointer table that holds `anchor` at `index`. */
 function readTable(program: Program, anchor: string, index: number) {
 	const { bytes, segments } = program;
 	const offset = bytes.indexOf(`\0${anchor}\0`, 0, "latin1") + 1;
@@ -64,14 +68,17 @@ function readTable(program: Program, anchor: string, index: number) {
 	for (let at = bytes.indexOf(pointer); at >= 0; ) {
 		const first = at - 4 * index;
 		if (at % 4 === 0 && first >= 0) {
-			const row = Array.from({ length: 15 }, (_, i) =>
-				stringAt(program, bytes.readUInt32LE(first + 4 * i)),
-			);
-			if (row.every((text) => text !== null)) return row;
+			const row: string[] = [];
+			for (let entry = first; entry + 4 <= bytes.length; entry += 4) {
+				const text = stringAt(program, bytes.readUInt32LE(entry));
+				if (!text || !/^[\x20-\x7e]+$/.test(text)) break;
+				row.push(text);
+			}
+			if (row.length > index) return row;
 		}
 		at = bytes.indexOf(pointer, at + 1);
 	}
-	throw new Error(`No table of 15 strings points to "${anchor}".`);
+	throw new Error(`No table of strings points to "${anchor}".`);
 }
 
 async function readRelease(version: string) {
@@ -80,6 +87,13 @@ async function readRelease(version: string) {
 	const response = await fetch(url);
 	if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
 	const npk = Buffer.from(await response.arrayBuffer());
+	const hash = createHash("sha256").update(npk).digest("hex");
+	const pinned = readFileSync(join(import.meta.dir, "packages.sha256"), "utf8")
+		.split("\n")
+		.find((line) => line.endsWith(` ${url.split("/").at(-1)}`));
+	if (pinned && !pinned.startsWith(hash)) {
+		throw new Error(`${url}: not the package in packages.sha256.`);
+	}
 	const image = npk.indexOf("hsqs");
 	if (image < 0) throw new Error(`${url}: no squashfs image inside.`);
 	const dir = mkdtempSync(join(tmpdir(), "routeros-"));
@@ -91,20 +105,27 @@ async function readRelease(version: string) {
 			...["-q", "-n", "-no-xattrs", "-d", join(dir, "root")],
 			...[join(dir, "image"), path, "lib/libumsg.so"],
 		]);
-		const read = (file: string) =>
-			parseElf(readFileSync(join(dir, "root", file)));
-		try {
-			return { console: read(path), library: read("lib/libumsg.so") };
-		} catch (cause) {
-			throw new Error(`unsquashfs: ${run.stderr.toString().trim()}`, { cause });
+		if (!run.success) {
+			throw new Error(`unsquashfs: ${run.stderr.toString().trim()}`);
 		}
+		const read = (file: string) => {
+			const target = join(dir, "root", file);
+			if (!lstatSync(target).isFile()) throw new Error(`${file}: not a file.`);
+			return parseElf(readFileSync(target));
+		};
+		return { console: read(path), library: read("lib/libumsg.so") };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
 }
 
-/** Whether every literal part of a message template is in the program. */
+/**
+ * Whether the program has a message: a fixed text up to its end, or every
+ * literal part of a template. The start is not checked, because the linker
+ * stores a text that ends another one only once.
+ */
 function hasMessage({ bytes }: Program, text: string) {
+	if (!text.includes("{")) return bytes.includes(`${text}\0`, 0, "latin1");
 	return text
 		.split(/\{(?:name|text)\}/)
 		.map((part) => part.replace(/ \($|^\)$/g, "").trimEnd())
@@ -120,7 +141,9 @@ function sentences({ bytes }: Program) {
 
 interface Message {
 	text: string;
+	from?: string;
 	to?: string;
+	"absent-in"?: string[];
 	program?: string;
 }
 
@@ -146,18 +169,30 @@ if (import.meta.main) {
 		library: readTable(release.library, "unknown id", 4),
 	};
 	for (const side of ["console", "library"] as const) {
-		const same = rows.every((row, i) => row[side] === tables[side][i]);
+		const same =
+			rows.length === tables[side].length &&
+			rows.every((row, i) => row[side] === tables[side][i]);
 		console.log(`${side} table: ${same ? "as in std-errors.yaml" : "CHANGED"}`);
 		if (!same) console.log(tables[side]);
 	}
-	const messages = Object.values(
-		load<{ messages: Record<string, Message[]> }>("console-errors.yaml")
-			.messages,
-	).flat();
-	console.log(`\nIn the schema up to the last release, but not in ${version}:`);
-	for (const { text, to, program } of messages) {
-		if (to || program || hasMessage(release.console, text)) continue;
-		console.log(`  ${text}`);
+	const { messages, "versions-read": read } = load<{
+		"versions-read": { versions: string[] };
+		messages: Record<string, Message[]>;
+	}>("console-errors.yaml");
+	// A release that was not read yet is compared as if it came last.
+	const at = (name?: string) => read.versions.indexOf(name ?? "");
+	const here = at(version) < 0 ? read.versions.length : at(version);
+	console.log(`\nDifferent in ${version} than console-errors.yaml says:`);
+	for (const message of Object.values(messages).flat()) {
+		if (message.program) continue;
+		const listed =
+			here >= at(message.from) &&
+			(!message.to || here <= at(message.to)) &&
+			!message["absent-in"]?.includes(version);
+		const found = hasMessage(release.console, message.text);
+		// Parts of a template can come from other messages.
+		if (found === listed || (found && message.text.includes("{"))) continue;
+		console.log(`  ${found ? "present" : "missing"}: ${message.text}`);
 	}
 	if (other) {
 		const [now, before] = [

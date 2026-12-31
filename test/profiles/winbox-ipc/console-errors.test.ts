@@ -20,6 +20,8 @@ interface Rejection {
 	command: string;
 	via: "ssh-exec" | "terminal";
 	reply: string;
+	/** Lines that are no message: progress, echoed input, a script's text. */
+	other?: string[];
 	versions: string[];
 	exit?: Record<string, number>;
 }
@@ -28,7 +30,14 @@ const stdErrors = loadYamlDoc<{
 	"error-text": { rows: Record<string, { console: string; library: string }> };
 	errors: Record<string, unknown>;
 }>("profiles/winbox-ipc/std-errors.yaml");
+interface Rule {
+	text: string;
+	errno?: number;
+	errstr?: true;
+	"errno-class-not"?: { mask: number; value: number };
+}
 const schema = loadYamlDoc<{
+	"reply-to-text": { "default-errno": number; rules: Rule[] };
 	"versions-read": { versions: string[]; "tested-live": string[] };
 	messages: Record<string, Message[]>;
 }>("profiles/winbox-ipc/console-errors.yaml");
@@ -42,6 +51,10 @@ const rejections = readFileSync(
 	.trim()
 	.split("\n")
 	.map((line) => JSON.parse(line) as Rejection);
+/** Both tables as read from the program, not from the schema. */
+const program = JSON.parse(
+	readFileSync(repoPath("fixtures/console-errors/number-texts.json"), "utf8"),
+) as Record<"console" | "library", string[]>;
 const consoleText = Object.values(stdErrors["error-text"].rows).map(
 	(row) => row.console,
 );
@@ -51,18 +64,20 @@ const pattern = (text: string) =>
 		.replace(/[\\^$.*+?()[\]|]/g, "\\$&")
 		.replaceAll("{name}", "\\S+")
 		.replaceAll("{text}", ".+");
-const patterns = messages.map(
-	({ text }) => new RegExp(`^${pattern(text)}(?: \\(\\d+\\))?$`),
-);
+const patterns = messages.map(({ text, errno }) => {
+	const number = errno === undefined ? "" : `(?: \\(${errno & 0xffff}\\))?`;
+	return new RegExp(`^${pattern(text)}${number}$`);
+});
 const PARSER =
 	/^(?:syntax error|(?:bad|expected|missing) .+) \(line \d+ column \d+\)$/;
-const LOCATION = / ?\((?:\/|:)[^\s;]*(?: \([^)]*\))?; line \d+\)$/;
+const LOCATION = / ?\([/:][^()]*(?:\([^)]*\)[^()]*)?\)$/;
 
 const lines = ({ reply }: Rejection) =>
-	reply
-		.replace(LOCATION, "")
-		.split("\n")
-		.map((line) => line.trim());
+	reply.split("\n").map((raw) => {
+		let line = raw.trim();
+		while (LOCATION.test(line)) line = line.replace(LOCATION, "");
+		return line;
+	});
 const matches = (line: string) =>
 	patterns.flatMap((regex, i) => (regex.test(line) ? [i] : []));
 const range = ({ from, to, "absent-in": absent = [] }: Message) =>
@@ -73,9 +88,44 @@ const range = ({ from, to, "absent-in": absent = [] }: Message) =>
 		)
 		.filter((version) => !absent.includes(version));
 
+/** The lines of a reply that must be messages. */
+const diagnostics = (row: Rejection) =>
+	lines(row).filter((line) => line && !row.other?.includes(line));
+
+/** Apply reply-to-text to the error fields of a reply. */
+function render(errno?: number, errstr = "") {
+	const { "default-errno": fallback, rules } = schema["reply-to-text"];
+	const value = errno ?? fallback;
+	const rule = rules.find((r) => {
+		const other = r["errno-class-not"];
+		if (r.errno !== undefined) return r.errno === value;
+		if (r.errstr) return errstr !== "";
+		return !other || (value & other.mask) !== other.value;
+	});
+	const number = value & 0xffff;
+	return rule?.text
+		.replace("{errstr}", errstr)
+		.replace("{console-text}", consoleText[Math.min(number, 14)] ?? "")
+		.replace("{number}", String(number));
+}
+
 describe("error numbers", () => {
-	test("both tables cover 0 to 14", () => {
-		expect(consoleText).toHaveLength(15);
+	test("reply-to-text gives the text of the program", () => {
+		expect(render(0xfd0001, "ignored")).toBe("interrupted");
+		expect(render(0xfe0006, "already have such address")).toBe(
+			"failure: already have such address",
+		);
+		expect(render(0x020001)).toBe("failure");
+		expect(render(0xfe0004)).toBe("no such item (4)");
+		expect(render(0x01fe0004)).toBe("no such item (4)");
+		expect(render(0xfe0013)).toBe("error (19)");
+		expect(render()).toBe("error (1)");
+	});
+
+	test("both tables cover 0 to 14, as in the program", () => {
+		const rows = Object.values(stdErrors["error-text"].rows);
+		expect(consoleText).toEqual(program.console);
+		expect(rows.map((row) => row.library)).toEqual(program.library);
 		expect(Object.keys(stdErrors["error-text"].rows).map(Number)).toEqual(
 			Array.from({ length: 15 }, (_, i) => 0xfe0000 + i),
 		);
@@ -113,18 +163,32 @@ describe("messages", () => {
 		}
 	});
 
-	test("every failed command but :error text is a known message", () => {
-		const unknown = rejections.filter(
-			(row) => !lines(row).some((l) => PARSER.test(l) || matches(l).length),
-		);
-		for (const { command } of unknown) expect(command).toContain(":error ");
-		expect(unknown).not.toBeEmpty();
+	test("every line of a failed command is a message or marked", () => {
+		for (const row of rejections) {
+			for (const line of diagnostics(row)) {
+				if (!PARSER.test(line))
+					expect([line, matches(line)]).not.toEqual([line, []]);
+			}
+			for (const line of row.other ?? []) {
+				expect(lines(row)).toContain(line);
+				expect([line, matches(line)]).toEqual([line, []]);
+			}
+		}
+	});
+
+	test("only the text of :error is left without a message", () => {
+		const silent = rejections.filter((row) => !diagnostics(row).length);
+		for (const { command } of silent) expect(command).toContain(":error ");
+		expect(silent).not.toBeEmpty();
 	});
 
 	test("a message is seen only in versions that have it", () => {
 		const seen = messages.map(() => new Set<string>());
 		for (const row of rejections) {
-			for (const i of lines(row).flatMap(matches)) {
+			const inner = diagnostics(row).map((line) =>
+				line.replace(/^Script Error: /, ""),
+			);
+			for (const i of [...diagnostics(row), ...inner].flatMap(matches)) {
 				for (const version of row.versions) seen[i]?.add(version);
 			}
 		}

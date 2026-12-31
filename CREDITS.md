@@ -37,6 +37,13 @@ RouterOS reverse-engineering corpus. Drained slices:
   process id 2 in 6.30.1–6.42.x.
 - `8291_honeypot` — handshake-layer behavior of WinBox connections.
 
+### [MikroTik RouterOS packages](https://mikrotik.com/download)
+
+The programs in the x86 packages themselves. Source of the error texts and
+version ranges in `profiles/winbox-ipc/console-errors.yaml` and of
+`error-text` in `std-errors.yaml`. The packages and their hashes are listed in
+`work/2026-12-console-errors/packages.sha256`.
+
 ### [tikoci / donny](https://github.com/tikoci/donny)
 
 TypeScript decoder for The Dude `dude.db` `objs.obj` blobs. Source of

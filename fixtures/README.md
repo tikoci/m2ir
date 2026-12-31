@@ -113,6 +113,8 @@ placeholder does not imply a decoder or fixture corpus exists.
 
 [`console-errors/rejections.jsonl`](console-errors/rejections.jsonl) holds one
 line per failed command and distinct reply on seven CHR versions. The commands
-and names were made up for the test. See
+and names were made up for the test.
+[`number-texts.json`](console-errors/number-texts.json) holds the two number
+tables as read from RouterOS 7.25.3. See
 [`console-errors.yaml`](../profiles/winbox-ipc/console-errors.yaml) and
 [`console-errors.test.ts`](../test/profiles/winbox-ipc/console-errors.test.ts).
