@@ -349,7 +349,7 @@ terminal:
     status: promoted
     promoted_to: "profiles/winbox-ipc/terminal.yaml closing"
     tested_by: T1
-    result: "both hold; the router also sends it when the terminal's row is removed, not when the client closes (T1, control-close.json)"
+    result: "both hold for the terminal; the WinBox session stays. The router also sends it when the terminal's row is removed, not when the client closes (T1, control-close.json)"
   - id: T-resize
     claim: "0x0a0068 with columns at 5 and rows at 6 resizes a running terminal; one of them missing or 0 is ignored with an ok"
     sources: ["proof/t1-terminal", "7.25.3 and 6.49.23 nova/bin/mepty"]

@@ -33,22 +33,32 @@ export const messagesOf = (transcript: string): Message[] =>
 		.split("\n")
 		.map((line) => JSON.parse(line));
 const [TO, ID, ERROR] = ["0xff0001", "0xff0006", "0xff0008"];
+/** A message for a link goes to [RELAY, link, ...]. */
+const RELAY = 2;
 /** What the reads of w4.ts part late waited for, and `settled` in leg.ts. */
 const [READ_MS, SETTLING_MS] = [3000, 1000];
 const SETTLING = "early reply, settling";
 /**
- * Each request sent to a link after its reply, under whichever low byte, and how
- * it went in the time the script waited. A link id nobody has is refused without
+ * Each request sent to a link after the reply that gave it, by the session that
+ * opened it and under whichever low byte, and how it went in the time the script
+ * waited. `link` comes from linksIn on the same messages. A link id nobody has is refused without
  * the request id, so with two requests waiting on one path it is unclear whose
  * refusal that was.
  */
 export function requestsTo(messages: readonly Message[], link: Link) {
-	const asked = messages
-		.filter(
-			(m) =>
-				m.direction === "tx" &&
-				((get(m, TO) as number[])[1] ?? 0) >> 8 === link.id >> 8,
-		)
+	const opened = messages.findIndex((m) => m.decode === link.reply);
+	const session = messages[opened]?.session;
+	if (session === undefined)
+		throw new Error("requestsTo: the link's reply is not in these messages");
+	const later = messages.slice(opened + 1);
+	const asked = later
+		.filter((m) => {
+			if (m.direction !== "tx" || m.session !== session) return false;
+			const [relay, id = 0] = get(m, TO) as number[];
+			return (
+				get(m, ID) !== undefined && relay === RELAY && id >> 8 === link.id >> 8
+			);
+		})
 		.map((tx) => ({
 			tx,
 			to: get(tx, TO) as number[],
@@ -58,7 +68,7 @@ export function requestsTo(messages: readonly Message[], link: Link) {
 		}));
 	const waiting = new Set<(typeof asked)[number]>();
 	// In transcript order: a refusal can only be for a request then waiting.
-	for (const m of messages) {
+	for (const m of later) {
 		if (m.direction === "tx") {
 			const own = asked.find((r) => r.tx === m);
 			if (own) waiting.add(own);
@@ -127,6 +137,8 @@ export function linksIn(messages: readonly Message[]): Link[] {
  * them, so the gap of every pair of a request and a handshake is tried as the
  * start. The pairs in a window are at least the requests it can serve, so once
  * no window has more pairs than the runner-up has requests, none can beat it.
+ * The runner-up may not be next to the best. A window that reaches into the part
+ * left out serves the same requests from its edge, so the lower edge is tried too.
  */
 export function clockOffset(
 	handshakes: readonly number[],
@@ -159,20 +171,28 @@ export function clockOffset(
 		while ((starts[end] ?? Infinity) <= start + 2 * REACH) end++;
 		return { offset: start + REACH, pairs: end - i };
 	}).sort((a, b) => b.pairs - a.pairs);
+	const scored = (offset: number) => ({ offset, n: gaps(offset, REACH).length });
 	/** The best offset, or the best one that is not next to `not`. */
 	const search = (not?: number) => {
-		let best = { offset: 0, n: 0 };
+		const edge = (not ?? 0) - 3 * JITTER_MS;
+		let best = not === undefined ? { offset: 0, n: 0 } : scored(edge);
 		for (const { offset, pairs } of windows) {
 			if (pairs <= best.n) break;
-			if (not !== undefined && Math.abs(offset - not) <= 3 * JITTER_MS) continue;
-			const { length: n } = gaps(offset, REACH);
-			if (n > best.n) best = { offset, n };
+			if (not !== undefined && Math.abs(offset - not) < 3 * JITTER_MS) continue;
+			const here = scored(offset);
+			if (here.n > best.n) best = here;
 		}
 		return best;
 	};
 	const found = search();
+	// To the middle of the jitter, as far as all it serves stay within reach.
+	const served = gaps(found.offset, REACH);
 	const near = gaps(found.offset, 3 * JITTER_MS);
-	const best = { ...found, offset: found.offset + (near[near.length >> 1] ?? 0) };
+	const move = Math.min(
+		Math.max(near[near.length >> 1] ?? 0, (served.at(-1) ?? 0) - JITTER_MS),
+		(served[0] ?? 0) + JITTER_MS,
+	);
+	const best = scored(found.offset + move);
 	const next = search(best.offset);
 	console.log(
 		` clock: ${best.n} of ${links.length} requests have a handshake within ${JITTER_MS} ms, ${next.n} with the next best offset`,

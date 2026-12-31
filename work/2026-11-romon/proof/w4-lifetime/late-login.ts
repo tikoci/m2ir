@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { toFrameRecord } from "../../harness/decode-pcap.ts";
 import { field, isRomon } from "../../harness/overlay.ts";
 import { parsePcap } from "../../harness/pcap.ts";
-import { clockOffset, JITTER_MS, linksOf, messagesOf, requestsTo, state } from "./client-side.ts";
+import { clockOffset, JITTER_MS, linksIn, messagesOf, requestsTo, state } from "./client-side.ts";
 
 const here = (name: string) =>
 	JSON.parse(readFileSync(join(import.meta.dir, name), "utf8"));
@@ -61,7 +61,8 @@ for (const [lab, manifest, transcripts] of LABS) {
 	const captureEnd = Math.max(...segments.map((s) => s.t));
 	const handshakes = segments.filter((s) => s.fromAgent && s.type === 0);
 	for (const transcript of transcripts) {
-		const links = linksOf(transcript);
+		const messages = messagesOf(transcript);
+		const links = linksIn(messages);
 		for (const l of links.filter((x) => !x.loggedIn)) {
 			// The clocks drift by more than JITTER_MS in some minutes, so they are
 			// matched on the links around this one.
@@ -92,7 +93,7 @@ for (const [lab, manifest, transcripts] of LABS) {
 					Math.min(l.answered + offset + 5000, captureEnd) - t0,
 				),
 				reply: l.reply.entries,
-				"requests to it": requestsTo(messagesOf(transcript), l),
+				"requests to it": requestsTo(messages, l),
 				"stream, ms from the request": own
 					.filter((s) => s.type !== 3)
 					.map((s) =>

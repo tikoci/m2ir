@@ -58,6 +58,20 @@ describe("clockOffset", () => {
 		);
 		expect(clockOffset([...right, ...stray], of)).toBeCloseTo(1000, 0);
 	});
+	test("does not trade requests for the middle of the jitter", () => {
+		const split = asked.map((t, i) => t + (i % 2 ? 1001.9 : 1000));
+		const offset = clockOffset(split, links);
+		for (const [i, t] of asked.entries())
+			expect(Math.abs((split[i] ?? 0) - t - offset)).toBeLessThanOrEqual(1.001);
+	});
+	test("sees a rival that begins next to the best offset, on both sides", () => {
+		for (const side of [-3.5, 3.5]) {
+			const rival = at(1000 + side).slice(1);
+			expect(() => clockOffset([...at(1000), ...rival], links)).toThrow(
+				"do not match",
+			);
+		}
+	});
 	test("refuses when too few requests have a handshake", () => {
 		expect(() => clockOffset(at(1000).slice(3), links)).toThrow("do not match");
 	});
@@ -93,7 +107,9 @@ describe("linksIn", () => {
 });
 
 describe("requestsTo", () => {
-	const link = { ...(links[0] as Link), id: 0x305, answered: 0 };
+	const connect = message("tx", -9, { "0xff0007": 2001, "0xff0006": 9 });
+	const opened = message("rx", 0, { "0xff0006": 9, "0xfe0001": 0x305 });
+	const link = linksIn([connect, opened])[0] as Link;
 	const ask = (t: number, id: number, note?: string): Message => ({
 		...message("tx", t, { "0xff0001": [2, 0x305, 24, 1], "0xff0006": id }),
 		...(note ? { note } : {}),
@@ -107,7 +123,10 @@ describe("requestsTo", () => {
 			...more,
 		});
 	const outcomes = (...messages: Message[]) =>
-		requestsTo(messages, link).map((x) => [x.outcome, x["after ms"]]);
+		requestsTo([connect, opened, ...messages], link).map((x) => [
+			x.outcome,
+			x["after ms"],
+		]);
 
 	test("tells a reply, a late one and a refusal without an id apart", () => {
 		expect(outcomes(ask(0, 1), reply(5))).toEqual([["ok", 5]]);
@@ -132,6 +151,24 @@ describe("requestsTo", () => {
 	test("an error with a command is not a refusal, as in relay.ts", () => {
 		const push = refusal(5, { "0xff0007": 0xfe000b });
 		expect(outcomes(ask(0, 1), push)).toEqual([["no answer", null]]);
+	});
+	test("only requests on the link, by its session and after its reply", () => {
+		const other = message("tx", 1, {
+			"0xff0001": [13, 0x305],
+			"0xff0006": 1,
+		});
+		expect(outcomes(other, reply(5))).toEqual([]);
+		expect(outcomes({ ...ask(1, 1), session: "t" }, reply(5))).toEqual([]);
+		const early = [connect, ask(-5, 1), opened, reply(5)];
+		expect(requestsTo(early, link)).toEqual([]);
+		// A push has no id, and so no reply; neither has a logout.
+		const push = message("tx", 1, { "0xff0001": [2, 0x305, 24, 1] });
+		const logout = message("rx", 5, {
+			"0xff0007": 0xfe0014,
+			"0xff0002": [2, 0x305],
+		});
+		expect(outcomes(push, logout)).toEqual([]);
+		expect(() => requestsTo([ask(1, 1)], link)).toThrow("not in these");
 	});
 	test("a settling request waits 1 s, not 3", () => {
 		const settling = ask(0, 1, "early reply, settling");

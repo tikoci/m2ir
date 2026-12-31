@@ -17,9 +17,12 @@
  *
  * Failed logins are printed on every terminal of a router, so the parts that
  * make some use the agent and those that count bytes the target. Parts on
- * different routers can run at the same time, `flow` and `limit` alone.
+ * different routers can run at the same time, `flow` and `limit` alone. Two on
+ * one router share its terminal ids.
  * Nothing is ever typed at a password prompt but Ctrl-C.
  */
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
 import {
 	decodeM2,
 	type EncEntry,
@@ -30,7 +33,8 @@ import {
 	encU32,
 } from "../../../2026-10-chr-extraction/ws3c/m2.ts";
 import { CMD_GET } from "../../../2026-10-chr-extraction/ws3c/probe.ts";
-import { labSecret, readSecrets } from "../../harness/lab-secrets.ts";
+import { inFlight } from "../../harness/cleanup.ts";
+import { LAB_DIR, labSecret, readSecrets } from "../../harness/lab-secrets.ts";
 import {
 	add,
 	agent,
@@ -62,6 +66,8 @@ type Report = (row: Json) => void;
 const name = process.argv[2] ?? "";
 /** Every row of a part has this name, so parts can run side by side. */
 const ME = `t1-${name}`;
+/** In log lines, which stay on the router after the part. */
+const RUN = Date.now().toString(36);
 
 const addUser = (m: Machine, user: string, group = "full") =>
 	add(m, "/user", { name: user, group, password: labSecret(user) });
@@ -256,8 +262,15 @@ async function policy(report: Report): Promise<void> {
 		if (inForce.sort().join() !== [...policies].sort().join())
 			throw new Error(`t1: the group has ${inForce}, not ${policies}`);
 		const row: Json = { case: label };
+		let s: AgentSession;
 		try {
-			const s = await open(label, agent, ME, 4000);
+			s = await open(label, agent, ME, 4000);
+		} catch (e) {
+			row["WinBox login"] = (e as Error).message.split("\n")[0];
+			report(row);
+			return;
+		}
+		try {
 			const local = await openTerminal(s, fields);
 			row["local login"] = brief(local.outcome);
 			if (local.terminal) {
@@ -275,10 +288,9 @@ async function policy(report: Report): Promise<void> {
 			]);
 			row["telnet, type 1"] = brief(telnet.outcome);
 			await telnet.terminal?.close();
+		} finally {
 			await s.close();
 			sessions.splice(sessions.indexOf(s), 1);
-		} catch (e) {
-			row["WinBox login"] = (e as Error).message.split("\n")[0];
 		}
 		report(row);
 	};
@@ -461,7 +473,7 @@ async function flow(report: Report): Promise<void> {
 		await t.close();
 	}
 
-	// What a client does: acknowledge after every message, to the end.
+	// What a client does: acknowledge after every read, to the end.
 	t = await run(1500);
 	const t0 = performance.now();
 	const before = t.received;
@@ -471,14 +483,14 @@ async function flow(report: Report): Promise<void> {
 	await pump(t, 200);
 	const lines = [...t.output.matchAll(/line (\d+) of a long output\r\n/g)];
 	report({
-		case: "acknowledged after every message",
+		case: "acknowledged after every read",
 		state: t.state,
 		"lines, and all in order": [
 			lines.length,
 			lines.every((m, i) => Number(m[1]) === i + 1),
 		],
 		bytes: t.received - before,
-		ms,
+		"ms until line 1500 began": ms,
 	});
 	await t.close();
 }
@@ -522,7 +534,7 @@ async function close(report: Report): Promise<void> {
 		const t = await ready(s);
 		await waitFor(async () => (await added()).length === 2, 2000);
 		const own = [...alone, ...(await added()).filter((x) => !alone.includes(x))];
-		const marker = `${ME} ${label}`;
+		const marker = `${ME} ${RUN} ${label}`;
 		if (busy) {
 			await t.type(`:delay 3s; :log info "${marker}"\r`);
 			await pump(t, 300);
@@ -756,26 +768,41 @@ async function turnover(report: Report): Promise<void> {
 }
 
 // ── running ─────────────────────────────────────────────────────────────
-/** Does a command go on when its terminal is closed? Six times each way. */
+/** Does a command go on when its terminal is closed? Six times each way, all at once. */
 async function running(report: Report): Promise<void> {
 	await addUser(target, ME);
 	const s = await open("a", target, ME);
 	const ways: Array<[string, (t: Terminal) => Promise<unknown>]> = [
 		["request", (t) => ask(s, CMD_TERMINAL_CLOSE, t.id, [], "close")],
 		["push", (t) => t.close()],
+		[
+			"push after Ctrl-C and a prompt",
+			async (t) => {
+				await t.type("\x03");
+				if ((await t.readUntil((x) => x === "prompt", 1500)) !== "prompt")
+					throw new Error("t1: no prompt after Ctrl-C");
+				await t.close();
+			},
+		],
 	];
 	for (const ms of [50, 400]) {
-		const all = await Promise.all(
-			ways.flatMap(([label, end]) =>
-				[1, 2, 3, 4, 5, 6].map(async (i) => {
+		// In turn, so that no way is always first.
+		const probes = [1, 2, 3, 4, 5, 6].flatMap((i) =>
+			ways.map((_, w) => ways[(w + i) % ways.length]).flatMap((way) =>
+				way ? [{ label: way[0], end: way[1], i }] : [],
+			),
+		);
+		const all = await inFlight(
+			probes,
+			probes.length,
+			async ({ label, end, i }) => {
 					const t = await ready(s);
-					const marker = `${ME} ${ms} ${label} ${i}`;
+					const marker = `${ME} ${RUN} ${ms} ${label} ${i}`;
 					await t.type(`:delay 2s; :log info "${marker}"\r`);
 					await pump(t, ms);
 					await end(t);
 					return { label, marker };
-				}),
-			),
+			},
 		);
 		await Bun.sleep(3000);
 		const log = (await target.rows("/log")).map((r) => r["message"]);
@@ -976,12 +1003,23 @@ async function snapshot(): Promise<Json> {
 	await waitFor(async () => (await all()).sessions.join() === "0,0", 5000, 200);
 	return all();
 }
+// The full transcript; trim.ts makes the one for the repo.
+const transcripts = join(LAB_DIR, "transcripts/t1");
+mkdirSync(transcripts, { recursive: true });
 await runPart({
 	dir: import.meta.dir,
 	leg: "t1",
 	name,
+	transcripts,
 	snapshot,
-	...part,
+	body: async (report) => {
+		try {
+			await part.body(report);
+		} finally {
+			// Before the users go, which would end the sessions in their own way.
+			await Promise.all(sessions.map((s) => s.close()));
+		}
+	},
 	commands: ["/user/add name=t1-any group=full password=PLACEHOLDER", ...part.commands],
 });
 process.exit(0);

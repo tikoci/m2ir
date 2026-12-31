@@ -547,21 +547,23 @@ const control = <T>(rel: string) =>
 	}));
 const REMOVEOBJ = 0xfe0006;
 const W4 = "w4-lifetime";
-const REPLY_MS = 1000;
+/** What w4.ts waited for a reply: to a try of `end`, to a read, to `policy`. */
+const [TRY_MS, READ_MS, REMOVE_MS] = [1500, 3000, 1000];
 type Sourced = Message & { source: string };
 function linkEndRecords(): object[] {
 	const out: object[] = [];
-	/** The reply to `tx` in 1 s, as long as the scripts wait, and the logouts of `link`. */
+	/** The reply to `tx` in the time the script waited, and the logouts of `link`. */
 	const after = <T extends Sourced>(
 		all: T[],
 		tx: T,
 		link: number,
-		isWatched = (m: T) => m.tMs < tx.tMs + REPLY_MS,
+		waitMs: number,
+		isWatched = (m: T) => m.tMs < tx.tMs + waitMs,
 	) => {
 		const own = all.filter(
 			(m) => m.direction === "rx" && m.seq > tx.seq && m.session === tx.session,
 		);
-		const later = own.filter((m) => m.tMs < tx.tMs + REPLY_MS);
+		const later = own.filter((m) => m.tMs < tx.tMs + waitMs);
 		return {
 			// By the id, if the request had one. A link id that has ended is
 			// refused without it, so an error from the same path counts too.
@@ -585,7 +587,8 @@ function linkEndRecords(): object[] {
 					(m) =>
 						isWatched(m) &&
 						get(m, SYS_CMD) === CMD_DISCONNECTED &&
-						path(m, SYS_FROM)[1] === link,
+						// The low byte is cleared in some, as in logoutMs.
+						[link, (link & ~0xff) >>> 0].includes(path(m, SYS_FROM)[1] ?? 0),
 				)
 				.map((m) => ({ afterMs: m.tMs - tx.tMs, ...part(m) })),
 		};
@@ -642,8 +645,8 @@ function linkEndRecords(): object[] {
 			link,
 			row: way.row,
 			request: part(tx),
-			...after(end, tx, link),
-			readAfter: after(end, read, link).reply,
+			...after(end, tx, link, TRY_MS),
+			readAfter: after(end, read, link, READ_MS).reply,
 		});
 	}
 
@@ -667,8 +670,7 @@ function linkEndRecords(): object[] {
 		// The script leaves the link alone until it removes the row itself or, when
 		// the link has ended, goes on to the next connect.
 		const next = policy.find((m) => m.direction === "tx" && m.seq > tx.seq);
-		const script =
-			results[i]?.["removed by the script at"] ?? next?.at ?? Infinity;
+		const script = results[i]?.["removed by the script at"];
 		const link = path(tx, SYS_TO)[1] ?? 0;
 		const connect = policy.findLast(
 			(m) =>
@@ -676,7 +678,9 @@ function linkEndRecords(): object[] {
 				m.seq < tx.seq &&
 				get(m, SYS_CMD) === CMD_ROMON_CONNECT,
 		);
-		const done = after(policy, tx, link, (m) => m.at < script);
+		const done = after(policy, tx, link, REMOVE_MS, (m) =>
+			script !== undefined ? m.at < script : m.seq < (next?.seq ?? Infinity),
+		);
 		out.push({
 			kind: "policy",
 			policies: connect?.note,
@@ -783,7 +787,7 @@ write(
 	{
 		...lab,
 		report: `${HERE}/${W4}/report.yaml`,
-		note: "decoded M2 entries. A null reply means none came in 1 s. In agent-check each pair is the ms since the last new data of [the target, the agent] on one open link; `ended` and `kept` are the links the agent ended and left at that moment",
+		note: "decoded M2 entries. A null reply means none came while the script waited: 1.5 s for a client-request, 1 s for a policy. In agent-check each pair is the ms since the last new data of [the target, the agent] on one open link; `ended` and `kept` are the links the agent ended and left at that moment",
 	},
 	linkEndRecords(),
 );
@@ -890,7 +894,9 @@ function terminalRecords(): object[] {
 
 	// One terminal with a long output: every message with bytes or a count, as
 	// [direction, bytes, count]. The first of each kind is also given whole.
-	const flow = step("flow").filter((m) => command(m) === TERMINAL_DATA);
+	const all = step("flow");
+	const flow = all.filter((m) => command(m) === TERMINAL_DATA);
+	const opening = all.find((m) => command(m) === TERMINAL_LOGIN) as Sent;
 	const size = (m: Message) => {
 		const v = get(m, BYTES);
 		if (typeof v !== "string") return 0;
@@ -899,6 +905,7 @@ function terminalRecords(): object[] {
 	};
 	out.push({
 		kind: "window",
+		opened: slim(replyTo(all, opening)),
 		output: slim(flow.find((m) => m.direction === "rx")),
 		input: slim(flow.find((m) => m.direction === "tx" && size(m) > 0)),
 		acknowledgement: slim(

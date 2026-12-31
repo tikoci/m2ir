@@ -442,10 +442,13 @@ describe("romon-relay early-reply", () => {
 
 	test("every segment is in order and inside its excerpt", () => {
 		for (const c of cases) {
+			for (const s of c["stream, ms from the request"])
+				expect(s).toMatch(/^-?\d+ (agent|target) [a-z]/);
 			const times = steps(c).map((s) => s.ms);
 			expect(times.length).toBeGreaterThan(0);
 			expect(times).toEqual([...times].sort((a, b) => a - b));
-			expect(times[0]).toBeGreaterThanOrEqual(0);
+			// The excerpt starts 1 ms early, for the jitter of the clocks.
+			expect(times[0]).toBeGreaterThanOrEqual(-1);
 			expect(times.at(-1)).toBeLessThanOrEqual(c["excerpt ends at ms"]);
 		}
 	});

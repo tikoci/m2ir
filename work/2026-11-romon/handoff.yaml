@@ -80,6 +80,7 @@ budgets_approved_vs_spent:
   T1-lab: {approved: "none set, own CHRs", spent: "10w+0r", result: "same setup as L0; proof/t1-terminal/lab"}
   T1-terminal: {approved: "none set, own CHRs", spent: "about 80w+0r, 58w of them in the kept files", result: "login, window, close, resize, policy and the limit of 25 terminals; proof/t1-terminal/report.yaml"}
   T1-review-and-promotion: {approved: "0w+0r", spent: "0w+0r", result: "accepted with corrections; proof/t1-reviewer"}
+  PR33-codex-rerun: {approved: "none set, own CHRs", spent: "36w+0r on a lab of its own, 10w of them the setup", result: "t1.ts login, flow, close and running after the fixes for codex, with the same answers, and policy and running with a forced failure, which left nothing behind; Ctrl-C before a close stops the command; proof/t1-terminal/control-rerun.json"}
   W4-guards: {approved: "none set, own CHRs", spent: "8w+0r on the T1 lab", result: "the two guards of w4.ts that had never run stop the part and clean up"}
   PR29-coderabbit-order: {approved: "none set, own CHRs", spent: "14w+0r", result: "r3.ts and w2.ts, shortened, with and without a final read-back that fails: only failed-* files when it does"}
   TOTAL: {approved: "695w+1r", spent: "709w+2r", note: "up to R3, without the three reruns"}
@@ -87,7 +88,7 @@ counts_now:
   profiles: "profiles/romon (new), physical/romon.yaml (new), romon-relay in profiles/winbox-ipc/mproxy.yaml, terminal.yaml beside it (new)"
   fields: "message types 5, discovery records 5, segment types 6, ports 1, stream ends, authentication with rules; command 2001 with 4 arguments and 3 errors, failures, address lists, routing, link scope, link end, slots, forwarding and trace"
   evidence: "L0, W1, R1, R2, D-pilot, W2, R3, W3, R3-open, W4 and T1 under proof/; fixtures/romon/ and fixtures/winbox-ipc/7.25.3-romon-{connect,relay,failures,link-end}.jsonl and 7.25.3-terminal.jsonl"
-  tests: "898 pass / 0 fail, 93 files (bun run test), 88 of them in work/2026-11-romon/harness"
+  tests: "902 pass / 0 fail, 93 files (bun run test), 92 of them in work/2026-11-romon/harness"
   lint: "the parts of bun run lint:ci green at the T1 promotion"
 vm_state:
   all_stopped: true
@@ -110,6 +111,9 @@ since_r0:
   - "jg-descriptors lists RoMON among write-has-effects / secret-bearing menus: keep the plan's secrets rule."
 since_t1:
   - "Blind review (fresh-context subagent, user yes on 2026-12-30): ACCEPT WITH CORRECTIONS, proof/t1-reviewer, kept as written. Main corrections: 6.49.23 does not compare a terminal's id with the session, so U-t1-versions was wrong; the 25 come from login reading the password only from descriptors 3 to 32; message counts until the prompt were counts of reads. The first two were checked in the binaries, the third in the transcript, before the promotion."
+  - "codex (gpt-6.2-sol, high) on PR 33: 16 points, all valid and fixed but for one half. It wanted an SSH host key fingerprint taken out of the branch's history too; it is of a removed lab router and no secret, and the squash merge leaves it out of main. Main ones: when the router looks at a count, the process id of the four commands (0x4c, not 0x0a), a bare `Login: `, and two faults left in clockOffset and requestsTo."
+  - "The offline W4 scripts ran again on the raw captures after that: the same but for two times in control-late-login.json that moved by 1 ms, where the old offset had served one request fewer than claimed."
+  - "A second lab, with the ways taken in turn: a command goes on after a close about half the time, with and without a request id, and never after Ctrl-C and a prompt (0 of 36). W5 should close that way."
   - "Promoted: profiles/winbox-ipc/terminal.yaml, the four commands in commands.yaml, notes in std-keys, std-errors and processes; fixture 7.25.3-terminal.jsonl, test terminal.test.ts."
   - "For version-reruns, on 6.49.23: input, resize and close with a terminal id of another session (t1.ts sessions). By its code they work there."
   - "harness/terminal.ts now sends the size at 5 and 6, has resize and the state `login`, and sends no acknowledgement before output. A `status: ok` for the login says nothing about the password: read until a state other than busy."

@@ -47,6 +47,7 @@ type Row =
 	  }
 	| {
 			kind: "window";
+			opened: Message;
 			output: Message;
 			input: Message;
 			acknowledgement: Message;
@@ -74,7 +75,7 @@ const doc = loadYamlDoc<{
 	process: { "sys-to": number[] };
 	messages: Record<
 		"login" | "data" | "resize" | "close",
-		{ command: number; args: Arg[] }
+		{ command: number; args: Arg[]; response?: Arg[] }
 	>;
 	errors: { errno: number; name: string }[];
 	policies: { "by-connection-type": Record<string, string> };
@@ -107,7 +108,8 @@ const of = <K extends Row["kind"]>(kind: K) => {
 	return found;
 };
 
-const [SYS_TO, SYS_CMD, SYS_ERRNO] = [0xff0001, 0xff0007, 0xff0008];
+const [SYS_TO, SYS_FROM] = [0xff0001, 0xff0002];
+const [SYS_CMD, SYS_ERRNO] = [0xff0007, 0xff0008];
 const STD_ID = 0xfe0001;
 const value = (m: Message | null, key: number) =>
 	m ? findEntry(m.entries, fmtKey(key))?.value : undefined;
@@ -124,16 +126,34 @@ const errnoOf = (name: string) =>
 		name,
 	).errno;
 
-/** Command, path, and every private key and tcode as the schema has them. */
-function expectKnown(name: keyof typeof doc.messages, m: Message) {
-	const { command, args } = doc.messages[name];
-	expect(value(m, SYS_CMD)).toBe(command);
+/**
+ * Path, and every private key and tcode as the schema has them, with none of
+ * the required ones left out.
+ */
+function expectFields(name: string, args: Arg[], m: Message, by: number) {
+	expect([name, value(m, by)]).toEqual([name, doc.process["sys-to"]]);
+	for (const a of args.filter((x) => x.required))
+		expect([name, a.name, value(m, a.key) !== undefined]).toEqual([
+			name,
+			a.name,
+			true,
+		]);
 	for (const e of m.entries.filter((x) => !x.key.startsWith("0xff"))) {
 		const known = args.find((a) => fmtKey(a.key) === e.key);
 		expect([name, e.key, known !== undefined]).toEqual([name, e.key, true]);
 		expect(known?.tcodes).toContain(Number(e.tcode));
 		if (known?.credential) expect(e.value).toBe("<redacted>");
 	}
+}
+/** The same with the command. A message of the router has the path in SYS_FROM. */
+function expectKnown(
+	name: keyof typeof doc.messages,
+	m: Message,
+	by: typeof SYS_TO | typeof SYS_FROM = SYS_TO,
+) {
+	const { command, args } = doc.messages[name];
+	expect(value(m, SYS_CMD)).toBe(command);
+	expectFields(name, args, m, by);
 }
 const known = (m: Message) =>
 	["password", "columns", "rows"].map(
@@ -159,24 +179,35 @@ describe("messages", () => {
 	});
 
 	test("the keys and types are those of the schema", () => {
-		const [window] = of("window");
-		for (const m of [window?.output, window?.input, window?.acknowledgement])
-			expectKnown("data", required(m, "data"));
+		const w = required(of("window")[0], "window");
+		expectKnown("data", w.output, SYS_FROM);
+		for (const m of [w.input, w.acknowledgement]) expectKnown("data", m);
 		// tik4net's case sends keys the router does not read.
 		for (const r of of("login"))
 			if (!r.case.startsWith("tik4net")) expectKnown("login", r.request);
 		for (const r of of("policy")) expectKnown("login", r.request);
-		for (const r of of("resize")) expectKnown("resize", r.request);
-		for (const r of of("close"))
-			for (const m of [r.request, r.pushed]) if (m) expectKnown("close", m);
-		expect(value(required(window, "window").input, SYS_TO)).toEqual(
-			doc.process["sys-to"],
-		);
+		// The cases that leave a number out are those the router ignored.
+		for (const r of of("resize")) {
+			const whole = r.request.entries.filter((e) => /0x00000[56]/.test(e.key));
+			if (whole.length === 2) expectKnown("resize", r.request);
+		}
+		for (const r of of("close")) {
+			if (r.request) expectKnown("close", r.request);
+			if (r.pushed) expectKnown("close", r.pushed, SYS_FROM);
+		}
+	});
+
+	test("the reply to a login has the terminal id and no other private key", () => {
+		const response = required(doc.messages.login.response, "response");
+		for (const r of of("login"))
+			expectFields("login reply", response, r.reply as Message, SYS_FROM);
 	});
 
 	test("the router's output has a terminal id and no count", () => {
-		const { output, id } = required(of("window")[0], "window");
-		expect(value(output, STD_ID)).toBe(id);
+		const w = required(of("window")[0], "window");
+		const { output } = w;
+		for (const m of [w.opened, output, w.input, w.acknowledgement])
+			expect(value(m, STD_ID)).toBe(w.id);
 		expect(value(output, arg("data", "received").key)).toBeUndefined();
 		expect([0x30, 0x31]).toContain(tcode(output, arg("data", "bytes").key));
 	});
@@ -325,7 +356,18 @@ test("each way of closing leaves the rows and sends the message listed", () => {
 
 test("another session's id is refused like one nobody has", () => {
 	const cases = of("not-mine");
-	expect(cases.length).toBe(4);
+	const { data, resize, close } = doc.messages;
+	const [mine] = cases.map((r) => value(r.request, STD_ID));
+	expect(
+		cases.map((r) => [value(r.request, SYS_CMD), value(r.request, STD_ID)]),
+	).toEqual([
+		[data.command, mine],
+		[resize.command, mine],
+		[close.command, mine],
+		[data.command, 0xffff],
+	]);
+	for (const r of cases)
+		expect(value(r.request, SYS_TO)).toEqual(doc.process["sys-to"]);
 	for (const r of cases)
 		expect(value(r.reply, SYS_ERRNO)).toBe(errnoOf("ERROR_UNKNOWNID"));
 });
@@ -337,11 +379,14 @@ test("the terminal over the limit shows only the login prompt", () => {
 		doc.prompts.find((p) => p.state === "login"),
 		"login",
 	);
-	for (const o of filled?.["the others"] ?? [])
-		expect(o).toEqual({
-			state: "login",
-			output: prompt["ends-with"].trim(),
-		});
+	// One of the same user and one of another, which stay so as two close.
+	const waiting = { state: "login", output: prompt["ends-with"].trim() };
+	expect(filled?.["the others"]).toEqual([waiting, waiting]);
+	for (const closed of ["1 closed", "2 closed"])
+		expect(of("limit").find((r) => r.case === closed)?.["the others"]).toEqual([
+			"login",
+			"login",
+		]);
 	// 23 at a prompt and 2 without one, then the 2 closed.
 	expect(of("limit").at(-2)?.state).toBe("login");
 	expect(of("limit").at(-1)?.states).toEqual(["prompt", "prompt", "login"]);
@@ -354,8 +399,11 @@ test("the connection types end in a prompt of the list or a close", () => {
 	);
 	for (const c of cases) expect(types).toContain(c.case[0] ?? "");
 	const end = (c: (typeof cases)[number]) =>
-		doc.prompts.find((p) => c.output.trimEnd().endsWith(p["ends-with"].trim()))
-			?.state ?? c.state;
+		c.state === "closed"
+			? "closed"
+			: doc.prompts.find((p) =>
+					c.output.trimEnd().endsWith(p["ends-with"].trim()),
+				)?.state;
 	expect(cases.map(end)).toEqual([
 		"login",
 		"host-key",

@@ -1,0 +1,843 @@
+{
+	"note": "a second lab, two new 7.25.3 CHRs, 2026-12-31, after the fixes from codex's review. `running` keeps the order of the first run, request before push; the three `running-in-turn` mix the ways and add Ctrl-C",
+	"login": {
+		"cases": [
+			{
+				"case": "keys 1, 5, 6, 7 and 8",
+				"login": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"state": "prompt",
+				"reads until then": 2,
+				"ms until then": 12,
+				"cursor questions": 0,
+				"colored": true,
+				"new lines before the banner": 31,
+				"columns": 100,
+				"user in the prompt": "t1-login"
+			},
+			{
+				"case": "without 8",
+				"login": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"state": "prompt",
+				"reads until then": 3,
+				"ms until then": 18,
+				"cursor questions": 0,
+				"colored": true,
+				"new lines before the banner": 31,
+				"columns": 100,
+				"user in the prompt": "t1-login"
+			},
+			{
+				"case": "without 7",
+				"login": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"state": "prompt",
+				"reads until then": 1,
+				"ms until then": 5,
+				"cursor questions": 0,
+				"colored": true,
+				"new lines before the banner": 31,
+				"columns": 100,
+				"user in the prompt": "t1-login"
+			},
+			{
+				"case": "without 5",
+				"login": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"state": "prompt",
+				"reads until then": 9,
+				"ms until then": 56,
+				"cursor questions": 12,
+				"colored": true,
+				"new lines before the banner": 33,
+				"columns": 100,
+				"user in the prompt": "t1-login"
+			},
+			{
+				"case": "without 6",
+				"login": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"state": "prompt",
+				"reads until then": 9,
+				"ms until then": 53,
+				"cursor questions": 12,
+				"colored": true,
+				"new lines before the banner": 33,
+				"columns": 100,
+				"user in the prompt": "t1-login"
+			},
+			{
+				"case": "without 5 and 6",
+				"login": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"state": "prompt",
+				"reads until then": 9,
+				"ms until then": 53,
+				"cursor questions": 12,
+				"colored": true,
+				"new lines before the banner": 33,
+				"columns": 100,
+				"user in the prompt": "t1-login"
+			},
+			{
+				"case": "tik4net's: 1, type at 2, columns at 3, rows at 4",
+				"login": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"state": "prompt",
+				"reads until then": 9,
+				"ms until then": 53,
+				"cursor questions": 12,
+				"colored": true,
+				"new lines before the banner": 33,
+				"columns": 100,
+				"user in the prompt": "t1-login"
+			},
+			{
+				"case": "with 11, a message, as the bootstrap notes have it",
+				"login": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"state": "prompt",
+				"reads until then": 1,
+				"ms until then": 5,
+				"cursor questions": 0,
+				"colored": true,
+				"new lines before the banner": 31,
+				"columns": 100,
+				"user in the prompt": "t1-login"
+			},
+			{
+				"case": "WinBox login name with +c",
+				"login": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"state": "prompt",
+				"reads until then": 9,
+				"ms until then": 53,
+				"cursor questions": 12,
+				"colored": false,
+				"new lines before the banner": 33,
+				"columns": 100,
+				"user in the prompt": "t1-login"
+			},
+			{
+				"case": "WinBox login name with +c, without 5 and 6",
+				"login": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"state": "prompt",
+				"reads until then": 9,
+				"ms until then": 51,
+				"cursor questions": 12,
+				"colored": false,
+				"new lines before the banner": 33,
+				"columns": 100,
+				"user in the prompt": "t1-login"
+			},
+			{
+				"case": "WinBox login name with +ct30h100w, without 5 and 6",
+				"login": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"state": "prompt",
+				"reads until then": 1,
+				"ms until then": 5,
+				"cursor questions": 0,
+				"colored": false,
+				"new lines before the banner": 31,
+				"columns": 100,
+				"user in the prompt": "t1-login"
+			},
+			{
+				"case": "WinBox login name with +ct30h100w, 80 by 25 in 5 and 6",
+				"login": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"state": "prompt",
+				"reads until then": 2,
+				"ms until then": 10,
+				"cursor questions": 0,
+				"colored": false,
+				"new lines before the banner": 31,
+				"columns": 100,
+				"user in the prompt": "t1-login"
+			},
+			{
+				"case": "key 10 names the same user with +c",
+				"login": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"state": "prompt",
+				"reads until then": 9,
+				"ms until then": 50,
+				"cursor questions": 12,
+				"colored": false,
+				"new lines before the banner": 33,
+				"columns": 100,
+				"user in the prompt": "t1-login"
+			},
+			{
+				"case": "key 10 names another user, key 1 its password",
+				"login": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"state": "prompt",
+				"reads until then": 1,
+				"ms until then": 109,
+				"cursor questions": 0,
+				"colored": true,
+				"new lines before the banner": 31,
+				"columns": 100,
+				"user in the prompt": "t1-login-other"
+			},
+			{
+				"case": "without 1",
+				"login": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"state": "login",
+				"reads until then": 1,
+				"ms until then": 1009,
+				"cursor questions": 0,
+				"colored": false,
+				"new lines before the banner": 2,
+				"columns": null,
+				"user in the prompt": null,
+				"output": "Login failed, incorrect username or password\r\n\r\nLogin: "
+			},
+			{
+				"case": "1 is wrong",
+				"login": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"state": "login",
+				"reads until then": 1,
+				"ms until then": 1006,
+				"cursor questions": 0,
+				"colored": false,
+				"new lines before the banner": 2,
+				"columns": null,
+				"user in the prompt": null,
+				"output": "Login failed, incorrect username or password\r\n\r\nLogin: "
+			},
+			{
+				"case": "no fields",
+				"login": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"state": "login",
+				"reads until then": 1,
+				"ms until then": 1008,
+				"cursor questions": 0,
+				"colored": false,
+				"new lines before the banner": 2,
+				"columns": null,
+				"user in the prompt": null,
+				"output": "Login failed, incorrect username or password\r\n\r\nLogin: "
+			}
+		],
+		"writes": 4
+	},
+	"flow": {
+		"cases": [
+			{
+				"case": "nothing sent",
+				"acknowledged": 799,
+				"received before": 799,
+				"not acknowledged before": 0,
+				"came then": [
+					314,
+					616,
+					650,
+					442,
+					468,
+					2415,
+					1755,
+					1539
+				],
+				"not acknowledged after": 8199
+			},
+			{
+				"case": "still nothing",
+				"acknowledged": 799,
+				"received before": 8998,
+				"not acknowledged before": 8199,
+				"came then": [],
+				"not acknowledged after": 8199
+			},
+			{
+				"case": "8193 left",
+				"acknowledged": 805,
+				"received before": 8998,
+				"not acknowledged before": 8193,
+				"came then": [],
+				"not acknowledged after": 8193
+			},
+			{
+				"case": "8192 left",
+				"acknowledged": 806,
+				"received before": 8998,
+				"not acknowledged before": 8192,
+				"came then": [
+					4095
+				],
+				"not acknowledged after": 12287
+			},
+			{
+				"case": "all",
+				"acknowledged": 13093,
+				"received before": 13093,
+				"not acknowledged before": 0,
+				"came then": [
+					12285
+				],
+				"not acknowledged after": 12285
+			},
+			{
+				"case": "one too many",
+				"acknowledged": 25379,
+				"received before": 25378,
+				"not acknowledged before": -1,
+				"came then": [],
+				"not acknowledged after": -1
+			},
+			{
+				"case": "a million too many",
+				"acknowledged": 1025378,
+				"received before": 25378,
+				"not acknowledged before": -1000000,
+				"came then": [],
+				"not acknowledged after": -1000000
+			},
+			{
+				"case": "all, after that",
+				"acknowledged": 25378,
+				"received before": 25378,
+				"not acknowledged before": 0,
+				"came then": [
+					12285
+				],
+				"not acknowledged after": 12285
+			},
+			{
+				"case": "count of zero",
+				"acknowledged": 0,
+				"received before": 37663,
+				"not acknowledged before": 37663,
+				"came then": [],
+				"not acknowledged after": 37663
+			},
+			{
+				"case": "all, after zero",
+				"acknowledged": 37663,
+				"received before": 37663,
+				"not acknowledged before": 0,
+				"came then": [
+					12285
+				],
+				"not acknowledged after": 12285
+			},
+			{
+				"case": "a data message without key 3",
+				"answer": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"not acknowledged before": 12285,
+				"came then": []
+			},
+			{
+				"case": "all, after that one",
+				"acknowledged": 49948,
+				"received before": 49948,
+				"not acknowledged before": 0,
+				"came then": [
+					12285
+				],
+				"not acknowledged after": 12285
+			},
+			{
+				"case": "100 too many while quiet, then a long output",
+				"came then": [
+					314,
+					512,
+					702,
+					650,
+					338,
+					1714,
+					1350,
+					2106,
+					621
+				],
+				"not acknowledged after": 8207
+			},
+			{
+				"case": "100000 too many while quiet, then a long output",
+				"came then": [
+					256
+				],
+				"not acknowledged after": -99744
+			},
+			{
+				"case": "acknowledged after every read",
+				"state": "prompt",
+				"lines, and all in order": [
+					1500,
+					true
+				],
+				"bytes": 41268,
+				"ms until line 1500 began": 116
+			}
+		],
+		"writes": 2
+	},
+	"close": {
+		"cases": [
+			{
+				"case": "close, as a request",
+				"active rows, session alone": 1,
+				"with a terminal": 2,
+				"answer": {
+					"status": "ok",
+					"ms": 1,
+					"errno": null,
+					"errstr": null
+				},
+				"closed again": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0004",
+					"errstr": null
+				},
+				"from the terminal service": [],
+				"last output": "",
+				"state": "busy",
+				"session after 0.8 s": "ok",
+				"rows left": [
+					"session"
+				],
+				"the running command went on": true
+			},
+			{
+				"case": "close, no answer asked for",
+				"active rows, session alone": 1,
+				"with a terminal": 2,
+				"from the terminal service": [],
+				"last output": "",
+				"state": "busy",
+				"session after 0.8 s": "ok",
+				"rows left": [
+					"session"
+				],
+				"the running command went on": true
+			},
+			{
+				"case": "/quit",
+				"active rows, session alone": 1,
+				"with a terminal": 2,
+				"from the terminal service": [
+					{
+						"ms": 1,
+						"keys": [
+							"0xff0001 0x88",
+							"0xff0002 0x88",
+							"0xff001c 0xa0",
+							"0xfe0001 0x9",
+							"0xff0007 0x8",
+							"0x000002 0x31"
+						]
+					},
+					{
+						"ms": 22,
+						"keys": [
+							"0xff0001 0x88",
+							"0xff0002 0x88",
+							"0xff001c 0xa0",
+							"0xfe0001 0x9",
+							"0xff0007 0x8",
+							"0x000002 0x31"
+						]
+					},
+					{
+						"ms": 24,
+						"keys": [
+							"0xff0001 0x88",
+							"0xff0002 0x88",
+							"0xff001c 0xa0",
+							"0xfe0001 0x9",
+							"0xff0007 0x8",
+							"0x000002 0x31"
+						]
+					},
+					{
+						"ms": 28,
+						"keys": [
+							"0xff0001 0x88",
+							"0xff0002 0x88",
+							"0xff001c 0xa0",
+							"0xfe0001 0x9",
+							"0xff0007 0x8"
+						]
+					}
+				],
+				"last output": "/quit/quit\r\n\rinterrupted",
+				"state": "closed",
+				"session after 0.8 s": "ok",
+				"rows left": [
+					"session"
+				]
+			},
+			{
+				"case": "Ctrl-D",
+				"active rows, session alone": 1,
+				"with a terminal": 2,
+				"from the terminal service": [
+					{
+						"ms": 2,
+						"keys": [
+							"0xff0001 0x88",
+							"0xff0002 0x88",
+							"0xff001c 0xa0",
+							"0xfe0001 0x9",
+							"0xff0007 0x8",
+							"0x000002 0x31"
+						]
+					},
+					{
+						"ms": 2,
+						"keys": [
+							"0xff0001 0x88",
+							"0xff0002 0x88",
+							"0xff001c 0xa0",
+							"0xfe0001 0x9",
+							"0xff0007 0x8",
+							"0x000002 0x31"
+						]
+					},
+					{
+						"ms": 9,
+						"keys": [
+							"0xff0001 0x88",
+							"0xff0002 0x88",
+							"0xff001c 0xa0",
+							"0xfe0001 0x9",
+							"0xff0007 0x8"
+						]
+					}
+				],
+				"last output": "",
+				"state": "closed",
+				"session after 0.8 s": "ok",
+				"rows left": [
+					"session"
+				]
+			},
+			{
+				"case": "the terminal's row removed",
+				"active rows, session alone": 1,
+				"with a terminal": 2,
+				"from the terminal service": [
+					{
+						"ms": 84,
+						"keys": [
+							"0xff0001 0x88",
+							"0xff0002 0x88",
+							"0xff001c 0xa0",
+							"0xfe0001 0x9",
+							"0xff0007 0x8"
+						]
+					}
+				],
+				"last output": "",
+				"state": "closed",
+				"session after 0.8 s": "ok",
+				"rows left": [
+					"session"
+				],
+				"the running command went on": true
+			},
+			{
+				"case": "the session's row removed",
+				"active rows, session alone": 1,
+				"with a terminal": 2,
+				"from the terminal service": [],
+				"last output": "",
+				"state": "busy",
+				"session after 0.8 s": "ws3c: socket closed",
+				"rows left": [],
+				"the running command went on": true
+			},
+			{
+				"case": "the client's socket closed",
+				"active rows, session alone": 1,
+				"with a terminal": 2,
+				"from the terminal service": [],
+				"last output": "",
+				"state": "busy",
+				"session after 0.8 s": "ws3c: socket closed",
+				"rows left": [],
+				"the running command went on": true
+			}
+		],
+		"writes": 4
+	},
+	"running": {
+		"cases": [
+			{
+				"case": "closed by request, 50 ms after the command was typed",
+				"went on": 6,
+				"of": 6
+			},
+			{
+				"case": "closed by push, 50 ms after the command was typed",
+				"went on": 2,
+				"of": 6
+			},
+			{
+				"case": "closed by request, 400 ms after the command was typed",
+				"went on": 6,
+				"of": 6
+			},
+			{
+				"case": "closed by push, 400 ms after the command was typed",
+				"went on": 2,
+				"of": 6
+			}
+		],
+		"writes": 2
+	},
+	"running-in-turn": [
+		{
+			"cases": [
+				{
+					"case": "closed by request, 50 ms after the command was typed",
+					"went on": 2,
+					"of": 6
+				},
+				{
+					"case": "closed by push, 50 ms after the command was typed",
+					"went on": 2,
+					"of": 6
+				},
+				{
+					"case": "closed by push after Ctrl-C and a prompt, 50 ms after the command was typed",
+					"went on": 0,
+					"of": 6
+				},
+				{
+					"case": "closed by request, 400 ms after the command was typed",
+					"went on": 4,
+					"of": 6
+				},
+				{
+					"case": "closed by push, 400 ms after the command was typed",
+					"went on": 3,
+					"of": 6
+				},
+				{
+					"case": "closed by push after Ctrl-C and a prompt, 400 ms after the command was typed",
+					"went on": 0,
+					"of": 6
+				}
+			],
+			"writes": 2
+		},
+		{
+			"cases": [
+				{
+					"case": "closed by request, 50 ms after the command was typed",
+					"went on": 3,
+					"of": 6
+				},
+				{
+					"case": "closed by push, 50 ms after the command was typed",
+					"went on": 4,
+					"of": 6
+				},
+				{
+					"case": "closed by push after Ctrl-C and a prompt, 50 ms after the command was typed",
+					"went on": 0,
+					"of": 6
+				},
+				{
+					"case": "closed by request, 400 ms after the command was typed",
+					"went on": 4,
+					"of": 6
+				},
+				{
+					"case": "closed by push, 400 ms after the command was typed",
+					"went on": 2,
+					"of": 6
+				},
+				{
+					"case": "closed by push after Ctrl-C and a prompt, 400 ms after the command was typed",
+					"went on": 0,
+					"of": 6
+				}
+			],
+			"writes": 2
+		},
+		{
+			"cases": [
+				{
+					"case": "closed by request, 50 ms after the command was typed",
+					"went on": 2,
+					"of": 6
+				},
+				{
+					"case": "closed by push, 50 ms after the command was typed",
+					"went on": 4,
+					"of": 6
+				},
+				{
+					"case": "closed by push after Ctrl-C and a prompt, 50 ms after the command was typed",
+					"went on": 0,
+					"of": 6
+				},
+				{
+					"case": "closed by request, 400 ms after the command was typed",
+					"went on": 4,
+					"of": 6
+				},
+				{
+					"case": "closed by push, 400 ms after the command was typed",
+					"went on": 3,
+					"of": 6
+				},
+				{
+					"case": "closed by push after Ctrl-C and a prompt, 400 ms after the command was typed",
+					"went on": 0,
+					"of": 6
+				}
+			],
+			"writes": 2
+		}
+	],
+	"forced failures": {
+		"policy": {
+			"failure": "Error: forced: policy",
+			"before": {
+				"users": [
+					0,
+					0
+				],
+				"groups": [
+					0,
+					0
+				],
+				"sessions": [
+					0,
+					0
+				]
+			},
+			"after": {
+				"users": [
+					0,
+					0
+				],
+				"groups": [
+					0,
+					0
+				],
+				"sessions": [
+					0,
+					0
+				]
+			},
+			"writes": 6
+		},
+		"running": {
+			"failure": "Error: forced: running",
+			"before": {
+				"users": [
+					0,
+					0
+				],
+				"groups": [
+					0,
+					0
+				],
+				"sessions": [
+					0,
+					0
+				]
+			},
+			"after": {
+				"users": [
+					0,
+					0
+				],
+				"groups": [
+					0,
+					0
+				],
+				"sessions": [
+					0,
+					0
+				]
+			},
+			"writes": 2
+		}
+	}
+}
