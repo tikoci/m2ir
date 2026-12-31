@@ -149,8 +149,10 @@ romon-relay:
         name: logged-in
         tcodes: [0x01]
         role: |
-          True when the login to the target worked, absent when it did not. A
-          reply with a link id but without this key is a dead link.
+          True when the login to the target had worked by the time of the
+          reply. Without it the link id cannot be used as it is: no user was
+          given, see `no-user`, or the login had not finished, see
+          `early-reply`.
     timing: |
       A login took 9 to 17 ms, or 309 to 325 ms right after a refused login
       and for the first login after boot. Two of three took 214 and 221 ms
@@ -233,6 +235,27 @@ romon-relay:
     sent through it is answered. With key 6 true the agent ends the link after
     30 s; without key 6 it had not ended it after 46 s.
 
+  # A connect with a good login can be answered before the login is done.
+  early-reply:
+    after-accept-ms: 300
+    missing-key: 0x000006
+    low-byte: 0x05
+    works-later-with: 0x06
+    notes: |
+      Seen 5 times, on three of four labs: four with 88 to 98 links open, one
+      right after a session with 300 links had closed. The target had accepted
+      the stream but not answered the first login message, which the agent went
+      on sending. In four the target answered it 1.0 s after the request and
+      the login ran on; the capture of the fifth ends too early to tell. One
+      link was tried: requests with the id as given got no answer, at once and
+      2 s later, and with 06 as the low byte it worked 2 s later. The target
+      then listed it as a session. Advice, not router behaviour: do not take
+      such a reply for an open link or a refused login. The link takes a slot,
+      so end it or use it with 06 rather than only connecting again.
+    evidence:
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-romon-link-end.jsonl, kind early-reply"
+
   link-id:
     formula: "counter << 8 | framing"
     notes: |
@@ -246,7 +269,7 @@ romon-relay:
     # and fixtures/romon/7.25.3-streams.jsonl.
     framing:
       0x06: "EC-SRP5 login; with a user"
-      0x05: "no user, key 6 true"
+      0x05: "no user, key 6 true; or a login that had not finished, see early-reply"
       0x01: "plaintext M2; no user, key 6 false or absent"
 
   routing:
@@ -299,7 +322,8 @@ romon-relay:
       one refused path cannot be told apart. A client that gives it to the
       oldest of them reads the later one as a timeout.
     low-byte: |
-      Keep the low byte of the link id as the connect gave it. With another one
+      Keep the low byte of the link id as the connect gave it, except after an
+      `early-reply`. With another one
       the request gets no answer and no refusal. The agent takes the byte as
       the framing for that message: 01 sent it to the target as plaintext M2
       over a link that had logged in, 05 in that framing; 00, 07 and ff sent
@@ -382,8 +406,11 @@ romon-relay:
       args:
         - { key: 0xfe0001, name: STD_ID, role: "the row of the link in the target's [13, 4]" }
       reply: null
-      policy: reboot
-      errno-without-policy: 0xfe0009
+      # What was tried, not a rule: one group, one more policy at a time.
+      policy-tried:
+        base: [read, winbox]
+        enough: reboot
+        errno-otherwise: 0xfe0009
       notes: |
         The logout comes instead of a reply, within about 4 ms. Users of the
         groups read and full also removed links of another user, through a link,
@@ -457,8 +484,8 @@ romon-relay:
       router. A full target ends no link for a login, so 100 links to one
       target close it to direct logins until some end; a full agent does,
       see link-end `by-agent`. Right after a session with 300 links had
-      closed, a connect took 1.0 to 2.3 s five times and ended in `timeout`
-      once. The max-sessions of the winbox service, 20 by default, does not
+      closed, a connect took 1.0 s four times, was answered early after 2.3 s
+      once (see `early-reply`) and ended in `timeout` once. The max-sessions of the winbox service, 20 by default, does not
       limit links. Sessions of WebFig, the API or REST were not tried as
       part of the 100.
     evidence:

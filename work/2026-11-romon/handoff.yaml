@@ -74,14 +74,15 @@ budgets_approved_vs_spent:
   PR30-port-row: {approved: "none set, own CHRs", spent: "4w+0r on a lab of its own", result: "how a port row reads back with its defaults, for AddedRows: cost 100, disabled false, forbid false, secrets empty"}
   W4-lifetime: {approved: "120w+0r, own CHRs", spent: "259w+0r with the lab, 162w of them in the kept files", result: "OVER BUDGET, parts added and rerun on the way, own CHRs only; how links end, the sweep, the 100 slots, address lists; proof/w4-lifetime/report.yaml"}
   W4-review-rerun: {approved: "none set, own CHRs", spent: "83w+0r on a lab of its own, 10w of them the setup", result: "w4.ts end, policy, limit and full after the script faults were fixed; same answers, and segments sent again proved not to count; control-rerun.json, control-ends-rerun.json"}
-  PR31-codex-rerun: {approved: "none set, own CHRs", spent: "81w+0r on a lab of its own, 10w of them the setup", result: "w4.ts address, end, row, idle, limit and full after the fixes for codex; same answers, a logout without a request id tried, the sessions counted; control-rerun-2.json"}
+  PR31-codex-rerun: {approved: "none set, own CHRs", spent: "81w+0r on a lab of its own, 10w of them the setup", result: "w4.ts address, end, row, idle, limit and full after the fixes for codex; same answers, a logout without a request id tried, the sessions counted; idle ran 1 minute only, to check that it puts things back; control-rerun-2.json"}
+  PR31-codex-rerun-2: {approved: "none set, own CHRs", spent: "64w+0r on a lab of its own, 10w of them the setup", result: "w4.ts policy, full count and late after codex's second check; same answers, and a connect can be answered before its login is done; control-rerun-3.json, control-late-login.json"}
   PR29-coderabbit-order: {approved: "none set, own CHRs", spent: "14w+0r", result: "r3.ts and w2.ts, shortened, with and without a final read-back that fails: only failed-* files when it does"}
   TOTAL: {approved: "695w+1r", spent: "709w+2r", note: "up to R3, without the three reruns"}
 counts_now:
   profiles: "profiles/romon (new), physical/romon.yaml (new), romon-relay in profiles/winbox-ipc/mproxy.yaml"
   fields: "message types 5, discovery records 5, segment types 6, ports 1, stream ends, authentication with rules; command 2001 with 4 arguments and 3 errors, failures, address lists, routing, link scope, link end, slots, forwarding and trace"
   evidence: "L0, W1, R1, R2, D-pilot, W2, R3, W3, R3-open and W4 under proof/; fixtures/romon/ and fixtures/winbox-ipc/7.25.3-romon-{connect,relay,failures,link-end}.jsonl"
-  tests: "843 pass / 0 fail, 90 files (bun run test), plus 76 pass in work/2026-11-romon/harness"
+  tests: "846 pass / 0 fail, 90 files (bun run test), plus 76 pass in work/2026-11-romon/harness"
   lint: "bun run lint:ci green at the W4 promotion"
 vm_state:
   all_stopped: true
@@ -108,8 +109,8 @@ since_w4:
   - "harness/leg.ts has what the relay legs share: routers, undone writes, sessions, stream segments, runPart. Write W5 on it."
   - "Links left by a script stay on both routers until the sweep ends them, 2 to 5 minutes after the last data from the target, unless something else does, and take slots. Turn the agent's RoMON off and on first (w4.ts reset) when a part counts links."
   - "/user/group/set policy=... only changes the policies it names; the others need a `!`."
-  - "Three transcripts, 5 MB, are only in ~/.local/state/m2ir-romon/transcripts/w4, those of the reruns in w4-rerun and w4-rerun-2."
-  - "codex (gpt-6.2-sol, high) on PR 31: 15 points, all valid and fixed. UndoStack in harness/cleanup.ts runs every undo step; change() callers read the value to put back."
+  - "Three transcripts, 5 MB, are only in ~/.local/state/m2ir-romon/transcripts/w4, those of the reruns in w4-rerun, w4-rerun-2 and w4-rerun-3."
+  - "codex (gpt-6.2-sol, high) on PR 31: 15 points, all valid and fixed; its second check found 6 more, mostly in how ends.ts matched the clocks and in loose tests, all valid and fixed. On the way a connect answered before its login was done turned up: AgentSession.connect returns loggedIn, do not take a link without it for open. UndoStack in harness/cleanup.ts runs every undo step; change() callers read the value to put back."
 since_w3:
   - "For W4 scripts: read the target's current-id before each connect (w3.ts readTargetId); w2.ts, r3.ts and forged-trace.ts still use ether2's MAC. loginTimeoutMs on AgentSession.open closes a probe login that does not finish. removeNewRows (harness/cleanup.ts) cleans a menu whose rows cannot carry a name of ours."
   - "codex (gpt-6.2-sol, high) checked the fixes for CodeRabbit on PR 30: six more points, all valid. Its second check found one of them half fixed and six new ones, all valid and fixed; later checks left smaller ones, the last of them two loose tests; all are fixed. The port rows a leg adds are now told by the id the router gave, or by all their settings when the reply was lost (AddedRows in harness/cleanup.ts)."

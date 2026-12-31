@@ -1,0 +1,277 @@
+{
+	"about": "w4.ts policy, full count and late on two new CHRs, after codex's second check. policy waits 0.5 s before its own removal; full counts which logins ended links; late is new",
+	"captures": {
+		"romon-agent": {
+			"createdAt": "2026-12-31T03:27:25.599Z",
+			"ether1": "02:f9:56:a3:3a:0c",
+			"ether2": "02:46:80:1e:64:e3",
+			"captures": [
+				{
+					"file": "romon-agent-ether2-20261231T032726Z.pcap",
+					"bytes": 20629563,
+					"frames": 123102,
+					"romon": 122941,
+					"truncatedTail": 0
+				}
+			]
+		},
+		"romon-target": {
+			"createdAt": "2026-12-31T03:27:25.900Z",
+			"ether1": "02:3c:e6:da:55:ac",
+			"ether2": "02:49:e8:47:2c:dd",
+			"captures": [
+				{
+					"file": "romon-target-ether2-20261231T032726Z.pcap",
+					"bytes": 22039823,
+					"frames": 130814,
+					"romon": 130653,
+					"truncatedTail": 0
+				}
+			]
+		}
+	},
+	"policy": {
+		"cases": [
+			{
+				"case": "read and winbox",
+				"result": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and local",
+				"result": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and telnet",
+				"result": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and ssh",
+				"result": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and reboot",
+				"result": "removed"
+			},
+			{
+				"case": "read, winbox and test",
+				"result": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and password",
+				"result": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and web",
+				"result": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and sniff",
+				"result": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and sensitive",
+				"result": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and api",
+				"result": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and romon",
+				"result": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and rest-api",
+				"result": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and ftp",
+				"result": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and write",
+				"result": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and policy",
+				"result": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "the read group's own",
+				"policies": [
+					"local",
+					"telnet",
+					"ssh",
+					"reboot",
+					"read",
+					"test",
+					"winbox",
+					"password",
+					"web",
+					"sniff",
+					"sensitive",
+					"api",
+					"romon",
+					"rest-api"
+				],
+				"result": "removed"
+			}
+		],
+		"before equals after": true,
+		"writes": 36
+	},
+	"count": {
+		"cases": [
+			{
+				"case": "direct logins to the agent while the links grow",
+				"last that worked": {
+					"links on the target": 98,
+					"other sessions": 1,
+					"direct login": "open",
+					"links it ended": 0
+				},
+				"first that failed": {
+					"links on the target": 98,
+					"other sessions": 1,
+					"direct login": "failed after 19 ms: ws3c: socket closed",
+					"links it ended": 0
+				},
+				"logins that ended links": 0,
+				"none worked after a failure": true
+			},
+			{
+				"case": "direct logins to the target while the links grow",
+				"last that worked": {
+					"links on the target": 99,
+					"other sessions": 0,
+					"direct login": "open",
+					"links it ended": 0
+				},
+				"first that failed": {
+					"links on the target": 101,
+					"other sessions": 0,
+					"direct login": "failed after 20 ms: ws3c: socket closed",
+					"links it ended": 0
+				},
+				"logins that ended links": 0,
+				"none worked after a failure": true
+			}
+		],
+		"before equals after": true,
+		"writes": 4
+	},
+	"late": {
+		"cases": [
+			{
+				"round": 6,
+				"connect": {
+					"status": "open",
+					"loggedIn": false,
+					"ms": 327
+				},
+				"link": "0x30a05",
+				"new rows on the target": {
+					"at once": 0,
+					"2 s later": 1
+				},
+				"read with that id, at once": {
+					"status": "timeout",
+					"ms": 3000
+				},
+				"read with that id, 2 s later": {
+					"status": "timeout",
+					"ms": 3000
+				},
+				"read with low byte 06, 2 s later": {
+					"status": "ok",
+					"ms": 3,
+					"errno": null,
+					"errstr": null
+				},
+				"logout ms": null
+			},
+			{
+				"case": "connects after two direct logins",
+				"connects": 72,
+				"without the logged-in key": 1
+			}
+		],
+		"before equals after": true,
+		"writes": 14
+	}
+}

@@ -49,7 +49,13 @@ type Row =
 			time: string;
 			ended: Ages[];
 			kept: Ages[];
-			"ended, new data and a later repeat"?: [fresh: number, repeat: number][];
+			"ended, new data and a later repeat"?: {
+				new: number;
+				repeat: number;
+				"first copy": number;
+				sequence: number;
+				bytes: number;
+			}[];
 	  }
 	| {
 			kind: "eviction";
@@ -59,10 +65,19 @@ type Row =
 			"left on the target": number;
 	  }
 	| {
+			kind: "early-reply";
+			"answered after ms": number;
+			reply: Message;
+			"stream, ms from the request": string[];
+			tried: Record<string, { status: string }> | null;
+	  }
+	| {
 			kind: "slots";
+			lab: number;
 			case: string;
 			"last that worked": Probe;
 			"first that failed": Probe;
+			"logins that ended links"?: number;
 			"none worked after a failure": boolean;
 	  }
 	| {
@@ -89,6 +104,12 @@ interface Limit {
 const relay = loadYamlDoc<{
 	"romon-relay": {
 		"address-lists": { "did-not-stop-links": string[] };
+		"early-reply": {
+			"after-accept-ms": number;
+			"missing-key": number;
+			"low-byte": number;
+			"works-later-with": number;
+		};
 		"link-end": {
 			command: number;
 			"messages-to": { opener: number };
@@ -96,8 +117,11 @@ const relay = loadYamlDoc<{
 				command: number;
 				args: { key: number }[];
 				reply: null;
-				policy: string;
-				"errno-without-policy": number;
+				"policy-tried": {
+					base: string[];
+					enough: string;
+					"errno-otherwise": number;
+				};
 			};
 			"not-ended-by": {
 				requests: { command: number; "sys-to": string; id: string }[];
@@ -129,6 +153,8 @@ const [SYS_TO, SYS_FROM, SYS_REQID, SYS_CMD, SYS_ERRNO] = [
 ];
 const get = (m: Message | null, key: string) =>
 	m ? findEntry(m.entries, key)?.value : undefined;
+const SYS_REPLYEXP = "0xff0005";
+const STD_ID = "0xfe0001";
 const rowKey = fmtKey(byClient.args[0]?.key ?? 0);
 
 /** The link ended, and the only answer was its logout. */
@@ -162,13 +188,19 @@ describe("romon-relay link-end by-client", () => {
 		const others = requests.filter((r) => !removes(r));
 		const tried = others.map((r) => {
 			const id = get(r.request, SYS_REQID);
+			const variant = id === undefined ? "absent" : id === 0 ? "zero" : "set";
+			// SYS_REPLYEXP, as each variant had it.
+			const flags = r.request.entries.filter((e) => e.key === SYS_REPLYEXP);
+			expect(flags.map((e) => e.value)).toEqual(
+				{ set: [true], zero: [true, false], absent: [] }[variant],
+			);
 			const to = (get(r.request, SYS_TO) as number[]).map((x) =>
 				x === r.link ? "link" : x === 0xff0003 ? "0xff0003" : x,
 			);
 			return {
 				command: get(r.request, SYS_CMD) as number,
 				"sys-to": `[${to.join(", ")}]`,
-				id: id === undefined ? "absent" : id === 0 ? "zero" : "set",
+				id: variant,
 			};
 		});
 		const { requests: listed } = relay["link-end"]["not-ended-by"];
@@ -185,23 +217,28 @@ describe("romon-relay link-end by-client", () => {
 	});
 
 	test("of the single policies only the listed one is enough", () => {
-		const tried = of("policy");
-		// Read and winbox, 15 more one at a time, and the read group's own.
-		expect(tried.length).toBe(17);
+		const { base, enough, "errno-otherwise": errno } = byClient["policy-tried"];
+		const tried = of("policy").map((p) => ({
+			...p,
+			added: p.policies.split(",").filter((x) => !base.includes(x)),
+		}));
+		// The base alone, 15 more one at a time, and the read group's own.
+		expect(tried.map((p) => p.added.length).sort((a, b) => a - b)).toEqual([
+			0,
+			...Array(15).fill(1),
+			12,
+		]);
 		expect(new Set(tried.map((p) => p.policies)).size).toBe(17);
-		const enough: string[] = [];
 		for (const p of tried) {
-			const link = (get(p.request, SYS_TO) as number[])[1] ?? 0;
-			if (p.policies.split(",").includes(byClient.policy)) {
-				expectEnded(p, link);
-				enough.push(p.policies);
-			} else {
-				expect(get(p.reply, SYS_ERRNO)).toBe(byClient["errno-without-policy"]);
+			for (const x of base) expect(p.policies.split(",")).toContain(x);
+			if (p.added.includes(enough))
+				expectEnded(p, (get(p.request, SYS_TO) as number[])[1] ?? 0);
+			else {
+				expect(get(p.reply, SYS_ERRNO)).toBe(errno);
 				expect(p.logouts).toEqual([]);
 			}
 		}
-		expect(enough).toContain(`read,winbox,${byClient.policy}`);
-		expect(enough.length).toBe(2);
+		expect(tried.map((p) => p.added)).toContainEqual([enough]);
 	});
 });
 
@@ -238,17 +275,17 @@ describe("romon-relay link-end by-agent", () => {
 		expect(Math.max(...kept)).toBeLessThan(silent + 10);
 	});
 
-	test("the sweeps seen lie whole periods apart", () => {
+	test("the sweeps seen lie 1, 8, 1 and 1 periods apart", () => {
 		const period = byAgent.sweep["period-ms"];
 		const at = checks
 			.filter((c) => c.by === "sweep" && !c.time.startsWith("computed"))
 			.map((c) => Date.parse(`2026-12-30T${c.at}Z`));
-		expect(at.length).toBe(5);
-		for (const t of at.slice(1)) {
-			const periods = (t - (at[0] ?? 0)) / period;
-			expect(Math.round(periods)).toBeGreaterThan(0);
-			expect(Math.abs(periods - Math.round(periods)) * period).toBeLessThan(50);
-		}
+		const gaps = at.slice(1).map((t, i) => t - (at[i] ?? 0));
+		const periods = [1, 8, 1, 1];
+		expect(gaps.length).toBe(periods.length);
+		// `at` is the first close after a sweep, some ms late: 23 ms off at most.
+		for (const [i, n] of periods.entries())
+			expect(Math.abs((gaps[i] ?? 0) - n * period)).toBeLessThan(25);
 	});
 
 	test("what the agent sent does not decide it", () => {
@@ -269,8 +306,13 @@ describe("romon-relay link-end by-agent", () => {
 			.filter((c) => c.by === "login to a full agent")
 			.flatMap((c) => c["ended, new data and a later repeat"] ?? []);
 		const silent = byAgent.full["silent-ms"];
-		expect(repeats.filter(([, again]) => again < silent).length).toBe(58);
-		for (const [fresh] of repeats) expect(fresh).toBeGreaterThan(silent);
+		expect(repeats.filter((x) => x.repeat < silent).length).toBe(58);
+		for (const x of repeats) {
+			expect(x.new).toBeGreaterThan(silent);
+			expect(x["first copy"]).toBeGreaterThanOrEqual(x.new);
+			expect(x.repeat).toBeLessThanOrEqual(x.new);
+			expect(x.bytes).toBeGreaterThan(0);
+		}
 	});
 
 	test("a login is refused when no link is silent for long enough", () => {
@@ -289,7 +331,7 @@ describe("romon-relay link-end by-agent", () => {
 describe("romon-relay slots", () => {
 	test("the last direct login that works is the session that fills it", () => {
 		const { sessions } = relay.slots;
-		const [agent, target, ...more] = of("slots");
+		const [agent, target, ...more] = of("slots").filter((s) => s.lab === 3);
 		expect(more).toEqual([]);
 		for (const [name, on] of [
 			["agent", required(agent, "agent")],
@@ -306,6 +348,17 @@ describe("romon-relay slots", () => {
 			expect(others(first)).toBe(sessions);
 			expect(first["direct login"]).toMatch(/socket closed/);
 			expect(on["none worked after a failure"]).toBe(true);
+		}
+		// The last run also looked for links a login ended, and found none.
+		const again = of("slots").filter((s) => s.lab === 4);
+		expect(again.length).toBe(2);
+		for (const on of again) {
+			const last = on["last that worked"];
+			expect(last["links on the target"] + last["other sessions"]).toBe(
+				sessions - 1,
+			);
+			expect(on["none worked after a failure"]).toBe(true);
+			expect(on["logins that ended links"]).toBe(0);
 		}
 	});
 
@@ -327,34 +380,72 @@ describe("romon-relay slots", () => {
 describe("romon-relay address-lists", () => {
 	test("a list that stops a direct login does not stop one through the agent", () => {
 		const cases = of("address-list");
-		expect(cases.length).toBe(10);
 		for (const c of cases) expect([c.relayed, c.read]).toEqual(["open", "ok"]);
-		// The setting each case changed, by its name in the YAML.
-		const settings = {
-			service: "/ip/service winbox available-from",
-			user: "/user address",
-		};
-		const refused = cases
-			.filter((c) => c.direct !== "open")
-			.map((c) => {
-				const [set, ...more] = (["service", "user"] as const).filter(
-					(k) => c[k],
-				);
-				expect(more).toEqual([]);
-				const key = required(set, `a setting in ${c.case}`);
-				expect(c.case).toBe(`${key}: another network`);
-				expect(c[key]).toBe("203.0.113.0/24");
-				return settings[key];
-			});
-		expect(refused.sort()).toEqual(
-			[...relay["address-lists"]["did-not-stop-links"]].sort(),
-		);
-		// Both controls without a list let the direct login in.
-		const open = cases.filter((c) => !c.service && !c.user);
-		expect(open.map((c) => [c.case, c.direct])).toEqual([
-			["control", "open"],
-			["control again", "open"],
+		const seen = cases.map((c) => [c.case, c.service, c.user, c.direct]);
+		const lists = [
+			["another network", "203.0.113.0/24", "refused"],
+			["the client's network", "10.0.2.0/24", "open"],
+			["any IPv4", "0.0.0.0/0", "open"],
+			["any IPv6", "::/0", "open"],
+		] as const;
+		expect(seen).toEqual([
+			["control", "", "", "open"],
+			...lists.map(([n, list, d]) => [`service: ${n}`, list, "", d]),
+			...lists.map(([n, list, d]) => [`user: ${n}`, "", list, d]),
+			["control again", "", "", "open"],
 		]);
+		// The two settings, by their names in the YAML.
+		expect(relay["address-lists"]["did-not-stop-links"]).toEqual([
+			"/ip/service winbox available-from",
+			"/user address",
+		]);
+	});
+});
+
+describe("romon-relay early-reply", () => {
+	const early = relay["early-reply"];
+	const cases = of("early-reply");
+	const steps = (c: (typeof cases)[number]) =>
+		c["stream, ms from the request"].map((s) => {
+			const [ms, by, type, , framing] = s.split(" ");
+			return { ms: Number(ms), by, type, framing };
+		});
+
+	test("the reply comes before the target has answered the login", () => {
+		expect(cases.length).toBe(5);
+		for (const c of cases) {
+			expect(get(c.reply, fmtKey(early["missing-key"]))).toBeUndefined();
+			expect(get(c.reply, SYS_ERRNO)).toBeUndefined();
+			expect((get(c.reply, STD_ID) as number) & 0xff).toBe(early["low-byte"]);
+			const at = c["answered after ms"];
+			const accept = required(
+				steps(c).find((s) => s.type === "accept"),
+				"accept",
+			);
+			expect(Math.abs(at - accept.ms - early["after-accept-ms"])).toBeLessThan(
+				10,
+			);
+			const answers = steps(c).filter(
+				(s) => s.by === "target" && s.type === "data",
+			);
+			for (const a of answers) expect(a.ms).toBeGreaterThan(at);
+		}
+		const later = cases.filter((c) =>
+			steps(c).some((s) => s.by === "target" && s.type === "data"),
+		);
+		expect(later.length).toBe(4);
+	});
+
+	test("the link tried worked later, with the other low byte only", () => {
+		const [tried, ...more] = cases.flatMap((c) => (c.tried ? [c.tried] : []));
+		expect(more).toEqual([]);
+		expect(early["works-later-with"]).toBe(0x06);
+		expect(tried).toMatchObject({
+			"new rows on the target": { "at once": 0, "2 s later": 1 },
+			"read with that id, at once": { status: "timeout" },
+			"read with that id, 2 s later": { status: "timeout" },
+			"read with low byte 06, 2 s later": { status: "ok" },
+		});
 	});
 });
 

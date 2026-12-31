@@ -162,7 +162,7 @@ export async function mustOpen(
 ): Promise<number> {
 	for (let i = 0; i < 8; i++) {
 		const c = await connect(s, note, user);
-		if (c.status === "open") return c.link;
+		if (c.status === "open" && c.loggedIn) return c.link;
 		await Bun.sleep(1000);
 	}
 	throw new Error(`leg: no link for ${note}`);
@@ -179,7 +179,9 @@ const hex = (n: unknown) =>
 export const briefConnect = (c: Awaited<ReturnType<typeof connect>>): Json =>
 	c.status === "refused"
 		? { status: c.status, errno: hex(c.errno), errstr: c.errstr, ms: c.ms }
-		: { status: c.status, ms: c.ms };
+		: c.status === "open"
+			? { status: c.status, loggedIn: c.loggedIn, ms: c.ms }
+			: { status: c.status, ms: c.ms };
 export const brief = (o: PumpOutcome): Json =>
 	o.status === "timeout"
 		? { status: o.status, ms: o.waitedMs }

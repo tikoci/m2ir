@@ -8,9 +8,11 @@
  *   bun w4.ts close     links left behind by closed sessions, for 12 minutes
  *   bun w4.ts policy    which policy lets a user remove a session
  *   bun w4.ts idle      when the agent drops links nobody uses, for 9 minutes
- *   bun w4.ts full      what a full agent does about links nobody holds
+ *   bun w4.ts full      what a full agent does about links nobody holds; with
+ *                       `count` only at which count direct logins fail
  *   bun w4.ts limit     links until the agent or the target refuses more
  *   bun w4.ts evict     which links a login to a full agent ends
+ *   bun w4.ts late      links whose connect was answered before the login
  *
  * "Alive" is measured three ways: a read through the link, the target's list
  * of sessions, and the segments of the link's stream.
@@ -502,7 +504,7 @@ async function limit(report: (row: Json) => void): Promise<void> {
 		let refusal: Json | null = null;
 		for (let i = 0; i < max && !refusal; i++) {
 			const r = await connect(s, `${name} ${i + 1}`);
-			if (r.status === "open") links.push(r.link);
+			if (r.status === "open" && r.loggedIn) links.push(r.link);
 			else refusal = briefConnect(r);
 		}
 		const listed = {
@@ -585,10 +587,15 @@ async function full(report: (row: Json) => void): Promise<void> {
 	/** What the router lists right before a probe, and how the probe went. */
 	const probe = async (m: Machine, user: string) => {
 		const [own, there] = [await winboxRows(m), await linkRows()];
+		const answer = await tryLogin(m, user);
+		await Bun.sleep(50);
+		const left = new Set((await linkRows()).map(idOf));
 		return {
 			"links on the target": there.length,
 			"other sessions": own.filter((r) => r["by-romon"] === undefined).length,
-			"direct login": await tryLogin(m, user),
+			"direct login": answer,
+			// A login that made room for itself says nothing about the limit.
+			"links it ended": there.filter((r) => !left.has(idOf(r))).length,
 		};
 	};
 	const probes = { agent: [] as Json[], target: [] as Json[] };
@@ -601,15 +608,19 @@ async function full(report: (row: Json) => void): Promise<void> {
 		if (a["direct login"] !== "open" && t["direct login"] !== "open") break;
 		await connectMany(counter, 1);
 	}
-	const isOpen = (p: Json) => p["direct login"] === "open";
+	const isOpen = (p: Json) =>
+		p["direct login"] === "open" && p["links it ended"] === 0;
+	const failed = (p: Json) => p["direct login"] !== "open";
 	for (const [on, all] of Object.entries(probes))
 		report({
 			case: `direct logins to the ${on} while the links grow`,
 			"last that worked": all.findLast(isOpen),
-			"first that failed": all.find((p) => !isOpen(p)),
-			"none worked after a failure": all.findLastIndex(isOpen) < all.findIndex((p) => !isOpen(p)),
+			"first that failed": all.find(failed),
+			"logins that ended links": all.filter((p) => p["links it ended"] !== 0).length,
+			"none worked after a failure": all.findLastIndex(isOpen) < all.findIndex(failed),
 		});
 	await leave(counter);
+	if (process.argv[3] === "count") return reset();
 
 	const TRIGGERS: Array<[string, boolean, (o: AgentSession) => Promise<unknown>]> =
 		[
@@ -679,6 +690,50 @@ async function full(report: (row: Json) => void): Promise<void> {
 			if (!gone) await leave(opener);
 			await leave(other);
 		}
+}
+
+// ── late ────────────────────────────────────────────────────────────────
+/**
+ * A connect with a good login that is answered with a link id but without the
+ * logged-in key: what is that link good for? Seen when many links are open and
+ * a direct login has just ended, so make it so and wait for some.
+ */
+async function late(report: (row: Json) => void): Promise<void> {
+	let [connects, found] = [0, 0];
+	for (let round = 1; round <= 6 && found < 4; round++) {
+		await reset();
+		const s = await open(`late ${round}`, agent, "lab-agent");
+		for (let i = 0; i < 85; i++) await mustOpen(s, `link ${i + 1}`);
+		for (let i = 0; i < 12 && found < 4; i++) {
+			await tryLogin(target, "lab-target");
+			await tryLogin(agent, "lab-agent");
+			const known = new Set((await linkRows()).map(idOf));
+			const c = await connect(s, "after two direct logins");
+			connects++;
+			if (c.status !== "open" || c.loggedIn) continue;
+			found++;
+			const fresh = async () =>
+				(await linkRows()).map(idOf).filter((id) => !known.has(id)).length;
+			const now0 = await fresh();
+			const early = brief(await read(s, c.link, "late, at once"));
+			await Bun.sleep(2000);
+			const asEcSrp = ((c.link & ~0xff) | 0x06) >>> 0;
+			report({
+				round,
+				connect: briefConnect(c),
+				link: `0x${c.link.toString(16)}`,
+				"new rows on the target": { "at once": now0, "2 s later": await fresh() },
+				"read with that id, at once": early,
+				"read with that id, 2 s later": brief(await read(s, c.link, "late, as given")),
+				"read with low byte 06, 2 s later": brief(await read(s, asEcSrp, "late, as 06")),
+				"logout ms": logoutMs({ at: 0, record: 0, pcap: 0 }, `late ${round}`, c.link),
+			});
+		}
+		sessions.splice(sessions.indexOf(s), 1);
+		await s.close();
+	}
+	report({ case: "connects after two direct logins", connects, "without the logged-in key": found });
+	await reset();
 }
 
 // ── evict ───────────────────────────────────────────────────────────────
@@ -760,6 +815,8 @@ async function policy(report: (row: Json) => void): Promise<void> {
 			[encU32(STD_ID, l.row)],
 			{ timeoutMs: 1000, note: "remove" },
 		);
+		// A late logout must not be taken for that of our own removal below.
+		await waitFor(() => logoutMs(c, "a", l.link) !== null, 500);
 		if (logoutMs(c, "a", l.link) !== null) return "removed";
 		await write(target, "DELETE", `/user/active/*${l.row.toString(16)}`);
 		return brief(o);
@@ -887,6 +944,7 @@ const PARTS: Record<string, Pick<Part, "commands" | "body">> = {
 	end: { body: end, commands: ["/user/active/remove numbers=*10"] },
 	close: { body: close, commands: ["/user/active/remove numbers=*10"] },
 	full: { body: full, commands: ["/tool/romon/set enabled=no"] },
+	late: { body: late, commands: ["/tool/romon/set enabled=no"] },
 	evict: { body: evict, commands: ["/tool/romon/set enabled=no"] },
 	policy: {
 		body: policy,
@@ -911,5 +969,5 @@ const PARTS: Record<string, Pick<Part, "commands" | "body">> = {
 };
 const name = process.argv[2] ?? "";
 const part = PARTS[name];
-if (!part) throw new Error("usage: w4.ts address|end|row|policy|close|idle|limit|full|evict");
+if (!part) throw new Error("usage: w4.ts address|end|row|policy|close|idle|limit|full|evict|late");
 await runPart({ dir: import.meta.dir, leg: "w4", name, snapshot, ...part });

@@ -644,7 +644,9 @@ function linkEndRecords(): object[] {
 	}
 
 	// The same removal by users whose group has one policy more than read and winbox.
-	const policy = jsonl<Message>(`${W4}/step-w4-policy.jsonl`);
+	// From the run that waited 0.5 s before it removed a refused link itself, so a
+	// logout within that time is no work of the script.
+	const policy = jsonl<Message>(`${W4}/step-w4-policy-rerun.jsonl`);
 	for (const tx of policy) {
 		if (tx.direction !== "tx" || get(tx, SYS_CMD) !== REMOVEOBJ) continue;
 		const link = path(tx, SYS_TO)[1] ?? 0;
@@ -660,9 +662,7 @@ function linkEndRecords(): object[] {
 			policies: connect?.note,
 			request: part(tx),
 			...done,
-			// The script removes a refused link itself, right after the reply. Those
-			// logouts came 84 ms or more after the request, one of its own within 7.
-			logouts: done.logouts.filter((l) => l.afterMs < 50),
+			logouts: done.logouts.filter((l) => l.afterMs < 500),
 		});
 	}
 
@@ -712,13 +712,34 @@ function linkEndRecords(): object[] {
 
 	for (const c of control<{ case: string }>(`${W4}/control-full.json`))
 		if (!c.case.startsWith("last")) out.push({ kind: "eviction", ...c });
-	// The count, from the run that read the sessions before each login.
-	for (const [i, c] of rerun.full.cases.entries())
-		if (c.case.startsWith("direct logins to"))
+	// The count, from the runs that read the sessions before each login. The last
+	// one also read which links a login ended.
+	const last = JSON.parse(text(`${W4}/control-rerun-3.json`)) as {
+		count: Control<{ case: string }>;
+		late: Control<{ link?: string }>;
+	};
+	for (const [lab, name, part] of [
+		[3, "control-rerun-2.json full", rerun.full],
+		[4, "control-rerun-3.json count", last.count],
+	] as const)
+		for (const [i, c] of part.cases.entries())
+			if (c.case.startsWith("direct logins to"))
+				out.push({
+					kind: "slots",
+					lab,
+					...c,
+					source: `${HERE}/${W4}/${name}.cases[${i}]`,
+				});
+	// Connects answered before the login had finished; the link of one was tried.
+	for (const c of control<{ link?: string; reply?: Entry[] }>(
+		`${W4}/control-late-login.json`,
+	))
+		if (c.reply)
 			out.push({
-				kind: "slots",
+				kind: "early-reply",
 				...c,
-				source: `${HERE}/${W4}/control-rerun-2.json full.cases[${i}]`,
+				reply: { entries: c.reply },
+				tried: last.late.cases.find((x) => x.link === c.link) ?? null,
 			});
 	for (const c of control<{
 		case: string;

@@ -10,31 +10,44 @@
  * of the target and of the agent was on every open link. Times and counts only.
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import { toFrameRecord } from "../../harness/decode-pcap.ts";
 import { field, isRomon } from "../../harness/overlay.ts";
 import { parsePcap } from "../../harness/pcap.ts";
+import {
+	clockOffset,
+	JITTER_MS,
+	type Link,
+	linksOf,
+	state,
+} from "./client-side.ts";
 
-const state = join(homedir(), ".local/state/m2ir-romon");
 const here = (name: string) =>
 	JSON.parse(readFileSync(join(import.meta.dir, name), "utf8"));
+interface Login {
+	/** Control file, or part of a rerun file, and the index of its case. */
+	control: [file: string, index: number];
+	/** The key of the case that counts the ended links, null when none does. */
+	count: string | null;
+	/** In part limit the client's logouts tell which links ended. */
+	byLogout?: true;
+}
 interface Lab {
 	out: string;
 	capture: string;
 	transcript: string;
 	/** A sweep that ended links, to count the others from. */
 	sweep: string | null;
-	/** The logins that ended links, in order: control file and case. */
-	logins: Array<[file: string, index: number]>;
-	/** Of these, the ones in part limit, with the last link opened before. */
-	limit: Record<number, string>;
+	/** The logins that ended links, in the order the parts ran. */
+	logins: Login[];
 	/** Refused logins, by the time of the last connect before each. */
 	refused: string[];
 }
 const fileOf = (manifest: {
 	"romon-agent": { captures: { file: string }[] };
 }) => manifest["romon-agent"].captures[0]?.file ?? "";
+const fullLogins = (file: string): Login[] =>
+	[3, 5, 8, 10].map((i) => ({ control: [file, i], count: "ended in the end" }));
 const LABS: Lab[] = [
 	{
 		out: "control-ends.json",
@@ -42,11 +55,13 @@ const LABS: Lab[] = [
 		transcript: "w4/step-w4-limit.jsonl",
 		sweep: "20:52:46",
 		logins: [
-			["control-limit.json", 3],
-			...[3, 5, 8, 10].map((i): [string, number] => ["control-full.json", i]),
-			...[0, 1, 2].map((i): [string, number] => ["control-evict.json", i]),
+			// The case counts two sessions with the links, so it confirms nothing.
+			{ control: ["control-limit.json", 3], count: null, byLogout: true },
+			...fullLogins("control-full.json"),
+			...[0, 1, 2].map(
+				(i): Login => ({ control: ["control-evict.json", i], count: "ended" }),
+			),
 		],
-		limit: { 0: "as set up, again: after the close" },
 		refused: ["21:04:50.5", "21:08:50.5"],
 	},
 	{
@@ -55,11 +70,15 @@ const LABS: Lab[] = [
 		transcript: "w4-rerun/step-w4-limit.jsonl",
 		sweep: null,
 		logins: [
-			["control-rerun.json limit", 0],
-			["control-rerun.json limit", 3],
-			...[3, 5, 8, 10].map((i): [string, number] => ["control-rerun.json full", i]),
+			{
+				control: ["control-rerun.json limit", 0],
+				count: "links ended by that",
+				byLogout: true,
+			},
+			// This login came before the window the case counts.
+			{ control: ["control-rerun.json limit", 3], count: null, byLogout: true },
+			...fullLogins("control-rerun.json full"),
 		],
-		limit: { 0: "as set up: after the close", 1: "as set up, again: other" },
 		refused: [],
 	},
 ];
@@ -67,14 +86,21 @@ const LABS: Lab[] = [
 const [CONNECT, ACCEPT, DATA, CLOSE] = [0, 1, 2, 4];
 const WINBOX = 4;
 type Side = "agent" | "target";
+interface Segment {
+	t: number;
+	sequence: number;
+	bytes: number;
+	/** The first copy, when the same range was sent before. */
+	repeats: Segment | null;
+}
 interface Stream {
 	firstSequence: unknown;
 	opened: number;
-	/** The target answered the connect. */
-	accepted: boolean;
-	/** Data segments by sender. `repeat`: the same bytes were sent before. */
-	data: Record<Side, { t: number; repeat: boolean }[]>;
-	ranges: Set<string>;
+	/** When the target accepted this very connect. */
+	accepted: number | null;
+	data: Record<Side, Segment[]>;
+	/** Data segments seen, by sender, sequence number and length. */
+	ranges: Map<string, Segment>;
 	lastOfAgent: number;
 	close: { t: number; by: Side } | null;
 }
@@ -100,9 +126,9 @@ function streamsOf(capture: string): Stream[] {
 				const s: Stream = {
 					firstSequence: sequence,
 					opened: f.t,
-					accepted: false,
+					accepted: null,
 					data: { agent: [], target: [] },
-					ranges: new Set(),
+					ranges: new Map(),
 					lastOfAgent: f.t,
 					close: null,
 				};
@@ -112,22 +138,33 @@ function streamsOf(capture: string): Stream[] {
 			continue;
 		}
 		if (!known) continue;
-		if (by === "target" && type === ACCEPT) known.accepted = true;
+		if (
+			by === "target" &&
+			type === ACCEPT &&
+			get("stream.acknowledgement") === known.firstSequence
+		)
+			known.accepted ??= f.t;
 		if (type === DATA) {
-			const range = `${by} ${sequence} ${String(get("data.payload") ?? "").length}`;
-			known.data[by].push({ t: f.t, repeat: known.ranges.has(range) });
-			known.ranges.add(range);
+			const bytes = String(get("data.payload") ?? "").length / 2;
+			const range = `${by} ${sequence} ${bytes}`;
+			const repeats = known.ranges.get(range) ?? null;
+			const segment = { t: f.t, sequence: Number(sequence), bytes, repeats };
+			known.data[by].push(segment);
+			if (!repeats) known.ranges.set(range, segment);
 		}
 		if (by === "agent" && type !== CLOSE) known.lastOfAgent = f.t;
 		if (type === CLOSE) known.close ??= { t: f.t, by };
 	}
-	return streams.filter((s) => s.accepted);
+	return streams;
 }
 
-/** Ms from the last data up to `t`, null when there is none. */
-const age = (s: Stream, by: Side, t: number, repeat = false) => {
-	const last = s.data[by].findLast((d) => d.t <= t && d.repeat === repeat);
-	return last ? Math.round((t - last.t) * 1000) : null;
+const msSince = (then: number, t: number) => Math.round((t - then) * 1000);
+const lastData = (s: Stream, by: Side, t: number, isRepeat = false) =>
+	s.data[by].findLast((d) => d.t <= t && (d.repeats !== null) === isRepeat);
+/** Ms from the last new data up to `t`, null when there is none. */
+const age = (s: Stream, by: Side, t: number) => {
+	const last = lastData(s, by, t);
+	return last ? msSince(last.t, t) : null;
 };
 type Ages = [target: number | null, agent: number | null];
 const ages = (s: Stream, t: number): Ages => [
@@ -137,95 +174,34 @@ const ages = (s: Stream, t: number): Ages => [
 const oldestFirst = (a: Ages, b: Ages) => (b[0] ?? 0) - (a[0] ?? 0);
 const clock = (t: number) => new Date(t * 1000).toISOString().slice(11, 23);
 
-// ── the client's side, from the transcript of part limit ─────────────────
-interface Message {
-	direction: "tx" | "rx";
-	session: string;
-	at: number;
-	note?: string;
-	decode: { entries: { key: string; value: unknown }[] };
-}
-const get = (m: Message, key: string) =>
-	m.decode.entries.find((e) => e.key === key)?.value;
-interface Link {
-	id: number;
-	note: string;
-	asked: number;
-	answered: number;
-	/** When the client first heard that the link had ended. */
-	loggedOut: number;
-}
-function linksOf(transcript: string): Link[] {
-	const connects = new Map<string, Message>();
-	const links = new Map<number, Link>();
-	const lines = readFileSync(join(state, "transcripts", transcript), "utf8");
-	for (const line of lines.trimEnd().split("\n")) {
-		const m: Message = JSON.parse(line);
-		const id = `${m.session} ${get(m, "0xff0006")}`;
-		if (m.direction === "tx") {
-			if (get(m, "0xff0007") === 2001) connects.set(id, m);
-			continue;
-		}
-		const connect = connects.get(id);
-		if (connect && get(m, "0x000006") === true) {
-			const link = get(m, "0xfe0001") as number;
-			links.set(link, {
-				id: link,
-				note: connect.note ?? "",
-				asked: connect.at,
-				answered: m.at,
-				loggedOut: Infinity,
-			});
-		} else if (get(m, "0xff0007") === 0xfe0014) {
-			const link = links.get((get(m, "0xff0002") as number[])[1] ?? 0);
-			if (link) link.loggedOut = Math.min(link.loggedOut, m.at);
-		}
-	}
-	return [...links.values()];
-}
-/**
- * The link of each stream open in a burst. A link belongs to the one handshake
- * that began between its request and its answer. The clocks of the capture and
- * the client differ by a constant, taken from the median of all pairs.
- */
-function joinByTime(open: Stream[], links: Link[]): Map<Stream, Link> {
-	const offsets = open
-		.map((s, i) => s.opened * 1000 - (links[i]?.asked ?? 0))
-		.sort((a, b) => a - b);
-	const offset = offsets[Math.floor(offsets.length / 2)] ?? 0;
-	const pairs = new Map<Stream, Link>();
-	for (const l of links) {
-		const own = open.filter((s) => {
-			const at = s.opened * 1000 - offset;
-			return at > l.asked - JITTER_MS && at < l.answered - JITTER_MS;
-		});
-		const [s] = own;
-		if (!s || own.length !== 1 || pairs.has(s))
-			throw new Error(`ends: ${own.length} handshakes for ${l.note}`);
-		pairs.set(s, l);
-	}
-	if (pairs.size !== open.length)
-		throw new Error(`ends: ${open.length} streams, ${pairs.size} links`);
-	return pairs;
+/** The link of a stream: its handshake began between request and answer. */
+function linkOf(s: Stream, links: Link[], offset: number): Link {
+	const at = s.opened * 1000 - offset;
+	const own = links.filter(
+		(l) => at > l.asked - JITTER_MS && at < l.answered - JITTER_MS,
+	);
+	if (!own[0] || own.length > 1)
+		throw new Error(`ends: ${own.length} links for the stream of ${clock(s.opened)}`);
+	return own[0];
 }
 
-// All handshakes but the ones sent again were within 0.6 ms of the median.
-const JITTER_MS = 1;
 const BURST_S = 0.5;
 const SWEEP_S = 180.011;
 const TIME = {
 	close: "the agent's first close",
 	computed: "computed from the period; nothing ended",
 	connect:
-		"the answer to the last connect; the login was refused within 25 ms after it and is not in the capture",
+		"the answer to the last connect; the refused login came right after it and is not in the capture, so the ages were somewhat higher",
 };
 function analyze(lab: Lab): void {
 	const streams = streamsOf(lab.capture);
-	/** Links open at `t`; the agent acks each at least every 10 s. */
+	/** Links accepted and open at `t`; the agent acks each at least every 10 s. */
 	const openAt = (t: number) =>
 		streams.filter(
 			(s) =>
-				s.opened < t && (s.close ? s.close.t >= t : s.lastOfAgent >= t - 11),
+				s.accepted !== null &&
+				s.accepted < t &&
+				(s.close ? s.close.t >= t : s.lastOfAgent >= t - 11),
 		);
 	const closedBy = (t: number) => (s: Stream) =>
 		s.close?.by === "agent" && s.close.t >= t && s.close.t < t + BURST_S;
@@ -233,23 +209,34 @@ function analyze(lab: Lab): void {
 		kind: string,
 		t: number,
 		time: string,
-		control: string | null = null,
 		isEnded = closedBy(t),
+		extra: { control?: string; "counted by"?: string } = {},
 	) => {
 		const open = openAt(t);
 		const list = (of: Stream[]) => of.map((s) => ages(s, t)).sort(oldestFirst);
 		const ended = open.filter(isEnded);
 		const repeats = ended.flatMap((s) => {
-			const [fresh, again] = [age(s, "target", t), age(s, "target", t, true)];
-			return fresh !== null && again !== null && again < fresh
-				? [[fresh, again]]
+			const [fresh, again] = [
+				lastData(s, "target", t),
+				lastData(s, "target", t, true),
+			];
+			return fresh && again?.repeats && again.t > fresh.t
+				? [
+						{
+							new: msSince(fresh.t, t),
+							repeat: msSince(again.t, t),
+							"first copy": msSince(again.repeats.t, t),
+							sequence: again.sequence,
+							bytes: again.bytes,
+						},
+					]
 				: [];
 		});
 		return {
 			kind,
 			at: clock(t),
 			time,
-			...(control ? { control } : {}),
+			...extra,
 			"ended, longest open ms": ended.length
 				? Math.round(Math.max(...ended.map((s) => t - s.opened)) * 1000)
 				: null,
@@ -284,43 +271,49 @@ function analyze(lab: Lab): void {
 	}
 
 	// Every other burst is a direct login to a full agent, in the order the
-	// parts ran, and must have the counts its control case has.
+	// parts ran.
 	const logins = endings.filter((t) => !swept.has(t));
 	if (logins.length !== lab.logins.length)
 		throw new Error(`ends: ${logins.length} bursts, not ${lab.logins.length}`);
 	const links = linksOf(lab.transcript);
-	for (const [i, t] of logins.entries()) {
-		const [file, index] = lab.logins[i] ?? ["", 0];
-		const lastLink = lab.limit[i];
+	const offset = clockOffset(
+		streams.map((s) => s.opened * 1000),
+		links,
+	);
+	for (const [i, login] of lab.logins.entries()) {
+		const t = logins[i] ?? 0;
 		let isEnded = closedBy(t);
-		if (lastLink !== undefined) {
+		if (login.byLogout) {
 			// Closes get lost in these bursts, so a link without one need not be
-			// kept. The client's logouts tell.
-			const open = openAt(t);
-			const until = links.findIndex((l) => l.note === lastLink) + 1;
-			const pairs = joinByTime(open, links.slice(until - open.length, until));
-			const answered = Math.max(...[...pairs.values()].map((l) => l.answered));
-			const heard = [...pairs.values()]
-				.map((l) => l.loggedOut)
-				.filter((x) => x > answered);
-			const until1s = Math.min(...heard) + 1000;
-			isEnded = (s) => (pairs.get(s)?.loggedOut ?? Infinity) < until1s;
-			if (open.some((s) => closedBy(t)(s) && !isEnded(s)))
+			// kept. The client's logouts tell, from the first close to 1 s later.
+			const heard = new Map(
+				openAt(t).map((s) => [s, linkOf(s, links, offset).loggedOut + offset]),
+			);
+			if (new Set(openAt(t).map((s) => linkOf(s, links, offset))).size !== heard.size)
+				throw new Error("ends: one link for two streams");
+			isEnded = (s) => {
+				const at = heard.get(s) ?? Infinity;
+				return at > t * 1000 - 10 && at < t * 1000 + 1000;
+			};
+			if (openAt(t).some((s) => closedBy(t)(s) && !isEnded(s)))
 				throw new Error("ends: a closed link without a logout");
 		}
-		const m = moment(
-			"login to a full agent",
-			t,
-			TIME.close,
-			`${file} cases[${index}]`,
-			isEnded,
-		);
-		const [name = "", part = ""] = file.split(" ");
-		const all = part ? here(name)[part] : here(name);
-		const c = all.cases[index];
-		const counted = c.ended ?? c["ended in the end"]?.n;
-		if (counted !== undefined && counted !== m.ended.length)
-			throw new Error(`ends: ${m.ended.length} ended, ${counted} in ${file}`);
+		const [file, index] = login.control;
+		const m = moment("login to a full agent", t, TIME.close, isEnded, {
+			control: `${file} cases[${index}]`,
+			"counted by": [
+				login.byLogout ? "the client's logouts" : "the closes",
+				...(login.count ? ["the control case"] : []),
+			].join(" and "),
+		});
+		if (login.count) {
+			const [name = "", part = ""] = file.split(" ");
+			const all = part ? here(name)[part] : here(name);
+			const counted = all.cases[index][login.count];
+			const n = typeof counted === "number" ? counted : counted?.n;
+			if (n !== m.ended.length)
+				throw new Error(`ends: ${m.ended.length} ended, ${n} in ${file}`);
+		}
 		out.push(m);
 	}
 
@@ -335,7 +328,7 @@ function analyze(lab: Lab): void {
 	console.log(lab.out);
 	for (const m of out)
 		console.log(
-			` ${m.at} ${m.kind}: ended ${m.ended.length} (${m["closes captured"]} closes) from ${m.ended.at(-1)?.[0]} ms, kept ${m.kept.length} up to ${m.kept[0]?.[0]} ms, ${m["ended, new data and a later repeat"]?.length ?? 0} with a repeat, latest ${Math.min(...(m["ended, new data and a later repeat"] ?? []).map((x) => x[1] ?? 0))}`,
+			` ${m.at} ${m.kind}: ended ${m.ended.length} (${m["closes captured"]} closes) from ${m.ended.at(-1)?.[0]} ms, kept ${m.kept.length} up to ${m.kept[0]?.[0]} ms, ${m["ended, new data and a later repeat"]?.length ?? 0} with a repeat`,
 		);
 	const lines = out.map((m) => `\t\t${JSON.stringify(m)}`).join(",\n");
 	const pairs =
