@@ -742,7 +742,7 @@ async function stream(report: Report): Promise<void> {
 			...(printed.length > 0
 				? {
 						"lines received": printed.length,
-						"in order, none missing": printed.every((n, i) => n === i + 1),
+						"those are 1, 2, 3 and so on": printed.every((n, i) => n === i + 1),
 						"back at the agent after, ms": first?.ms,
 					}
 				: {}),

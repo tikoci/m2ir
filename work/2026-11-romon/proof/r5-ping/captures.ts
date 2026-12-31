@@ -70,16 +70,21 @@ const late = bursts.flatMap((b) => {
 	const [g] = b;
 	const port = (g?.source ?? 0) - GONE;
 	const at = rows.indexOf(g as (typeof rows)[number]);
-	const asked = rows
-		.slice(Math.max(0, at - 50), at)
-		.findLast((r) => r.from === "agent" && r.source === port);
-	if (!g || !asked || !own(asked)) return [];
-	const answer = rows
-		.slice(0, at)
-		.findLast((r) => r.from === "target" && r.destination === port);
+	const before = rows.slice(0, at);
+	const answer = before.findLast(
+		(r) => r.from === "target" && r.destination === port,
+	);
+	// The pings of one command share a port: the count tells them apart.
+	const asked = before.findLast(
+		(r) =>
+			r.from === "agent" &&
+			r.source === port &&
+			answer?.payload.equals(r.payload),
+	);
+	if (!g || !answer || !asked || !own(asked)) return [];
 	return [
 		{
-			"answered after, ms": ms((answer?.t ?? Number.NaN) - asked.t),
+			"answered after, ms": ms(answer.t - asked.t),
 			"port-gone after, ms": ms(g.t - asked.t),
 			"port-gone frames": b.length,
 		},

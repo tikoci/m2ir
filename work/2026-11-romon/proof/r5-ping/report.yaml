@@ -32,7 +32,7 @@ proven:
 unresolved:
   - "U-r5-interval: what a ping with interval=10ms waits for. Two of ten had received 0; at least one of them was answered after 0.4 ms"
   - "U-r5-limits: the least and largest `size`, and whether a router joins the 65539 bytes that size=65535 makes"
-  - "U-r5-forget: how long a router keeps pieces of a datagram that is never finished. From the code, until 256 newer ones came"
+  - "U-r5-forget: how long a router keeps pieces of a datagram that is never finished. From the code, until 257 newer ones wait unfinished too; those that get complete do not count"
   - "U-r5-fragment-stream: whether a stream ever sends pieces. Segments were 1430 bytes at most, which fits a frame. Next: R6"
   - "U-r5-hops: where a router cuts when the way has more hops, and whether one on the way joins pieces. Next: R4"
   - "U-r5-policy: which policy /tool/romon/ping needs, not tried"
