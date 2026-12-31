@@ -221,19 +221,19 @@ export class Terminal {
 	}
 
 	/**
-	 * Ctrl-C, then wait for the prompt that follows it. The one from before the
-	 * command may still be the last output, so only a prompt on a new line that
-	 * came after the key counts.
+	 * Stop a running command: Ctrl-C, then wait for `interrupted` and the prompt
+	 * after it. A prompt alone can be the old one or part of the command's echo.
+	 * "busy" means that this was not seen, also when the command had just ended.
 	 */
 	async interrupt(timeoutMs: number): Promise<TerminalState> {
 		const at = this.output.length;
 		await this.type("\x03");
-		const fresh = () => this.output.slice(at).includes("\n");
+		const stopped = () => /\binterrupted\r\n/.test(this.output.slice(at));
 		const state = await this.readUntil(
-			(s) => s !== "busy" && fresh(),
+			(s) => s === "closed" || (s !== "busy" && stopped()),
 			timeoutMs,
 		);
-		return state === "closed" || fresh() ? state : "busy";
+		return state === "closed" || stopped() ? state : "busy";
 	}
 
 	resize(columns: number, rows: number): Promise<void> {

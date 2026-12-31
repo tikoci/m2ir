@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { toFrameRecord } from "../../harness/decode-pcap.ts";
 import { field, isRomon } from "../../harness/overlay.ts";
 import { parsePcap } from "../../harness/pcap.ts";
-import { clockOffset, JITTER_MS, linksIn, messagesOf, requestsTo, state } from "./client-side.ts";
+import { clockOffset, linksIn, messagesOf, REACH_MS, requestsTo, state } from "./client-side.ts";
 
 const here = (name: string) =>
 	JSON.parse(readFileSync(join(import.meta.dir, name), "utf8"));
@@ -73,12 +73,12 @@ for (const [lab, manifest, transcripts] of LABS) {
 			const t0 = l.asked + offset;
 			const ports = new Set(
 				handshakes
-					.filter((s) => s.t > t0 - JITTER_MS && s.t < l.answered + offset - JITTER_MS)
+					.filter((s) => s.t >= t0 - REACH_MS && s.t < l.answered + offset - REACH_MS)
 					.map((s) => s.port),
 			);
 			if (ports.size !== 1) throw new Error(`late-login: ${ports.size} streams`);
 			const own = segments.filter(
-				(s) => ports.has(s.port) && s.t > t0 - JITTER_MS && s.t < l.answered + offset + 5000,
+				(s) => ports.has(s.port) && s.t >= t0 - REACH_MS && s.t < l.answered + offset + 5000,
 			);
 			cases.push({
 				lab,

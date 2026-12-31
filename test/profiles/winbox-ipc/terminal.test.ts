@@ -30,7 +30,12 @@ type Row =
 			questions?: number;
 	  } & Exchange)
 	| ({ kind: "policy" } & Exchange)
-	| ({ kind: "not-mine"; session: string; openedBy: string | null } & Exchange)
+	| ({
+			kind: "not-mine";
+			session: string;
+			openedBy: string | null;
+			opened: Message | null;
+	  } & Exchange)
 	| {
 			kind: "resize";
 			request: Message;
@@ -386,6 +391,13 @@ test("another session's id is refused like one nobody has", () => {
 		[data.command, 0xffff],
 	]);
 	expect(typeof mine).toBe("number");
+	expect(mine).not.toBe(0xffff);
+	expect(cases.map((r) => value(r.opened, STD_ID))).toEqual([
+		mine,
+		mine,
+		mine,
+		undefined,
+	]);
 	expect(cases.map((r) => [r.session, r.openedBy])).toEqual([
 		["b", "a"],
 		["b", "a"],

@@ -176,8 +176,8 @@ window:
     to 4096 bytes at a time, so it could be a byte more.
   client: |
     Acknowledge the total after every read. 1500 numbered lines then came
-    complete and in order, 41268 bytes with the prompt. The read that had the
-    start of line 1500 was done after 93 ms.
+    complete and in order. The 20 ms batch of reads that had the start of line
+    1500 ended after 93 ms; with 200 ms more it was 41268 bytes.
   input: |
     Input the program does not read is kept up to 262144 bytes, by the code.
     Then the terminal prints `Input buffer overflow, session terminated` and a
@@ -198,10 +198,11 @@ closing:
     A command that runs when its terminal is closed may go on. A `:delay 2s`
     before a log line was closed 50 or 400 ms after it was typed: the line was
     in the log in 13 of 24, and on a second lab, with the ways taken in turn, in
-    19 of 36 closed with a request id and 18 of 36 without. When Ctrl-C and the
-    prompt that follows it came before the close, it was in none of 36. So do
-    that when it must stop, and wait for a prompt that is new: the old one can
-    still be the last output.
+    19 of 36 closed with a request id and 18 of 36 without. After Ctrl-C it
+    was in none of 36; in the 12 of these with a transcript the terminal had
+    printed `interrupted` and a new prompt before the close. So to stop such a
+    command, send Ctrl-C and wait for both. A prompt alone can be the old one,
+    or part of the command's echo.
   notes: |
     By the code output still held back by the window may be lost when the
     program ends. Not tried.

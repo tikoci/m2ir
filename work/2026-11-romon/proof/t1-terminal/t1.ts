@@ -490,7 +490,7 @@ async function flow(report: Report): Promise<void> {
 			lines.every((m, i) => Number(m[1]) === i + 1),
 		],
 		bytes: t.received - before,
-		"ms until a read had line 1500": ms,
+		"ms until the end of the 20 ms batch with line 1500": ms,
 	});
 	await t.close();
 }

@@ -583,7 +583,12 @@ function linkEndRecords(): object[] {
 					get(m, SYS_ERRNO) !== undefined &&
 					same(path(m, SYS_FROM), path(tx, SYS_TO)),
 			);
-		const returned = reply?.tMs ?? tx.tMs + waitMs;
+		// An error that relay.ts did not take for an answer ended no wait.
+		const taken =
+			reply !== undefined &&
+			(get(reply, SYS_REQID) !== undefined ||
+				isLinkRefusal(reply.decode.entries, path(tx, SYS_TO)));
+		const returned = taken ? reply.tMs : tx.tMs + waitMs;
 		return {
 			reply: part(reply),
 			logouts: own
@@ -879,18 +884,21 @@ function terminalRecords(): object[] {
 	for (const tx of foreign.filter(
 		(m) =>
 			m.direction === "tx" && / another connection|nobody/.test(m.note ?? ""),
-	))
+	)) {
+		// The reply that gave the id, to the session that opened the terminal.
+		const opening = sent(foreign, TERMINAL_LOGIN)
+			.map((m) => replyTo(foreign, m))
+			.find((m) => m && get(m, STD_ID) === get(tx, STD_ID));
 		out.push({
 			kind: "not-mine",
 			case: tx.note,
 			session: tx.session,
-			openedBy:
-				sent(foreign, TERMINAL_LOGIN).find(
-					(m) => get(replyTo(foreign, m) as Sent, STD_ID) === get(tx, STD_ID),
-				)?.session ?? null,
+			openedBy: opening?.session ?? null,
+			opened: slim(opening),
 			request: slim(tx),
 			reply: slim(replyTo(foreign, tx)),
 		});
+	}
 
 	const closes = step("close");
 	for (const c of control<{

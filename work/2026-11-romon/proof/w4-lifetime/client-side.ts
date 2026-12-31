@@ -160,18 +160,16 @@ export function clockOffset(
 		}
 		return found.sort((a, b) => a - b);
 	};
-	// A little wider than the jitter, for the rounding of sums.
-	const REACH = JITTER_MS + 1e-6;
 	const starts = new Float64Array(opened.length * asked.length);
 	for (const [i, t] of opened.entries())
 		for (const [j, a] of asked.entries()) starts[i * asked.length + j] = t - a;
 	starts.sort();
 	let end = 0;
 	const windows = Array.from(starts, (start, i) => {
-		while ((starts[end] ?? Infinity) <= start + 2 * REACH) end++;
-		return { offset: start + REACH, pairs: end - i };
+		while ((starts[end] ?? Infinity) <= start + 2 * REACH_MS) end++;
+		return { offset: start + REACH_MS, pairs: end - i };
 	}).sort((a, b) => b.pairs - a.pairs);
-	const scored = (offset: number) => ({ offset, n: gaps(offset, REACH).length });
+	const scored = (offset: number) => ({ offset, n: gaps(offset, REACH_MS).length });
 	/** The best offset, or the best one that is not next to `not`. */
 	const search = (not?: number) => {
 		const edge = (not ?? 0) - 3 * JITTER_MS;
@@ -186,11 +184,11 @@ export function clockOffset(
 	};
 	const found = search();
 	// To the middle of the jitter, as far as all it serves stay within reach.
-	const served = gaps(found.offset, REACH);
+	const served = gaps(found.offset, REACH_MS);
 	const near = gaps(found.offset, 3 * JITTER_MS);
 	const move = Math.min(
-		Math.max(near[near.length >> 1] ?? 0, (served.at(-1) ?? 0) - REACH),
-		(served[0] ?? 0) + REACH,
+		Math.max(near[near.length >> 1] ?? 0, (served.at(-1) ?? 0) - REACH_MS),
+		(served[0] ?? 0) + REACH_MS,
 	);
 	const middle = scored(found.offset + move);
 	const best = middle.n < found.n ? found : middle; // the rounding of sums
@@ -207,3 +205,5 @@ export function clockOffset(
 
 // All handshakes but the ones sent again were within 0.6 ms of the median.
 export const JITTER_MS = 1;
+/** A little wider, for the rounding of sums. What matches a handshake uses it. */
+export const REACH_MS = JITTER_MS + 1e-6;
