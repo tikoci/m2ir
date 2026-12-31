@@ -31,7 +31,7 @@ import {
 } from "../../../2026-10-chr-extraction/ws3c/probe.ts";
 import { losslessMessage } from "../../../2026-11-winbox-attributes/harness/capture.ts";
 import { splitPage } from "../../../2026-11-winbox-attributes/harness/paging.ts";
-import { removeRows, requireNoRows } from "../../harness/cleanup.ts";
+import { removeRows, requireNoRows, withCleanup } from "../../harness/cleanup.ts";
 import { labSecret } from "../../harness/lab-secrets.ts";
 import {
 	add,
@@ -52,10 +52,12 @@ import {
 	type Part,
 	pushesSince,
 	read,
+	records,
 	restore,
 	runPart,
 	segmentsSince,
 	sessions,
+	settled,
 	spent,
 	target,
 	tryLogin,
@@ -501,11 +503,17 @@ async function limit(report: (row: Json) => void): Promise<void> {
 			await open(`${name}: other`, agent, "lab-agent"),
 		];
 		const links: number[] = [];
+		const early: string[] = [];
 		let refusal: Json | null = null;
 		for (let i = 0; i < max && !refusal; i++) {
 			const r = await connect(s, `${name} ${i + 1}`);
-			if (r.status === "open" && r.loggedIn) links.push(r.link);
-			else refusal = briefConnect(r);
+			let link: number | null = null;
+			if (r.status === "open") {
+				if (!r.loggedIn) early.push(`0x${r.link.toString(16)}`);
+				link = r.loggedIn ? r.link : await settled(s, r.link);
+			}
+			if (link === null) refusal = briefConnect(r);
+			else links.push(link);
 		}
 		const listed = {
 			agent: (await winboxRows(agent)).length,
@@ -541,6 +549,7 @@ async function limit(report: (row: Json) => void): Promise<void> {
 			case: name,
 			"max-sessions, read back": maxSessions,
 			opened: links.length,
+			"answered before the login": early,
 			refusal,
 			listed,
 			full,
@@ -583,19 +592,22 @@ async function full(report: (row: Json) => void): Promise<void> {
 	// How many links leave no room for a direct login?
 	await reset();
 	const counter = await open("counter", agent, "lab-agent");
-	await connectMany(counter, 85);
+	const held = await connectMany(counter, 85);
 	/** What the router lists right before a probe, and how the probe went. */
 	const probe = async (m: Machine, user: string) => {
 		const [own, there] = [await winboxRows(m), await linkRows()];
+		const c = { at: now(), record: records.length, pcap: 0 };
 		const answer = await tryLogin(m, user);
-		await Bun.sleep(50);
-		const left = new Set((await linkRows()).map(idOf));
+		// The agent tells every session of each link it ends, long before the
+		// target's list shows it.
+		const gone = () => held.filter((l) => logoutMs(c, "counter", l) !== null);
+		if (answer === "open") await waitFor(() => gone().length > 0, 300);
 		return {
 			"links on the target": there.length,
 			"other sessions": own.filter((r) => r["by-romon"] === undefined).length,
 			"direct login": answer,
 			// A login that made room for itself says nothing about the limit.
-			"links it ended": there.filter((r) => !left.has(idOf(r))).length,
+			"links it ended": gone().length,
 		};
 	};
 	const probes = { agent: [] as Json[], target: [] as Json[] };
@@ -606,15 +618,14 @@ async function full(report: (row: Json) => void): Promise<void> {
 		probes.target.push(t);
 		probes.agent.push(a);
 		if (a["direct login"] !== "open" && t["direct login"] !== "open") break;
-		await connectMany(counter, 1);
+		held.push(...(await connectMany(counter, 1)));
 	}
-	const isOpen = (p: Json) =>
-		p["direct login"] === "open" && p["links it ended"] === 0;
-	const failed = (p: Json) => p["direct login"] !== "open";
+	const isOpen = (p: Json) => p["direct login"] === "open";
+	const failed = (p: Json) => !isOpen(p);
 	for (const [on, all] of Object.entries(probes))
 		report({
 			case: `direct logins to the ${on} while the links grow`,
-			"last that worked": all.findLast(isOpen),
+			"last that worked": all.findLast((p) => isOpen(p) && p["links it ended"] === 0),
 			"first that failed": all.find(failed),
 			"logins that ended links": all.filter((p) => p["links it ended"] !== 0).length,
 			"none worked after a failure": all.findLastIndex(isOpen) < all.findIndex(failed),
@@ -695,16 +706,16 @@ async function full(report: (row: Json) => void): Promise<void> {
 // ── late ────────────────────────────────────────────────────────────────
 /**
  * A connect with a good login that is answered with a link id but without the
- * logged-in key: what is that link good for? Seen when many links are open and
- * a direct login has just ended, so make it so and wait for some.
+ * logged-in key: what is that link good for, and when? Seen when many links are
+ * open and direct logins come in between, so make it so and wait for some.
  */
 async function late(report: (row: Json) => void): Promise<void> {
 	let [connects, found] = [0, 0];
 	for (let round = 1; round <= 6 && found < 4; round++) {
 		await reset();
 		const s = await open(`late ${round}`, agent, "lab-agent");
-		for (let i = 0; i < 85; i++) await mustOpen(s, `link ${i + 1}`);
-		for (let i = 0; i < 12 && found < 4; i++) {
+		for (let i = 0; i < 88; i++) await mustOpen(s, `link ${i + 1}`);
+		for (let i = 0; i < 20 && found < 4; i++) {
 			await tryLogin(target, "lab-target");
 			await tryLogin(agent, "lab-agent");
 			const known = new Set((await linkRows()).map(idOf));
@@ -712,21 +723,40 @@ async function late(report: (row: Json) => void): Promise<void> {
 			connects++;
 			if (c.status !== "open" || c.loggedIn) continue;
 			found++;
-			const fresh = async () =>
-				(await linkRows()).map(idOf).filter((id) => !known.has(id)).length;
-			const now0 = await fresh();
-			const early = brief(await read(s, c.link, "late, at once"));
-			await Bun.sleep(2000);
-			const asEcSrp = ((c.link & ~0xff) | 0x06) >>> 0;
+			const t0 = now();
+			const as06 = ((c.link & ~0xff) | 0x06) >>> 0;
+			const hex = (id: number) => `0x${id.toString(16)}`;
+			const tries: Json[] = [];
+			const waiting: Promise<unknown>[] = [];
+			const probe = (id: number) => {
+				const row: Json = { id: hex(id), "sent at ms": Math.round(now() - t0) };
+				tries.push(row);
+				waiting.push(
+					s
+						.request(linkPath(id, [24, 1]), CMD_GET, [], {
+							note: "late",
+							timeoutMs: 3000,
+						})
+						.then((o) => Object.assign(row, brief(o))),
+				);
+			};
+			let rowAt: number | null = null;
+			// The id as given in every other case only: it may do something too.
+			const both = found % 2 === 1;
+			for (let k = 0; k < 16; k++) {
+				probe(as06);
+				if (both) probe(c.link);
+				if (rowAt === null && (await linkRows()).some((r) => !known.has(idOf(r))))
+					rowAt = Math.round(now() - t0);
+				await Bun.sleep(Math.max(0, t0 + (k + 1) * 250 - now()));
+			}
+			await Promise.all(waiting);
 			report({
 				round,
 				connect: briefConnect(c),
-				link: `0x${c.link.toString(16)}`,
-				"new rows on the target": { "at once": now0, "2 s later": await fresh() },
-				"read with that id, at once": early,
-				"read with that id, 2 s later": brief(await read(s, c.link, "late, as given")),
-				"read with low byte 06, 2 s later": brief(await read(s, asEcSrp, "late, as 06")),
-				"logout ms": logoutMs({ at: 0, record: 0, pcap: 0 }, `late ${round}`, c.link),
+				link: hex(c.link),
+				"listed on the target at ms": rowAt,
+				"tried, ms from the reply": tries,
 			});
 		}
 		sessions.splice(sessions.indexOf(s), 1);
@@ -817,15 +847,17 @@ async function policy(report: (row: Json) => void): Promise<void> {
 		);
 		// A late logout must not be taken for that of our own removal below.
 		await waitFor(() => logoutMs(c, "a", l.link) !== null, 500);
-		if (logoutMs(c, "a", l.link) !== null) return "removed";
+		if (logoutMs(c, "a", l.link) !== null) return { result: "removed" };
+		// The logouts from here on are of our own removal.
+		const cleanup = { "removed by the script at": now() };
 		await write(target, "DELETE", `/user/active/*${l.row.toString(16)}`);
-		return brief(o);
+		return { result: brief(o), ...cleanup };
 	};
 	const extra = all.filter((p) => !base.includes(p));
-	report({ case: "read and winbox", result: await works(base) });
+	report({ case: "read and winbox", ...(await works(base)) });
 	for (const p of extra)
-		report({ case: `read, winbox and ${p}`, result: await works([...base, p]) });
-	report({ case: "the read group's own", policies: read, result: await works(read) });
+		report({ case: `read, winbox and ${p}`, ...(await works([...base, p])) });
+	report({ case: "the read group's own", policies: read, ...(await works(read)) });
 }
 
 // ── idle ────────────────────────────────────────────────────────────────
@@ -926,6 +958,15 @@ async function reset(): Promise<void> {
 		throw new Error("w4: links left on the target");
 }
 
+/** If a part fails, end the links it left, which closing its sessions does not. */
+const orReset =
+	(body: Part["body"]): Part["body"] =>
+	(report) =>
+		withCleanup(
+			() => body(report),
+			[(failure) => (failure ? reset() : Promise.resolve())],
+		);
+
 const PARTS: Record<string, Pick<Part, "commands" | "body">> = {
 	address: {
 		body: address,
@@ -943,9 +984,9 @@ const PARTS: Record<string, Pick<Part, "commands" | "body">> = {
 	},
 	end: { body: end, commands: ["/user/active/remove numbers=*10"] },
 	close: { body: close, commands: ["/user/active/remove numbers=*10"] },
-	full: { body: full, commands: ["/tool/romon/set enabled=no"] },
-	late: { body: late, commands: ["/tool/romon/set enabled=no"] },
-	evict: { body: evict, commands: ["/tool/romon/set enabled=no"] },
+	full: { body: orReset(full), commands: ["/tool/romon/set enabled=no"] },
+	late: { body: orReset(late), commands: ["/tool/romon/set enabled=no"] },
+	evict: { body: orReset(evict), commands: ["/tool/romon/set enabled=no"] },
 	policy: {
 		body: policy,
 		commands: [
@@ -954,13 +995,13 @@ const PARTS: Record<string, Pick<Part, "commands" | "body">> = {
 		],
 	},
 	idle: {
-		body: idle,
+		body: orReset(idle),
 		commands: [
 			"/ip/firewall/address-list/add list=m2ir-w4 address=198.51.100.1",
 		],
 	},
 	limit: {
-		body: limit,
+		body: orReset(limit),
 		commands: [
 			"/ip/service/set numbers=winbox max-sessions=5",
 			"/tool/romon/set enabled=no",

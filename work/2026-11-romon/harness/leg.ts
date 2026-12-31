@@ -155,6 +155,24 @@ export async function connect(
 		{ note },
 	);
 }
+/**
+ * The link of a connect that was answered before its login was done, once it
+ * works. Its id ends in 05 then; the link answers under 06.
+ */
+export async function settled(
+	s: AgentSession,
+	link: number,
+): Promise<number | null> {
+	const id = ((link & ~0xff) | 0x06) >>> 0;
+	for (let i = 0; i < 10; i++) {
+		const o = await s.request(linkPath(id, IDENTITY), CMD_GET, [], {
+			note: "early reply, settling",
+			timeoutMs: 1000,
+		});
+		if (o.status === "ok") return id;
+	}
+	return null;
+}
 export async function mustOpen(
 	s: AgentSession,
 	note: string,
@@ -162,7 +180,13 @@ export async function mustOpen(
 ): Promise<number> {
 	for (let i = 0; i < 8; i++) {
 		const c = await connect(s, note, user);
-		if (c.status === "open" && c.loggedIn) return c.link;
+		if (c.status === "open") {
+			// Trying again would leave a link behind that nobody counts.
+			const link = c.loggedIn ? c.link : await settled(s, c.link);
+			if (link === null)
+				throw new Error(`leg: an early reply that never worked for ${note}`);
+			return link;
+		}
 		await Bun.sleep(1000);
 	}
 	throw new Error(`leg: no link for ${note}`);

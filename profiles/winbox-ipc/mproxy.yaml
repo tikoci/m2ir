@@ -242,16 +242,20 @@ romon-relay:
     low-byte: 0x05
     works-later-with: 0x06
     notes: |
-      Seen 5 times, on three of four labs: four with 88 to 98 links open, one
-      right after a session with 300 links had closed. The target had accepted
-      the stream but not answered the first login message, which the agent went
-      on sending. In four the target answered it 1.0 s after the request and
-      the login ran on; the capture of the fifth ends too early to tell. One
-      link was tried: requests with the id as given got no answer, at once and
-      2 s later, and with 06 as the low byte it worked 2 s later. The target
-      then listed it as a session. Advice, not router behaviour: do not take
-      such a reply for an open link or a refused login. The link takes a slot,
-      so end it or use it with 06 rather than only connecting again.
+      Rare: seen 5 times in five labs, never on demand. Four came with 88 to
+      98 links opened in the 30 s before, one right after a session with 300
+      links had closed. The agent's first message to the target was the usual
+      EC-SRP5 one, tag 06, although the link id it returned ends in 05. The
+      target had accepted the stream but not answered that message, which the
+      agent went on sending. In four the target sent its accept again 1.0 s
+      after the request and then answered, and the login ran on; the fifth
+      excerpt shows no answer. One link was tried: requests with the id as
+      given, sent at once and 5 s after the reply, got no answer in 3 s; one
+      with 06 as the low byte, sent after 8 s, was answered in 3 ms. When it
+      began to work was not measured. Advice, not router behaviour: do not
+      take such a reply for an open link or a refused login. The link can come
+      to life and take a slot, so ask under 06 until it answers rather than
+      only connecting again.
     evidence:
       - source: sample
         ref: "fixtures/winbox-ipc/7.25.3-romon-link-end.jsonl, kind early-reply"
@@ -264,12 +268,13 @@ romon-relay:
       refused logins included; one refused for its destination does not. It
       starts over when the agent boots.
     # The low byte is the first-message tag of the WinBox session the agent
-    # opens to the target (transport.yaml). 06 and 01 were seen as whole first
+    # opens to the target (transport.yaml), except in an `early-reply`, where it
+    # is 05 and that tag 06. 06 and 01 were seen as whole first
     # messages, 05 only as a tag: fixtures/romon/7.25.3-first-payloads.jsonl
     # and fixtures/romon/7.25.3-streams.jsonl.
     framing:
       0x06: "EC-SRP5 login; with a user"
-      0x05: "no user, key 6 true; or a login that had not finished, see early-reply"
+      0x05: "no user, key 6 true"
       0x01: "plaintext M2; no user, key 6 false or absent"
 
   routing:
@@ -485,7 +490,7 @@ romon-relay:
       target close it to direct logins until some end; a full agent does,
       see link-end `by-agent`. Right after a session with 300 links had
       closed, a connect took 1.0 s four times, was answered early after 2.3 s
-      once (see `early-reply`) and ended in `timeout` once. The max-sessions of the winbox service, 20 by default, does not
+      once (see `early-reply`) and ended in `timeout` three times. The max-sessions of the winbox service, 20 by default, does not
       limit links. Sessions of WebFig, the API or REST were not tried as
       part of the 100.
     evidence:

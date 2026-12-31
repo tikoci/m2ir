@@ -69,7 +69,11 @@ type Row =
 			"answered after ms": number;
 			reply: Message;
 			"stream, ms from the request": string[];
-			tried: Record<string, { status: string }> | null;
+			"requests to it": {
+				id: string;
+				"sent, ms after the reply": number;
+				"answered after ms": number | null;
+			}[];
 	  }
 	| {
 			kind: "slots";
@@ -349,14 +353,29 @@ describe("romon-relay slots", () => {
 			expect(first["direct login"]).toMatch(/socket closed/);
 			expect(on["none worked after a failure"]).toBe(true);
 		}
-		// The last run also looked for links a login ended, and found none.
-		const again = of("slots").filter((s) => s.lab === 4);
-		expect(again.length).toBe(2);
-		for (const on of again) {
-			const last = on["last that worked"];
-			expect(last["links on the target"] + last["other sessions"]).toBe(
-				sessions - 1,
-			);
+	});
+
+	test("a later run agrees, and no login there ended a link", () => {
+		const [agent, target, ...more] = of("slots").filter((s) => s.lab === 5);
+		expect(more).toEqual([]);
+		const full = relay.slots.sessions;
+		for (const [name, on, links] of [
+			["agent", required(agent, "agent"), full - 2],
+			["target", required(target, "target"), full - 1],
+		] as const) {
+			expect(on.case).toContain(`to the ${name}`);
+			// The agent also has the session that opened the links.
+			const others = full - 1 - links;
+			expect(on["last that worked"]).toMatchObject({
+				"links on the target": links,
+				"other sessions": others,
+				"direct login": "open",
+			});
+			expect(on["first that failed"]).toMatchObject({
+				"links on the target": links + 1,
+				"other sessions": others,
+				"direct login": expect.stringMatching(/socket closed/),
+			});
 			expect(on["none worked after a failure"]).toBe(true);
 			expect(on["logins that ended links"]).toBe(0);
 		}
@@ -419,9 +438,17 @@ describe("romon-relay early-reply", () => {
 			expect((get(c.reply, STD_ID) as number) & 0xff).toBe(early["low-byte"]);
 			const at = c["answered after ms"];
 			const accept = required(
-				steps(c).find((s) => s.type === "accept"),
+				steps(c).find((s) => s.by === "target" && s.type === "accept"),
 				"accept",
 			);
+			// The agent had sent its login message, in the usual framing.
+			const login = required(
+				steps(c).find((s) => s.by === "agent" && s.type === "data"),
+				"login",
+			);
+			expect(login.framing).toBe("06");
+			expect(login.ms).toBeGreaterThan(accept.ms);
+			expect(login.ms).toBeLessThan(at);
 			expect(Math.abs(at - accept.ms - early["after-accept-ms"])).toBeLessThan(
 				10,
 			);
@@ -430,22 +457,36 @@ describe("romon-relay early-reply", () => {
 			);
 			for (const a of answers) expect(a.ms).toBeGreaterThan(at);
 		}
-		const later = cases.filter((c) =>
-			steps(c).some((s) => s.by === "target" && s.type === "data"),
-		);
+		// In four the login ran on, after the target had accepted once more.
+		const later = cases.filter((c) => {
+			const own = steps(c).filter((s) => s.by === "target");
+			const answer = own.findIndex((s) => s.type === "data");
+			if (answer < 0) return false;
+			const types = own.slice(0, answer).map((s) => s.type);
+			expect(types).toEqual(["accept", "accept"]);
+			return true;
+		});
 		expect(later.length).toBe(4);
 	});
 
 	test("the link tried worked later, with the other low byte only", () => {
-		const [tried, ...more] = cases.flatMap((c) => (c.tried ? [c.tried] : []));
+		const [tried, ...more] = cases.filter(
+			(c) => c["requests to it"].length > 0,
+		);
 		expect(more).toEqual([]);
-		expect(early["works-later-with"]).toBe(0x06);
-		expect(tried).toMatchObject({
-			"new rows on the target": { "at once": 0, "2 s later": 1 },
-			"read with that id, at once": { status: "timeout" },
-			"read with that id, 2 s later": { status: "timeout" },
-			"read with low byte 06, 2 s later": { status: "ok" },
-		});
+		const own = required(tried, "link tried");
+		const given = get(own.reply, STD_ID) as number;
+		const other = ((given & ~0xff) | early["works-later-with"]) >>> 0;
+		const seen = own["requests to it"].map((x) => [
+			Number(x.id),
+			Math.round(x["sent, ms after the reply"] / 1000),
+			x["answered after ms"] !== null,
+		]);
+		expect(seen).toEqual([
+			[given, 0, false],
+			[given, 5, false],
+			[other, 8, true],
+		]);
 	});
 });
 

@@ -29,8 +29,8 @@ interface Login {
 	control: [file: string, index: number];
 	/** The key of the case that counts the ended links, null when none does. */
 	count: string | null;
-	/** In part limit the client's logouts tell which links ended. */
-	byLogout?: true;
+	/** In part limit the client's logouts tell which links ended; its filling. */
+	filling?: "as set up" | "as set up, again";
 }
 interface Lab {
 	out: string;
@@ -56,7 +56,11 @@ const LABS: Lab[] = [
 		sweep: "20:52:46",
 		logins: [
 			// The case counts two sessions with the links, so it confirms nothing.
-			{ control: ["control-limit.json", 3], count: null, byLogout: true },
+			{
+				control: ["control-limit.json", 3],
+				count: null,
+				filling: "as set up, again",
+			},
 			...fullLogins("control-full.json"),
 			...[0, 1, 2].map(
 				(i): Login => ({ control: ["control-evict.json", i], count: "ended" }),
@@ -73,10 +77,14 @@ const LABS: Lab[] = [
 			{
 				control: ["control-rerun.json limit", 0],
 				count: "links ended by that",
-				byLogout: true,
+				filling: "as set up",
 			},
 			// This login came before the window the case counts.
-			{ control: ["control-rerun.json limit", 3], count: null, byLogout: true },
+			{
+				control: ["control-rerun.json limit", 3],
+				count: null,
+				filling: "as set up, again",
+			},
 			...fullLogins("control-rerun.json full"),
 		],
 		refused: [],
@@ -283,7 +291,8 @@ function analyze(lab: Lab): void {
 	for (const [i, login] of lab.logins.entries()) {
 		const t = logins[i] ?? 0;
 		let isEnded = closedBy(t);
-		if (login.byLogout) {
+		const { filling } = login;
+		if (filling) {
 			// Closes get lost in these bursts, so a link without one need not be
 			// kept. The client's logouts tell, from the first close to 1 s later.
 			const heard = new Map(
@@ -291,6 +300,11 @@ function analyze(lab: Lab): void {
 			);
 			if (new Set(openAt(t).map((s) => linkOf(s, links, offset))).size !== heard.size)
 				throw new Error("ends: one link for two streams");
+			for (const s of openAt(t)) {
+				const { note } = linkOf(s, links, offset);
+				if (!/^(:| \d)/.test(note.slice(filling.length)) || !note.startsWith(filling))
+					throw new Error(`ends: ${note} is not of ${filling}`);
+			}
 			isEnded = (s) => {
 				const at = heard.get(s) ?? Infinity;
 				return at > t * 1000 - 10 && at < t * 1000 + 1000;
@@ -302,7 +316,7 @@ function analyze(lab: Lab): void {
 		const m = moment("login to a full agent", t, TIME.close, isEnded, {
 			control: `${file} cases[${index}]`,
 			"counted by": [
-				login.byLogout ? "the client's logouts" : "the closes",
+				login.filling ? "the client's logouts" : "the closes",
 				...(login.count ? ["the control case"] : []),
 			].join(" and "),
 		});

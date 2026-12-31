@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { toFrameRecord } from "../../harness/decode-pcap.ts";
 import { field, isRomon } from "../../harness/overlay.ts";
 import { parsePcap } from "../../harness/pcap.ts";
-import { clockOffset, JITTER_MS, linksOf, state } from "./client-side.ts";
+import { clockOffset, JITTER_MS, linksOf, requestsTo, state } from "./client-side.ts";
 
 const here = (name: string) =>
 	JSON.parse(readFileSync(join(import.meta.dir, name), "utf8"));
@@ -29,6 +29,11 @@ const LABS: Array<[lab: number, manifest: Manifest, transcripts: string[]]> = [
 		4,
 		here("control-rerun-3.json").captures,
 		["w4-rerun-3/step-w4-full.jsonl", "w4-rerun-3/step-w4-late.jsonl"],
+	],
+	[
+		5,
+		here("control-rerun-4.json").captures,
+		["w4-rerun-4/step-w4-full.jsonl", "w4-rerun-4/step-w4-late.jsonl"],
 	],
 ];
 const NAMES = ["connect", "accept", "data", "ack", "close", "reset"];
@@ -53,6 +58,7 @@ for (const [lab, manifest, transcripts] of LABS) {
 			};
 		})
 		.filter((s) => s.type !== undefined);
+	const captureEnd = Math.max(...segments.map((s) => s.t));
 	const handshakes = segments.filter((s) => s.fromAgent && s.type === 0);
 	for (const transcript of transcripts) {
 		const links = linksOf(transcript);
@@ -71,7 +77,7 @@ for (const [lab, manifest, transcripts] of LABS) {
 			);
 			if (ports.size !== 1) throw new Error(`late-login: ${ports.size} streams`);
 			const own = segments.filter(
-				(s) => ports.has(s.port) && s.t > t0 - JITTER_MS && s.t < t0 + 5000,
+				(s) => ports.has(s.port) && s.t > t0 - JITTER_MS && s.t < l.answered + offset + 5000,
 			);
 			cases.push({
 				lab,
@@ -81,7 +87,12 @@ for (const [lab, manifest, transcripts] of LABS) {
 					(x) => x.loggedIn && x.asked < l.asked && x.asked > l.asked - 30_000,
 				).length,
 				"answered after ms": l.answered - l.asked,
+				// The excerpt runs to 5 s after the reply, or to the capture's end.
+				"excerpt ends at ms": Math.round(
+					Math.min(l.answered + offset + 5000, captureEnd) - t0,
+				),
 				reply: l.reply.entries,
+				"requests to it": requestsTo(transcript, l),
 				"stream, ms from the request": own
 					.filter((s) => s.type !== 3)
 					.map((s) =>
