@@ -41,6 +41,38 @@ base-handler-rules:
     - source: sample
       ref: "live CHR interrogation (queue-3 read-only capture batch, 6.49.23 + 7.25 + 7.26beta4, 2026-11-01): GETOBJ [20,1] without 0xfe0001 -> UNKNOWNID from=[20,1], no total, all versions — fixtures/winbox-ipc/{6.49,7.25,7.26beta4}-error-census.json"
 
+# Texts RouterOS itself has for these codes, indexed by the low 16 bits.
+error-text:
+  confidence: documented
+  notes: |
+    `console` is what the console prints (see console-errors.yaml for how);
+    `library` is nv::getErrorDescr in libumsg.so, used in logs. Both tables
+    end at 14: the console words any higher number like 14, so it prints
+    `error (19)` for 0xfe0013. The console has no text of its own for 0, 1,
+    8 and 14. The same in all 15 versions listed in console-errors.yaml.
+    libumsg.so also holds the ERROR_* names below, except one for 8.
+  rows:
+    0xfe0000: { console: "error", library: "no error" }
+    0xfe0001: { console: "error", library: "unknown error" }
+    0xfe0002: { console: "error - contact MikroTik support and send a supout file", library: "broken path" }
+    0xfe0003: { console: "error - contact MikroTik support and send a supout file", library: "not implemented" }
+    0xfe0004: { console: "no such item", library: "unknown id" }
+    0xfe0005: { console: "missing values", library: "missing fields" }
+    0xfe0006: { console: "action failed", library: "failed" }
+    0xfe0007: { console: "item already exists", library: "already exists" }
+    0xfe0008: { console: "error", library: "???" }
+    0xfe0009: { console: "not enough permissions", library: "not allowed" }
+    0xfe000a: { console: "error - contact MikroTik support and send a supout file", library: "message too big" }
+    0xfe000b: { console: "item referred by 'place-before' does not exist", library: "unknown next id" }
+    0xfe000c: { console: "system is busy", library: "busy" }
+    0xfe000d: { console: "action timed out - try again, if error continues contact MikroTik support and send a supout file", library: "timeout" }
+    0xfe000e: { console: "error", library: "too much" }
+  evidence:
+    - source: code
+      ref: "string-pointer tables in /nova/bin/parser (v7), /nova/bin/console (v6) and /lib/libumsg.so; read by work/2026-12-console-errors/read-console-errors.ts"
+    - source: sample
+      ref: "4, 9 and 11 seen as `(4)`, `(9)`, `(11)` on CHR — fixtures/console-errors/rejections.jsonl"
+
 errors:
   0xfe0001: { canonical-name: ERROR_UNKNOWN,        confidence: documented }
   0xfe0002:
@@ -84,6 +116,13 @@ errors:
       - source: sample
         ref: "WinBox 4.4 recovery run (step 5 follow-up, 7.25, 2026-11-22): SETOBJ [16,2] moving a port onto an interface that is already a port -> FAILED + errstr 'device already added as bridge port' (a validation error, not a malformed request) — fixtures/winbox-ipc/7.25-winbox4-recovery.json marks instruct-r0+r1, ui-r1c"
   0xfe0007: { canonical-name: ERROR_EXISTS,         confidence: documented }
+  0xfe0008:
+    canonical-name: null
+    confidence: observed-only
+    notes: "RouterOS has no name for it: libumsg.so describes it as `???`. cerm, cloud, led, net and route pass it to nv::errorMsg (26 of 876 calls in 7.25.3); what it means there is open. No live sample."
+    evidence:
+      - source: code
+        ref: "constant arguments of nv::errorMsg calls in 7.20.8 and 7.25.3; see work/2026-12-console-errors/README.md"
   0xfe0009:
     canonical-name: ERROR_NOTALLOWED
     confidence: documented
@@ -98,6 +137,12 @@ errors:
   0xfe000e: { canonical-name: ERROR_TOOMUCH,        confidence: documented }
 
 investigation-trail:
+  - date: 2026-12-30
+    finding: |
+      Numbers above 14: none. In 7.20.8 and 7.25.3 every constant that a
+      program passes to nv::errorMsg is 1 to 14 (853 and 876 calls; 8
+      calls in each pass a computed value). Constants such as 0xfe0013
+      elsewhere in the code are message keys, not errors.
   - date: 2026-10-31
     finding: |
       WS-4 drain of first-party grounding: zero-value success convention

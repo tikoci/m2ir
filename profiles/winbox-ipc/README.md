@@ -342,7 +342,10 @@ complete format coverage is implied by these tools.
 - [`sys-keys.yaml`](sys-keys.yaml) — SYS_* keys (namespace 0xFF).
 - [`std-keys.yaml`](std-keys.yaml) — STD_* keys (namespace 0xFE).
 - [`std-commands.yaml`](std-commands.yaml) — STD_CMD_* values for SYS_CMD.
-- [`std-errors.yaml`](std-errors.yaml) — STD_ERROR_* values for SYS_ERRNO.
+- [`std-errors.yaml`](std-errors.yaml) — STD_ERROR_* values for SYS_ERRNO,
+  with the texts RouterOS has for them.
+- [`console-errors.yaml`](console-errors.yaml) — what the console prints for a
+  failed command, for clients that read its text.
 - [`processes.yaml`](processes.yaml) — handler/process IDs.
 - [`commands.yaml`](commands.yaml) — handler-private and legacy
   short-form SYS_CMD values.

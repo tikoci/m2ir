@@ -108,3 +108,11 @@ parses them against the YAML.
 The Dude fixture collection remains unpopulated. Broader format
 discovery starts at the [profile index](../profiles/README.md); a profile
 placeholder does not imply a decoder or fixture corpus exists.
+
+## Console errors
+
+[`console-errors/rejections.jsonl`](console-errors/rejections.jsonl) holds one
+line per failed command and distinct reply on seven CHR versions. The commands
+and names were made up for the test. See
+[`console-errors.yaml`](../profiles/winbox-ipc/console-errors.yaml) and
+[`console-errors.test.ts`](../test/profiles/winbox-ipc/console-errors.test.ts).

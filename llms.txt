@@ -132,7 +132,8 @@ retrieval and notification support.
 - [System keys](https://raw.githubusercontent.com/tikoci/m2ir/main/profiles/winbox-ipc/sys-keys.yaml): Routing, request correlation, and message envelope attributes.
 - [Standard keys](https://raw.githubusercontent.com/tikoci/m2ir/main/profiles/winbox-ipc/std-keys.yaml): Session/standard attributes and object-list metadata.
 - [Standard commands](https://raw.githubusercontent.com/tikoci/m2ir/main/profiles/winbox-ipc/std-commands.yaml): Command identities, including retrieval and notification operations.
-- [Standard errors](https://raw.githubusercontent.com/tikoci/m2ir/main/profiles/winbox-ipc/std-errors.yaml): Error identities and evidence.
+- [Standard errors](https://raw.githubusercontent.com/tikoci/m2ir/main/profiles/winbox-ipc/std-errors.yaml): Error identities, the texts RouterOS has for them, and evidence.
+- [Console errors](https://raw.githubusercontent.com/tikoci/m2ir/main/profiles/winbox-ipc/console-errors.yaml): What the console prints for a failed command, by RouterOS version, and how far the SSH exec exit status can be trusted.
 - [Processes](https://raw.githubusercontent.com/tikoci/m2ir/main/profiles/winbox-ipc/processes.yaml): Process identities, version differences, and unresolved conflicts.
 - [Private and legacy commands](https://raw.githubusercontent.com/tikoci/m2ir/main/profiles/winbox-ipc/commands.yaml): Handler-specific commands, including terminal-related evidence.
 - [mproxy](https://raw.githubusercontent.com/tikoci/m2ir/main/profiles/winbox-ipc/mproxy.yaml): Front-end proxy, handler-2 file-transfer evidence, and `romon-relay`: command 2001, which opens a WinBox link to another router by its RoMON id.
