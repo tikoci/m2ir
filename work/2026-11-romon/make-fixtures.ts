@@ -550,13 +550,18 @@ const W4 = "w4-lifetime";
 type Sourced = Message & { source: string };
 function linkEndRecords(): object[] {
 	const out: object[] = [];
-	/** The reply to `tx`, and the logouts of `link` in the next second. */
-	const after = (all: Sourced[], tx: Sourced, link: number) => {
+	/** The reply to `tx`, and the logouts of `link`, by default in the next second. */
+	const after = <T extends Sourced>(
+		all: T[],
+		tx: T,
+		link: number,
+		inTime = (m: T) => m.tMs < tx.tMs + 1000,
+	) => {
 		const later = all.filter(
 			(m) =>
 				m.direction === "rx" &&
 				m.seq > tx.seq &&
-				m.tMs < tx.tMs + 1000 &&
+				inTime(m) &&
 				m.session === tx.session,
 		);
 		return {
@@ -668,13 +673,15 @@ function linkEndRecords(): object[] {
 				m.seq < tx.seq &&
 				get(m, SYS_CMD) === CMD_ROMON_CONNECT,
 		);
-		const done = after(policy, tx, link);
+		// Without a removal of its own the script watched for 1.5 s at most.
+		const done = after(policy, tx, link, (m) =>
+			script === Infinity ? m.at < tx.at + 1500 : m.at < script,
+		);
 		out.push({
 			kind: "policy",
 			policies: connect?.note,
 			request: part(tx),
 			...done,
-			logouts: done.logouts.filter((l) => tx.at + l.afterMs < script),
 		});
 	}
 
@@ -724,15 +731,14 @@ function linkEndRecords(): object[] {
 
 	for (const c of control<{ case: string }>(`${W4}/control-full.json`))
 		if (!c.case.startsWith("last")) out.push({ kind: "eviction", ...c });
-	// The count, from the runs that read the sessions before each login. The last
-	// two also looked for links that a login ended.
-	type Rerun = { count: Control<{ case: string }> };
-	const [last, latest] = [3, 4].map(
-		(n) => JSON.parse(text(`${W4}/control-rerun-${n}.json`)) as Rerun,
-	) as [Rerun, Rerun];
+	// The count, from the runs that read the sessions before each login; the last
+	// one also looked for links that a login ended. The run on the fourth lab had
+	// a link too many, see the report.
+	const latest = JSON.parse(text(`${W4}/control-rerun-4.json`)) as {
+		count: Control<{ case: string }>;
+	};
 	for (const [lab, name, part] of [
 		[3, "control-rerun-2.json full", rerun.full],
-		[4, "control-rerun-3.json count", last.count],
 		[5, "control-rerun-4.json count", latest.count],
 	] as const)
 		for (const [i, c] of part.cases.entries())

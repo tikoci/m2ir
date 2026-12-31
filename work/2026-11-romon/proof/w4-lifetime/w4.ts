@@ -512,6 +512,9 @@ async function limit(report: (row: Json) => void): Promise<void> {
 				if (!r.loggedIn) early.push(`0x${r.link.toString(16)}`);
 				link = r.loggedIn ? r.link : await settled(s, r.link);
 			}
+			// It may come to life yet, so this filling cannot be counted.
+			if (link === null && r.status === "open")
+				throw new Error(`w4: a link of ${name} never logged in`);
 			if (link === null) refusal = briefConnect(r);
 			else links.push(link);
 		}
@@ -618,6 +621,8 @@ async function full(report: (row: Json) => void): Promise<void> {
 		probes.target.push(t);
 		probes.agent.push(a);
 		if (a["direct login"] !== "open" && t["direct login"] !== "open") break;
+		// The target lists ended links for a while, so the next counts are off.
+		if (a["links it ended"] !== 0 || t["links it ended"] !== 0) break;
 		held.push(...(await connectMany(counter, 1)));
 	}
 	const isOpen = (p: Json) => p["direct login"] === "open";

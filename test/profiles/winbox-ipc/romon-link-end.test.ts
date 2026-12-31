@@ -72,7 +72,8 @@ type Row =
 			"requests to it": {
 				id: string;
 				"sent, ms after the reply": number;
-				"answered after ms": number | null;
+				outcome: string;
+				"after ms": number | null;
 			}[];
 	  }
 	| {
@@ -112,6 +113,7 @@ const relay = loadYamlDoc<{
 			"after-accept-ms": number;
 			"missing-key": number;
 			"low-byte": number;
+			"first-message-tag": number;
 			"works-later-with": number;
 		};
 		"link-end": {
@@ -370,11 +372,13 @@ describe("romon-relay slots", () => {
 				"links on the target": links,
 				"other sessions": others,
 				"direct login": "open",
+				"links it ended": 0,
 			});
 			expect(on["first that failed"]).toMatchObject({
 				"links on the target": links + 1,
 				"other sessions": others,
 				"direct login": expect.stringMatching(/socket closed/),
+				"links it ended": 0,
 			});
 			expect(on["none worked after a failure"]).toBe(true);
 			expect(on["logins that ended links"]).toBe(0);
@@ -446,7 +450,7 @@ describe("romon-relay early-reply", () => {
 				steps(c).find((s) => s.by === "agent" && s.type === "data"),
 				"login",
 			);
-			expect(login.framing).toBe("06");
+			expect(Number(`0x${login.framing}`)).toBe(early["first-message-tag"]);
 			expect(login.ms).toBeGreaterThan(accept.ms);
 			expect(login.ms).toBeLessThan(at);
 			expect(Math.abs(at - accept.ms - early["after-accept-ms"])).toBeLessThan(
@@ -462,8 +466,11 @@ describe("romon-relay early-reply", () => {
 			const own = steps(c).filter((s) => s.by === "target");
 			const answer = own.findIndex((s) => s.type === "data");
 			if (answer < 0) return false;
-			const types = own.slice(0, answer).map((s) => s.type);
-			expect(types).toEqual(["accept", "accept"]);
+			const before = own.slice(0, answer);
+			expect(before.map((s) => s.type)).toEqual(["accept", "accept"]);
+			const [again, answered] = [before[1]?.ms ?? 0, own[answer]?.ms ?? 0];
+			expect(Math.abs(again - 1010)).toBeLessThan(20);
+			expect(answered).toBeGreaterThan(again);
 			return true;
 		});
 		expect(later.length).toBe(4);
@@ -480,13 +487,16 @@ describe("romon-relay early-reply", () => {
 		const seen = own["requests to it"].map((x) => [
 			Number(x.id),
 			Math.round(x["sent, ms after the reply"] / 1000),
-			x["answered after ms"] !== null,
+			x.outcome,
 		]);
 		expect(seen).toEqual([
-			[given, 0, false],
-			[given, 5, false],
-			[other, 8, true],
+			[given, 0, "no answer"],
+			[given, 5, "no answer"],
+			[other, 8, "ok"],
 		]);
+		const took = own["requests to it"].map((x) => x["after ms"]);
+		expect(took.slice(0, 2)).toEqual([null, null]);
+		expect(took[2]).toBeWithin(0, 3000);
 	});
 });
 

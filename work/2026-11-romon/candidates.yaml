@@ -288,7 +288,7 @@ relay:
     tested_by: W1, R2
 
   - id: W-link-id
-    claim: "the link id is the agent's session counter in the high bits and the framing tag (06, 05 or 01) in the low byte; a reply that comes before the login is done has 05 there although the framing is 06. The logout of a timed-out 05 link has 0 there; that of a refused login keeps 06"
+    claim: "the link id is the agent's session counter in the high bits and the framing tag (06, 05 or 01) in the low byte; a reply that comes before the login is done has 05 there although the framing is 06 (W4, P-w4-early-reply). The logout of a timed-out 05 link has 0 there; that of a refused login keeps 06"
     sources: ["proof/w1-open-link"]
     status: promoted
     promoted_to: "profiles/winbox-ipc/mproxy.yaml romon-relay link-id"

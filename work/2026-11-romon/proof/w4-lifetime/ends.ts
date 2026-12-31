@@ -19,6 +19,7 @@ import {
 	JITTER_MS,
 	type Link,
 	linksOf,
+	messagesOf,
 	state,
 } from "./client-side.ts";
 
@@ -31,6 +32,8 @@ interface Login {
 	count: string | null;
 	/** In part limit the client's logouts tell which links ended; its filling. */
 	filling?: "as set up" | "as set up, again";
+	/** Whether it came before or after the session with the links closed. */
+	phase?: "before" | "after";
 }
 interface Lab {
 	out: string;
@@ -60,6 +63,7 @@ const LABS: Lab[] = [
 				control: ["control-limit.json", 3],
 				count: null,
 				filling: "as set up, again",
+				phase: "after",
 			},
 			...fullLogins("control-full.json"),
 			...[0, 1, 2].map(
@@ -78,12 +82,14 @@ const LABS: Lab[] = [
 				control: ["control-rerun.json limit", 0],
 				count: "links ended by that",
 				filling: "as set up",
+				phase: "after",
 			},
 			// This login came before the window the case counts.
 			{
 				control: ["control-rerun.json limit", 3],
 				count: null,
 				filling: "as set up, again",
+				phase: "before",
 			},
 			...fullLogins("control-rerun.json full"),
 		],
@@ -293,6 +299,13 @@ function analyze(lab: Lab): void {
 		let isEnded = closedBy(t);
 		const { filling } = login;
 		if (filling) {
+			// After the close the script sends this connect, and then logs in.
+			const next = messagesOf(lab.transcript).find(
+				(m) => m.note === `${filling}: after the close`,
+			);
+			if (!next) throw new Error(`ends: no connect after ${filling}`);
+			if ((t * 1000 > next.at + offset ? "after" : "before") !== login.phase)
+				throw new Error(`ends: ${clock(t)} is not ${login.phase} the close`);
 			// Closes get lost in these bursts, so a link without one need not be
 			// kept. The client's logouts tell, from the first close to 1 s later.
 			const heard = new Map(

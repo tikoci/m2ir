@@ -83,7 +83,7 @@ counts_now:
   profiles: "profiles/romon (new), physical/romon.yaml (new), romon-relay in profiles/winbox-ipc/mproxy.yaml"
   fields: "message types 5, discovery records 5, segment types 6, ports 1, stream ends, authentication with rules; command 2001 with 4 arguments and 3 errors, failures, address lists, routing, link scope, link end, slots, forwarding and trace"
   evidence: "L0, W1, R1, R2, D-pilot, W2, R3, W3, R3-open and W4 under proof/; fixtures/romon/ and fixtures/winbox-ipc/7.25.3-romon-{connect,relay,failures,link-end}.jsonl"
-  tests: "847 pass / 0 fail, 90 files (bun run test), plus 79 pass in work/2026-11-romon/harness"
+  tests: "852 pass / 0 fail, 91 files (bun run test), 81 of them in work/2026-11-romon/harness"
   lint: "bun run lint:ci green at the W4 promotion"
 vm_state:
   all_stopped: true
@@ -111,7 +111,7 @@ since_w4:
   - "Links left by a script stay on both routers until the sweep ends them, 2 to 5 minutes after the last data from the target, unless something else does, and take slots. Turn the agent's RoMON off and on first (w4.ts reset) when a part counts links."
   - "/user/group/set policy=... only changes the policies it names; the others need a `!`."
   - "Three transcripts, 5 MB, are only in ~/.local/state/m2ir-romon/transcripts/w4, those of the reruns in w4-rerun, w4-rerun-2, w4-rerun-3 and w4-rerun-4."
-  - "codex (gpt-6.2-sol, high) on PR 31: 15 points, all valid and fixed; its second check found 6 more, mostly in how ends.ts matched the clocks and in loose tests, and its third 8, mostly about the early reply the second round had added; all valid, fixed in turn. On the way a connect answered before its login was done turned up: AgentSession.connect returns loggedIn, do not take a link without it for open; mustOpen waits for it (settled in harness/leg.ts). UndoStack in harness/cleanup.ts runs every undo step; change() callers read the value to put back."
+  - "codex (gpt-6.2-sol, high) on PR 31: 15 points, all valid and fixed; its second check found 6 more, mostly in how ends.ts matched the clocks and in loose tests, and its third 8, mostly about the early reply the second round had added; and its fourth mostly rare paths in the scripts and loose tests; all valid, each fixed in the next commit. No result changed after the first round, but the early reply was added. On the way a connect answered before its login was done turned up: AgentSession.connect returns loggedIn, do not take a link without it for open; mustOpen waits for it (settled in harness/leg.ts). UndoStack in harness/cleanup.ts runs every undo step; change() callers read the value to put back."
 since_w3:
   - "For W4 scripts: read the target's current-id before each connect (w3.ts readTargetId); w2.ts, r3.ts and forged-trace.ts still use ether2's MAC. loginTimeoutMs on AgentSession.open closes a probe login that does not finish. removeNewRows (harness/cleanup.ts) cleans a menu whose rows cannot carry a name of ours."
   - "codex (gpt-6.2-sol, high) checked the fixes for CodeRabbit on PR 30: six more points, all valid. Its second check found one of them half fixed and six new ones, all valid and fixed; later checks left smaller ones, the last of them two loose tests; all are fixed. The port rows a leg adds are now told by the id the router gave, or by all their settings when the reply was lost (AddedRows in harness/cleanup.ts)."

@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { toFrameRecord } from "../../harness/decode-pcap.ts";
 import { field, isRomon } from "../../harness/overlay.ts";
 import { parsePcap } from "../../harness/pcap.ts";
-import { clockOffset, JITTER_MS, linksOf, requestsTo, state } from "./client-side.ts";
+import { clockOffset, JITTER_MS, linksOf, messagesOf, requestsTo, state } from "./client-side.ts";
 
 const here = (name: string) =>
 	JSON.parse(readFileSync(join(import.meta.dir, name), "utf8"));
@@ -92,7 +92,7 @@ for (const [lab, manifest, transcripts] of LABS) {
 					Math.min(l.answered + offset + 5000, captureEnd) - t0,
 				),
 				reply: l.reply.entries,
-				"requests to it": requestsTo(transcript, l),
+				"requests to it": requestsTo(messagesOf(transcript), l),
 				"stream, ms from the request": own
 					.filter((s) => s.type !== 3)
 					.map((s) =>

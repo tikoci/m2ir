@@ -240,6 +240,7 @@ romon-relay:
     after-accept-ms: 300
     missing-key: 0x000006
     low-byte: 0x05
+    first-message-tag: 0x06
     works-later-with: 0x06
     notes: |
       Rare: seen 5 times in five labs, never on demand. Four came with 88 to
@@ -261,15 +262,15 @@ romon-relay:
         ref: "fixtures/winbox-ipc/7.25.3-romon-link-end.jsonl, kind early-reply"
 
   link-id:
-    formula: "counter << 8 | framing"
+    formula: "counter << 8 | low byte"
     notes: |
       The agent has one counter for all its WinBox sessions. A client's own
       session takes a value, and so does each connect with a valid RoMON id,
       refused logins included; one refused for its destination does not. It
       starts over when the agent boots.
     # The low byte is the first-message tag of the WinBox session the agent
-    # opens to the target (transport.yaml), except in an `early-reply`, where it
-    # is 05 and that tag 06. 06 and 01 were seen as whole first
+    # opens to the target (transport.yaml), so `framing` holds for both, except
+    # in an `early-reply`: see its low-byte and first-message-tag. 06 and 01 were seen as whole first
     # messages, 05 only as a tag: fixtures/romon/7.25.3-first-payloads.jsonl
     # and fixtures/romon/7.25.3-streams.jsonl.
     framing:

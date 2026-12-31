@@ -201,7 +201,7 @@ describe("romon-relay links", () => {
 	);
 
 	test("a link id is a counter and the framing tag", () => {
-		expect(relay["link-id"].formula).toBe("counter << 8 | framing");
+		expect(relay["link-id"].formula).toBe("counter << 8 | low byte");
 		const seen = new Set<string>();
 		for (const c of connects) {
 			const link = linkOf(c);
