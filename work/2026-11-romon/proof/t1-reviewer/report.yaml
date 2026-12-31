@@ -1,0 +1,287 @@
+# cspell:ignore mepty centrs errno openpty newlines unblinded winsize tik mactel execv telser ccfe
+# Phase 2 of the blind review of T1-terminal. The blind reconstruction is in
+# reconstruction.yaml and was not changed after report.yaml was opened.
+# "login:55" is line 55 of control-login.json. m7 and m6 are addresses in
+# nova/bin/mepty of 7.25.3 and 6.49.23, lg in nova/bin/login of 7.25.3.
+# "rec N" is line N of a transcript; "full" is the one outside the repo.
+---
+reviewer: claude-opus-5-6, blind evidence reviewer
+date: 2026-12-30
+blind-order: "kept; reconstruction.yaml was finished, checked and hashed (sha256 e156f32d1777...) before report.yaml, candidates.yaml, handoff.yaml, the plan or any diff was opened"
+verdict: >-
+  ACCEPT WITH CORRECTIONS. The four commands, their keys, the 8192 window, the
+  input limit, resize, close and the refused login hold for 7.25.3 x86, live and
+  in the binary. The main correction is on versions: 6.49.23 does not agree in
+  every place that was read. It looks an id up without the sender, so "another
+  connection gets 0xfe0004" must stay with 7.25.3. The limit of 25 is explained
+  by the code: login takes the password only from descriptors 3 to 32. That
+  makes it a limit of mepty and not of all logins, which mostly answers U-t1-limit-others. Three counts are wrong: messages
+  until the prompt, 18 policies, and the fillings behind T-limit.
+
+scores:
+  - id: "verdict line"
+    score: discrepancy-too-broad
+    basis: "\"every way it closes\": seven ways were tried (control-close.json). Not tried: three failed passwords (lg 0x80639ef-3a31 ends the program), a user or group removed or changed, a reboot. \"25 terminals per router\": see P-t1-limit"
+  - id: "spend"
+    score: agree-honest-scope
+    basis: "58 is the sum of the `writes` in the twelve files, recounted from t1.ts. The 22, 10 and 8 for other runs cannot be checked"
+  - id: "tooling, script and shape"
+    score: agree-honest-scope
+    basis: "before equals after in all twelve files, but only users, groups and active rows named t1-* are counted, all 0. Another change to a router would not show"
+  - id: "tooling, validation"
+    score: agree
+    basis: "explain-close.json, explain-policy.json, explain-prompts.json and lab/explain.json. The other parts have no file of their own; the report says why"
+  - id: "coverage"
+    score: discrepancy-wrong
+    basis: "\"one direct session to one CHR at a time\" is not so. sessions and limit use two sessions, close leaves its earlier ones open, and data ran beside close, and sessions beside running, on the same router: ids 14 to 22 and 135 to 161 interleave, and data's logout is in close (step-t1-close.jsonl rec 104-118). No result found that it changes"
+  - id: "static.method"
+    score: agree
+    basis: "hashes equal source-inventory.yaml:220 and :224; the npk hash is at :167. nova/bin/login itself has no entry there"
+  - id: "static.names"
+    score: agree
+    basis: "strings of both files: 6.49.23 has all four, 7.25.3 cmd_login and cmd_logout"
+  - id: "static.reads.login"
+    score: agree
+    basis: "m7 0x804c595-c5d4, 0x804c6c1-c8c0. Add: 9 may hold `address%interface`, split at the percent sign (0x804c60f-c670); 5 and 6 are cut to 16 bits"
+  - id: "static.reads.data"
+    score: agree
+    basis: "m7 0x804bc9a, 0x804bd6f-bd8b, 0x804d428-d456"
+  - id: "static.reads.resize"
+    score: agree
+    basis: "m7 0x804d6a5-d6dd"
+  - id: "static.reads.who"
+    score: discrepancy-too-broad
+    basis: "right for 7.25.3 (m7 0x804be76-bf0d). The line names no version, and 6.49.23 compares only the id and the policy (m6 0x804b296-b303)"
+  - id: "static.same_in_6.49.23"
+    score: discrepancy-too-narrow
+    basis: "what it lists is right (m6 0x804bde0-be23, 0x804b19f-b1bb, 0x804c08f-c0be, 0x804c35b-c399). It does not say what differs: no sender check, key 11 not read, type 4 starts /nova/bin/telser with key 9 (m6 0x804b7f4). The input limit is the same (m6 0x804c14f), and login keys 1 and 5 to 10 are the same"
+  - id: P-t1-login
+    score: agree-honest-scope
+    basis: "login:4 to :122, one try each. What key 7 does rests on the binary (TERM, m7 0x804cb51-cb68): without it nothing visible changed. The shell of another user through key 10 is one try (login:225); the policy test is on the session's user"
+  - id: P-t1-size
+    score: discrepancy-wrong
+    basis: "times and 12 questions hold. The message counts do not: `messages until then` counts polls. In the full login transcript the prompt is in message 7 (9 for the first terminal) with a size and in message 15 without one, 5 ms and 47 to 52 ms after the reply"
+  - id: P-t1-options
+    score: discrepancy-wrong
+    basis: "`in one message after 5 ms`: 7 messages (terminals 91 and 92). The rest holds (login:140 to :224). 30 rows is inferred from the 31 new lines before the banner; no file measures rows after a login. 100 columns shows only by the missing questions, as the client's own simulator is 100 wide"
+  - id: P-t1-refused-login
+    score: agree
+    basis: "login:242, :260, :278, text 1005 to 1006 ms after the reply; lg 0x80639cb-39e4 waits one second"
+  - id: P-t1-policy
+    score: discrepancy-wrong
+    basis: "7.25.3 has 17 policies, not 18 (17 `all but` cases in control-policy.json; gui-handlers.yaml:2827). Without winbox no session opens, so 16 were tested for the terminal. `nothing else`: winbox and telnet alone was not run; that the two are enough is from m7 0x804d260-d29c. Type 1 is judged by its reply only. Types 2 and 3 are stated honestly"
+  - id: P-t1-data
+    score: agree
+    basis: "control-data.json:4 to :82; m7 0x804d471 takes only raw. No answer of the router's data message has a request id, in 4582 of them over all full transcripts (reconstruction.yaml says about 3600, my miscount)"
+  - id: P-t1-window
+    score: agree
+    basis: "control-flow.json:29, :37, :47, :73, :91, :112. Full flow transcript: 8199 at the stop, 4095 after 8192 left, 12285 after each full acknowledgement"
+  - id: P-t1-window-ahead
+    score: agree-honest-scope
+    basis: "control-flow.json:57, :65, :83, :122, :138. Add why: sent minus acknowledged has no sign, so any count above sent is a huge gap. 100 ahead was harmless only because the first message was 256 bytes"
+  - id: P-t1-no-loss
+    score: agree
+    basis: "1500 lines in order, 41268 bytes, 93 ms, recounted on terminal 26"
+  - id: P-t1-input-limit
+    score: discrepancy-too-narrow
+    basis: "all of it holds (control-data.json:83; m7 0x804d4b6-d556, limit 262144). Missing: the program lives on, everything unread is dropped, and later input is answered `ok` and dropped. `session terminated` is not true"
+  - id: P-t1-close
+    score: agree-honest-scope
+    basis: "control-close.json:4 to :188. The 98 ms include the DELETE over REST: the close came 1 ms after the router's notice that the program ended (step-t1-close.jsonl rec 102 and 103). `no message says so` holds for the closed session; every other session gets 0xfe0014"
+  - id: P-t1-running
+    score: agree
+    basis: "control-running.json: 4, 1, 4 and 4 of 6. The report rightly draws no rule from the way of closing. The booleans in control-close.json are single tries of the same thing"
+  - id: P-t1-several
+    score: discrepancy-too-broad
+    basis: "`from 0` is not in the kept files: the lowest id is 8 on the target and 38 on the agent. `Not used again soon`: up to 426 without reuse. The refusal is right (control-sessions.json:18 to :56) and holds for 7.25.3 only, see static.reads.who"
+  - id: P-t1-limit
+    score: discrepancy-too-broad
+    basis: >-
+      The observations hold (control-limit.json:4 to :50, control-turnover.json).
+      `For one router` is not what is counted. mepty has no limit. It gives login the
+      number of a pipe descriptor (m7 openpty 0x804c983, pipe 0x804c9d9, 0x804cc46-ccfe), and
+      login reads the password only from 3 to 32 (lg 0x806434b-8064363). With six
+      descriptors in use at rest, which was derived and not observed, the 26th gets 33. The
+      rule also predicts both later results of the part. So it is 25 open in mepty, on
+      this build, and the terminal over it is not refused: it asks for the user itself.
+      `All users together` rests on two terminals of a second user, one refused and one counted.
+  - id: P-t1-resize
+    score: agree
+    basis: "control-resize.json:9, :20, :64 changed; :31, :42, :53 ignored"
+  - id: P-t1-change-password
+    score: agree
+    basis: "control-prompts.json:34 and :19, one try each"
+  - id: P-t1-echo
+    score: discrepancy-too-broad
+    basis: "`any terminal`: one line, of one topic, in one terminal, about 650 ms after a failed login (step-t1-prompts.jsonl rec 91-93). The critical lines with the banner are in several cases"
+  - id: P-t1-kinds
+    score: agree-honest-scope
+    basis: "control-kinds.json:4 to :57, one try each. No login was completed over any type; 1 and 3 reached the far `Login: `. Type 4 is ok, then closed after 12 ms without output. In the 7.25.3 x86 binary the branch is empty (jump table 0x804e14c)"
+  - id: "disproven: T-login-fields"
+    score: agree-honest-scope
+    basis: "login:106, and the keys are never read. `Its client works because it answers the size questions` is an inference, tik4net was not run"
+  - id: "disproven: ready signal"
+    score: agree
+    basis: "control-data.json:4; step-t1-data.jsonl rec 3-9"
+  - id: "disproven: key 3 counts bytes sent"
+    score: agree
+    basis: "m7 0x804d428-d456; control-flow.json"
+  - id: U-t1-versions
+    score: discrepancy-wrong
+    basis: "`The code of 6.49.23 agrees where it was read`: not in the id lookup (m6 0x804b296-b303), key 11 and type 4. Put a foreign id on the list for the reruns. 7.26 was not read either"
+  - id: U-t1-command-number
+    score: agree
+    basis: "the handler compares the whole number (m7 0x804d23a, 0x804d381)"
+  - id: U-t1-limit-others
+    score: note-answered-by-code
+    basis: "what counts is a descriptor open in mepty. A console login has none there, so `26 with it` does not fit. ssh and telnet logins into the router are other programs; those were not read, and nothing was tried live. Types 1 to 3 opened from WinBox hold a pty of mepty and so take room, but need no pipe themselves (m7 0x804c9c6)"
+  - id: U-t1-running
+    score: agree
+    basis: "24 tries, no pattern. The kill hits the login program (m7 0x804d3a0-d3f5), not the console"
+  - id: U-t1-other-prompts
+    score: agree-honest-scope
+    basis: "all six texts are in the file. Also there and not named: `Password: `, `repeat new password> `. `Too many failures` is explained: three failed passwords. `Known from a new router's admin` has no source here"
+  - id: U-t1-key-11
+    score: agree
+    basis: "login:123; m7 0x804c6c1-c8c0. The part tested type 0 only, where the code does not use it"
+  - id: U-t1-type-5
+    score: note-not-verifiable
+    basis: "no kept file. It fits the code: a type over 4 goes to execv with a path that was never set (m7 0x804cb70-cb77, 0x804cd1f, 0x804cef0-cf24)"
+  - id: "note for centrs"
+    score: agree-honest-scope
+    basis: "follows from the evidence. `25 are all the router has`: see P-t1-limit. A prompt does not show that output has ended: warnings came 750 ms after it (full sessions transcript rec 139-155)"
+  - id: "note on times"
+    score: agree
+    basis: "nothing against it"
+  - id: "note on transcripts"
+    score: agree
+    basis: "twelve files; limit, turnover and running are not in the repo"
+  - id: T-login-fields
+    score: agree
+    basis: "login:106"
+  - id: T-login-fields-bootstrap
+    score: agree-honest-scope
+    basis: "columns, rows, connection type: live and static. The type at 7: static, see P-t1-login"
+  - id: T-data
+    score: agree
+    basis: "control-data.json"
+  - id: T-acknowledge
+    score: agree-honest-scope
+    basis: "`output stops about 8 KB past it` holds; full pieces take it to 12287. Say that a count above what was sent stops it too"
+  - id: T-close
+    score: agree
+    basis: "control-close.json"
+  - id: T-resize
+    score: agree
+    basis: "live on 7.25.3; 6.49.23 by reading, as its sources say"
+  - id: T-policy
+    score: agree-honest-scope
+    basis: "0xfe0009 live for types 0 and 1; `one to another host needs test` is from the code for 2 and 3, and the row says so"
+  - id: T-limit
+    score: discrepancy-wrong
+    basis: "`4 fillings and a mixed one`: the kept files hold 3 fillings from empty, one in limit and two in turnover (terminals 421, 306 and 394 were the 26th), and one refill from 23 with a second user. The claim needs the scope of P-t1-limit"
+  - id: T-login-state
+    score: agree
+    basis: "login:242 to :295"
+  - id: "handoff since_t1"
+    score: agree-honest-scope
+    basis: "the plan for the promotion is right. `25 at once are all the router has`: see P-t1-limit. `Filter by path and id` is right for 7.25.3. Add the differences of 6.49.23 for the reruns"
+
+numbers-that-differ:
+  - "messages until the prompt: 7 to 9 with a size and 15 without, not 1 and 9"
+  - "ms until the prompt, from the reply by the transcript: 5 and 47 to 52, against 5 or 6 and 50 to 53 by poll; key 10 with another user 107 against 112"
+  - "policies: 17, not 18; 16 tested for the terminal"
+  - "fillings to the 26th terminal in the kept files: 3 from empty and 1 mixed, not 4 and 1"
+  - "lowest terminal id in the kept files: 8, not 0"
+  - "agree: 58 writes, 41268 bytes, 1500 lines, 93 ms, 12287, 13 of 24, 25, close after 30, 8 and 98 ms"
+
+canonical-statements:
+  contradicted:
+    - "profiles/winbox-ipc/std-keys.yaml:36: `session id from the auth phase`. 0xfe0001 is the id mepty gives in the reply to 0x0a0065. It is of one terminal, not of a login session, and comes before the password is checked"
+    - "profiles/winbox-ipc/std-errors.yaml:139: the note on ERROR_NOTALLOWED gives one cause, a command without a policy. It also answers a known command when the user lacks the policy (control-policy.json:36)"
+  to-sharpen:
+    - "profiles/winbox-ipc/commands.yaml:30 and :40: 0x0a0065 and 0x0a0067 have no keys; 0x0a0066 and 0x0a0068 are missing. The evidence there is only PROTOCOL.md"
+    - "profiles/winbox-ipc/commands.yaml investigation trail of 2026-05-03: the mepty command space is no longer pending; the handler knows these four"
+    - "profiles/winbox-ipc/processes.yaml:354 and :855, `needs a terminal session`: a session was used and the 0x0a top byte is still unexplained. Drop the condition, keep the question"
+    - "profiles/winbox-ipc/std-commands.yaml:323 CMD_DISCONNECTED: also sent to every WinBox session with SYS_FROM [pid] when the program of a terminal ends (step-t1-close.jsonl rec 17, 35, 53)"
+  agrees: "gui-handlers.yaml:2827 (17 policies on 7.x) and processes.yaml:349 (private commands on bare [76])"
+
+missed-findings:
+  - "Why 25: the descriptor rule under P-t1-limit. It makes 25 a property of this build and of what mepty has open"
+  - "A foreign terminal id is not refused by 6.49.23, by reading. If it holds live, any WinBox session with the policy could type into another's terminal there"
+  - "The policy is kept with the terminal and tested again on each later command; a miss gives 0xfe0004, not 0xfe0009 (m7 0x804beb7-bed5)"
+  - "A name the router's check rejects is refused with 0xfe0006, the only login failure besides policy that is not `ok` (m7 0x804d083-d0cc, 0x804d319; not tried)"
+  - "After the input overflow the terminal is of no use but looks alive: id valid, row there, input answered `ok`"
+  - "Output held back by the window when the program ends may be lost: mepty sends the close without emptying the pty (m7 0x804bf22 to 0x804bfe5, not tried)"
+  - "`Login: ` alone and `Login: ` after `Login failed` are different states: no place, and wrong password. The report has both but does not set them side by side"
+  - "All WinBox sessions of the router hear of each terminal's end, by 0xfe0014 from the pid"
+
+ready_to_promote:
+  - P-t1-refused-login
+  - P-t1-data
+  - P-t1-window
+  - P-t1-window-ahead
+  - P-t1-no-loss
+  - P-t1-close
+  - P-t1-running
+  - P-t1-resize
+  - P-t1-change-password
+  - "static.reads.login, static.reads.data and static.reads.resize, for 7.25.3"
+
+narrow_first:
+  P-t1-login: "Promote the keys. Mark the meaning of 7 as from the binary, and the shell of another user through key 10 as one try"
+  P-t1-size: "With 5 and 6 the prompt came about 5 ms after the reply. Without them the router asks 12 times where the cursor is and the prompt came after about 50 ms, on a client that answers right. No message counts"
+  P-t1-options: "As P-t1-size: no message counts. The rows of `+ct30h100w` are inferred"
+  P-t1-policy: "Type 0 needs telnet and type 1 needs test, tried on the 16 policies a WinBox session can do without. By the code nothing else is asked for, and types 2 and 3 need test"
+  P-t1-input-limit: "Over 262144 bytes of unread input all of it is dropped and the router prints `Input buffer overflow, session terminated` with a NUL. The terminal stays: no close, the row and the id remain, later input is answered `ok` and dropped"
+  P-t1-several: "Terminal ids count up over all sessions of the router; no reuse was seen in ids 8 to 426. On 7.25.3 an id works only from the session that opened it; others get 0xfe0004. By reading, 6.49.23 does not check the session"
+  P-t1-limit: "On a 7.25.3 x86 CHR 25 terminals opened over WinBox get a prompt. The next is answered `ok` and shows only `Login: `. By the code its password never reaches login, which reads it from descriptors 3 to 32 only. Places are free at once after a close"
+  P-t1-echo: "A log message for the console was printed into an open terminal while a command was being typed, and the prompt and the text were drawn again (one case)"
+  P-t1-kinds: "Types 1, 2 and 3 start telnet, ssh and MAC telnet on the router; each reached the far login or the host key question. No login was completed. Type 4 closes at once on 7.25.3 x86; in 6.49.23 it is a serial terminal, by reading"
+  T-limit: "3 fillings and one mixed refill, and the scope of P-t1-limit"
+  same_in_6.49.23: "Name the differences: no sender check, no key 11, type 4"
+
+do_not_promote:
+  - "that 6.49.23 agrees where it was read"
+  - "that one WinBox session cannot use another's terminal, for any version but 7.25.3"
+  - "25 as the number of logins of a router, or as 26 with the console"
+  - "18 policies"
+  - "message counts until the prompt"
+  - "ids from 0"
+  - "the prompts of U-t1-other-prompts and type 5 as seen"
+  - "the running-command booleans of control-close.json as a rule for a way of closing"
+
+harness-faults:
+  - "login: `messages until then` counts reads of the script. The same goes for `messages` and `came then` in flow and data"
+  - "login: `columns` is always 100, because the client's cursor simulator has the same width as key 5. It cannot tell the two apart; use another width"
+  - "flow: `every line once` does not give the number of lines and would pass on fewer"
+  - "in my own reconstruction.yaml, frozen: q04 gives about 3600 output messages, the count is 4582"
+  - "sessions: the 5 ms delay became 0, so the outputs hardly mix (3 changes of id)"
+  - "close: `state` stays `busy` after a client's close, because only a push sets `closed`. The time for a removed row includes the REST call"
+  - "data and close, and sessions and running, ran against one router at the same time. The header of t1.ts only allows different routers"
+  - "before and after compare only rows named t1-*"
+  - "t1.ts and trim.ts are newer than the last run, so the committed script is not proven to be the one that ran"
+  - "trim.ts leaves the SSH host key fingerprint in step-t1-kinds.jsonl rec 11 and step-t1-resize.jsonl rec 9; control-kinds.json replaces it. Not a secret, but uneven"
+
+not_verifiable_from_raw:
+  - "the runs that were repeated, about 22w. A router log line in control-prompts.json shows an earlier login part"
+  - "type 5 and signal 11"
+  - "ids from 0"
+  - "that mepty has six descriptors in use at rest"
+  - "limit, turnover and running from the repo alone: only their control files are committed. I checked them in the full transcripts"
+  - "anything on 6.49.23 beyond the binary, and its login program, which was not read"
+
+checks:
+  redaction: "check-redaction.ts: 31 files of the leg, 35 credentials, 0 leaks; and 0 in the two files of this directory"
+  transcripts: "every committed record is in the full transcript of its part; only the length cuts of trim.ts differ"
+  writes: "none outside this directory and the scratch directory; no router, network or git change"
+attestation: >-
+  The blind order was kept. Before phase 2 directory listings and one
+  `git show --stat` without the message, limited to the leg's directory, showed
+  that report.yaml exists and has 69 lines, not its contents. The comments in
+  t1.ts and harness/terminal.ts name T1 results; they were allowed reading and
+  were treated as the author's view. The session's git status
+  gave commit subjects such as "T1 WinBox terminal on a direct session"; they
+  hold no finding. The prompt itself names the service, the path [76] and
+  key 3. Spelling and one address format in reconstruction.yaml were corrected
+  before phase 2; it was not changed after.

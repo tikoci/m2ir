@@ -547,46 +547,57 @@ const control = <T>(rel: string) =>
 	}));
 const REMOVEOBJ = 0xfe0006;
 const W4 = "w4-lifetime";
+/** What w4.ts waited for a reply: to a try of `end`, to a read, to `policy`. */
+const [TRY_MS, READ_MS, REMOVE_MS] = [1500, 3000, 1000];
+/** And after a try of `end` returned, for the logout. */
+const LOGOUT_MS = 1000;
 type Sourced = Message & { source: string };
 function linkEndRecords(): object[] {
 	const out: object[] = [];
-	/** The reply to `tx`, and the logouts of `link`, by default in the next second. */
+	/** The reply to `tx` in the time the script waited, and the logouts of `link`. */
 	const after = <T extends Sourced>(
 		all: T[],
 		tx: T,
 		link: number,
-		inTime = (m: T) => m.tMs < tx.tMs + 1000,
+		waitMs: number,
+		/** Given when the reply came or the wait for it ended. */
+		isWatched: (m: T, returned: number) => boolean = () => false,
 	) => {
-		const later = all.filter(
-			(m) =>
-				m.direction === "rx" &&
-				m.seq > tx.seq &&
-				inTime(m) &&
-				m.session === tx.session,
+		const own = all.filter(
+			(m) => m.direction === "rx" && m.seq > tx.seq && m.session === tx.session,
 		);
+		const later = own.filter((m) => m.tMs < tx.tMs + waitMs);
+		// By the id, if the request had one. A link id that has ended is
+		// refused without it, so an error from the same path counts too.
+		const reply =
+			later.find(
+				(m) =>
+					get(tx, SYS_REQID) !== undefined &&
+					get(m, SYS_REQID) === get(tx, SYS_REQID),
+			) ??
+			later.find(
+				(m) =>
+					get(m, SYS_REQID) === undefined &&
+					get(m, SYS_CMD) === undefined &&
+					get(m, SYS_STATUS) === STATUS_ERROR &&
+					get(m, SYS_ERRNO) !== undefined &&
+					same(path(m, SYS_FROM), path(tx, SYS_TO)),
+			);
+		// An error that relay.ts did not take for an answer ended no wait.
+		const taken =
+			reply !== undefined &&
+			(get(reply, SYS_REQID) !== undefined ||
+				isLinkRefusal(reply.decode.entries, path(tx, SYS_TO)));
+		const returned = taken ? reply.tMs : tx.tMs + waitMs;
 		return {
-			// By the id, if the request had one. A link id that has ended is
-			// refused without it, so an error from the same path counts too.
-			reply: part(
-				later.find(
-					(m) =>
-						get(tx, SYS_REQID) !== undefined &&
-						get(m, SYS_REQID) === get(tx, SYS_REQID),
-				) ??
-					later.find(
-						(m) =>
-							get(m, SYS_REQID) === undefined &&
-							get(m, SYS_CMD) === undefined &&
-							get(m, SYS_STATUS) === STATUS_ERROR &&
-							get(m, SYS_ERRNO) !== undefined &&
-							same(path(m, SYS_FROM), path(tx, SYS_TO)),
-					),
-			),
-			logouts: later
+			reply: part(reply),
+			logouts: own
 				.filter(
 					(m) =>
+						isWatched(m, returned) &&
 						get(m, SYS_CMD) === CMD_DISCONNECTED &&
-						path(m, SYS_FROM)[1] === link,
+						// The low byte is cleared in some, as in logoutMs.
+						[link, (link & ~0xff) >>> 0].includes(path(m, SYS_FROM)[1] ?? 0),
 				)
 				.map((m) => ({ afterMs: m.tMs - tx.tMs, ...part(m) })),
 		};
@@ -643,8 +654,14 @@ function linkEndRecords(): object[] {
 			link,
 			row: way.row,
 			request: part(tx),
-			...after(end, tx, link),
-			readAfter: after(end, read, link).reply,
+			...after(
+				end,
+				tx,
+				link,
+				way.case === PUSH ? 0 : TRY_MS, // it waited for no reply to a push
+				(m, returned) => m.tMs < returned + LOGOUT_MS,
+			),
+			readAfter: after(end, read, link, READ_MS).reply,
 		});
 	}
 
@@ -665,7 +682,10 @@ function linkEndRecords(): object[] {
 	if (results.length !== removals.length)
 		throw new Error(`make-fixtures: ${removals.length} removals`);
 	for (const [i, tx] of removals.entries()) {
-		const script = results[i]?.["removed by the script at"] ?? Infinity;
+		// The script leaves the link alone until it removes the row itself or, when
+		// the link has ended, goes on to the next connect.
+		const next = policy.find((m) => m.direction === "tx" && m.seq > tx.seq);
+		const script = results[i]?.["removed by the script at"];
 		const link = path(tx, SYS_TO)[1] ?? 0;
 		const connect = policy.findLast(
 			(m) =>
@@ -673,9 +693,8 @@ function linkEndRecords(): object[] {
 				m.seq < tx.seq &&
 				get(m, SYS_CMD) === CMD_ROMON_CONNECT,
 		);
-		// Without a removal of its own the script watched for 1.5 s at most.
-		const done = after(policy, tx, link, (m) =>
-			script === Infinity ? m.at < tx.at + 1500 : m.at < script,
+		const done = after(policy, tx, link, REMOVE_MS, (m) =>
+			script !== undefined ? m.at < script : m.seq < (next?.seq ?? Infinity),
 		);
 		out.push({
 			kind: "policy",
@@ -783,7 +802,162 @@ write(
 	{
 		...lab,
 		report: `${HERE}/${W4}/report.yaml`,
-		note: "decoded M2 entries. A null reply means none came in 1 s. In agent-check each pair is the ms since the last new data of [the target, the agent] on one open link; `ended` and `kept` are the links the agent ended and left at that moment",
+		note: "decoded M2 entries. A null reply means none came while the script waited: 1.5 s for a client-request, none for a push, 1 s for a policy. In agent-check each pair is the ms since the last new data of [the target, the agent] on one open link; `ended` and `kept` are the links the agent ended and left at that moment",
 	},
 	linkEndRecords(),
+);
+
+// ── the WinBox terminal ──────────────────────────────────────────────────
+const T1 = "t1-terminal";
+const [TERMINAL_LOGIN, TERMINAL_CLOSE, TERMINAL_DATA, TERMINAL_RESIZE] = [
+	0x0a0065, 0x0a0066, 0x0a0067, 0x0a0068,
+];
+const [BYTES, COUNT, STD_ID] = ["0x000002", "0x000003", "0xfe0001"];
+
+function terminalRecords(): object[] {
+	const out: object[] = [];
+	const step = (part: string) => jsonl<Message>(`${T1}/step-t1-${part}.jsonl`);
+	type Sent = ReturnType<typeof step>[number];
+	const command = (m: Message) => get(m, SYS_CMD);
+	const slim = (m: Sent | undefined) =>
+		m ? { entries: m.decode.entries, source: m.source } : null;
+	const replyTo = (rows: Sent[], tx: Sent) =>
+		get(tx, SYS_REQID) === undefined
+			? undefined
+			: rows.find(
+					(m) =>
+						m.seq > tx.seq &&
+						m.session === tx.session &&
+						m.direction === "rx" &&
+						get(m, SYS_REQID) === get(tx, SYS_REQID),
+				);
+	const exchange = (kind: string, name: string, rows: Sent[], tx: Sent) =>
+		out.push({
+			kind,
+			case: name,
+			request: slim(tx),
+			reply: slim(replyTo(rows, tx)),
+		});
+	const sent = (rows: Sent[], cmd: number) =>
+		rows.filter((m) => m.direction === "tx" && command(m) === cmd);
+
+	// Logins: what was sent, the reply, and what the terminal then showed.
+	const logins = step("login");
+	for (const c of control<{
+		case: string;
+		state: string;
+		colored?: boolean;
+		"cursor questions"?: number;
+	}>(`${T1}/control-login.json`)) {
+		const tx = sent(logins, TERMINAL_LOGIN).find((m) => m.session === c.case);
+		if (!tx) throw new Error(`no login for ${c.case}`);
+		out.push({
+			kind: "login",
+			case: c.case,
+			request: slim(tx),
+			reply: slim(replyTo(logins, tx)),
+			state: c.state,
+			colored: c.colored,
+			questions: c["cursor questions"],
+		});
+	}
+
+	const policies = step("policy");
+	for (const tx of sent(policies, TERMINAL_LOGIN))
+		exchange("policy", tx.session, policies, tx);
+
+	const resizes = step("resize");
+	const sizes = control<{ columns: number; "lines on a page": number }>(
+		`${T1}/control-resize.json`,
+	);
+	sent(resizes, TERMINAL_RESIZE).forEach((tx, i) => {
+		const shown = sizes[i + 1];
+		out.push({
+			kind: "resize",
+			request: slim(tx),
+			reply: slim(replyTo(resizes, tx)),
+			shown: { columns: shown?.columns, lines: shown?.["lines on a page"] },
+		});
+	});
+
+	const foreign = step("sessions");
+	for (const tx of foreign.filter(
+		(m) =>
+			m.direction === "tx" && / another connection|nobody/.test(m.note ?? ""),
+	)) {
+		// The reply that gave the id, to the session that opened the terminal.
+		const opening = sent(foreign, TERMINAL_LOGIN)
+			.map((m) => replyTo(foreign, m))
+			.find((m) => m && get(m, STD_ID) === get(tx, STD_ID));
+		out.push({
+			kind: "not-mine",
+			case: tx.note,
+			session: tx.session,
+			openedBy: opening?.session ?? null,
+			opened: slim(opening),
+			request: slim(tx),
+			reply: slim(replyTo(foreign, tx)),
+		});
+	}
+
+	const closes = step("close");
+	for (const c of control<{
+		case: string;
+		state: string;
+		"rows left": string[];
+	}>(`${T1}/control-close.json`)) {
+		const rows = closes.filter((m) => m.session === c.case);
+		const tx = sent(rows, TERMINAL_CLOSE)[0];
+		out.push({
+			kind: "close",
+			case: c.case,
+			request: slim(tx),
+			reply: tx ? slim(replyTo(rows, tx)) : null,
+			pushed: slim(
+				rows.find((m) => m.direction === "rx" && command(m) === TERMINAL_CLOSE),
+			),
+			rowsLeft: c["rows left"],
+		});
+	}
+
+	// One terminal with a long output: every message with bytes or a count, as
+	// [direction, bytes, count]. The first of each kind is also given whole.
+	const all = step("flow");
+	const flow = all.filter((m) => command(m) === TERMINAL_DATA);
+	const opening = all.find((m) => command(m) === TERMINAL_LOGIN) as Sent;
+	const size = (m: Message) => {
+		const v = get(m, BYTES);
+		if (typeof v !== "string") return 0;
+		const cut = /\.\.\. (\d+) bytes$/.exec(v);
+		return cut ? Number(cut[1]) : (v.length - "hex:".length) / 2;
+	};
+	out.push({
+		kind: "window",
+		opened: slim(replyTo(all, opening)),
+		output: slim(flow.find((m) => m.direction === "rx")),
+		input: slim(flow.find((m) => m.direction === "tx" && size(m) > 0)),
+		acknowledgement: slim(
+			flow.find((m) => m.direction === "tx" && size(m) === 0),
+		),
+		id: get(flow[0] as Message, STD_ID),
+		messages: flow.map((m) => [m.direction, size(m), get(m, COUNT) ?? null]),
+		source: `${flow[0]?.source} and the lines after it`,
+	});
+
+	for (const c of control<{ case: string; state?: string; output?: string }>(
+		`${T1}/control-kinds.json`,
+	))
+		out.push({ kind: "connection-type", ...c });
+	for (const c of control<object>(`${T1}/control-limit.json`))
+		out.push({ kind: "limit", ...c });
+	return out;
+}
+write(
+	"fixtures/winbox-ipc/7.25.3-terminal.jsonl",
+	{
+		...lab,
+		report: `${HERE}/${T1}/report.yaml`,
+		note: "decoded M2 entries of the WinBox terminal on a direct session. Passwords are `<redacted>`. Output over 128 bytes outside `window` is cut to its first 32 and its length",
+	},
+	terminalRecords(),
 );

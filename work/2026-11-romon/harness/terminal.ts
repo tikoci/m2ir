@@ -1,8 +1,7 @@
 /**
  * Native client for the WinBox terminal (mepty, #25), on a direct session or
- * through a relay link. Field numbers come from tik4net's client (S11) and
- * are what T1 tests; m2ir's bootstrap notes put columns, rows and type at keys
- * 5 to 7 instead.
+ * through a relay link. The fields are those T1 grounded
+ * (proof/t1-terminal/report.yaml).
  *
  * It never answers the change-password prompt: two matching lines typed there
  * set a password. `state` reports the prompt and the caller decides.
@@ -25,6 +24,7 @@ import type { AgentSession } from "./relay.ts";
 export const TERMINAL = 76;
 export const CMD_TERMINAL_CLOSE = 0x0a0066;
 export const CMD_TERMINAL_DATA = 0x0a0067;
+export const CMD_TERMINAL_RESIZE = 0x0a0068;
 const SESSION_ID = 0xfe0001;
 
 export function terminalLoginFields(o: {
@@ -35,16 +35,16 @@ export function terminalLoginFields(o: {
 }): EncEntry[] {
 	return [
 		encStr(1, o.pass),
-		encStr(2, o.type),
-		encU32(3, o.columns),
-		encU32(4, o.rows),
+		encU32(5, o.columns),
+		encU32(6, o.rows),
+		encStr(7, o.type),
 	];
 }
 
 /**
- * Just enough of a VT100 to answer the router's size probe: it moves the
- * cursor to an edge and asks where it is. A fixed answer makes it probe for
- * ever.
+ * Just enough of a VT100 to answer the router's size probe, which comes only
+ * when the login names no size: it moves the cursor to an edge and asks where
+ * it is. A fixed answer makes it probe for ever.
  */
 export class CursorProbe {
 	private row = 1;
@@ -124,13 +124,15 @@ export type TerminalState =
 	| "prompt"
 	| "change-password"
 	| "password"
+	/** The password in the login message was wrong or missing. */
+	| "login"
 	| "closed"
 	| "busy";
 
 export class Terminal {
 	/** Everything the router printed, escape sequences included. */
 	output = "";
-	/** Payload bytes received: the acknowledgement tik4net describes. */
+	/** Payload bytes received, which is what key 3 acknowledges. */
 	received = 0;
 	closedByRouter = false;
 	private readonly probe: CursorProbe;
@@ -170,9 +172,10 @@ export class Terminal {
 		if (outcome.status !== "ok") return { terminal: null, outcome };
 		const id = findEntry(outcome.reply, SESSION_ID)?.value;
 		if (typeof id !== "number") return { terminal: null, outcome };
-		const terminal = new Terminal(session, path, id, columns, rows);
-		await terminal.acknowledge(0);
-		return { terminal, outcome };
+		return {
+			terminal: new Terminal(session, path, id, columns, rows),
+			outcome,
+		};
 	}
 
 	get state(): TerminalState {
@@ -181,6 +184,7 @@ export class Terminal {
 		// `>` alone is not enough: "new password>" also ends with it.
 		if (/(?:new|repeat new) password>$/.test(screen)) return "change-password";
 		if (/password:$/i.test(screen)) return "password";
+		if (/(?:^|\n)Login:$/.test(screen)) return "login";
 		return /\] >$|\] \S*>$/.test(screen) ? "prompt" : "busy";
 	}
 
@@ -195,7 +199,7 @@ export class Terminal {
 		]);
 	}
 
-	/** A data message with no input: acknowledges output and asks for more. */
+	/** A data message with no input: acknowledges output, which lets more come. */
 	acknowledge(count = this.received): Promise<void> {
 		return this.session.send(
 			this.message(CMD_TERMINAL_DATA, [encU32(3, count)]),
@@ -213,6 +217,29 @@ export class Terminal {
 				encU32(3, count),
 			]),
 			"terminal input",
+		);
+	}
+
+	/**
+	 * Stop a running command: Ctrl-C, then wait for `interrupted` and the prompt
+	 * after it. A prompt alone can be the old one or part of the command's echo.
+	 * "busy" means that this was not seen, also when the command had just ended.
+	 */
+	async interrupt(timeoutMs: number): Promise<TerminalState> {
+		const at = this.output.length;
+		await this.type("\x03");
+		const stopped = () => /\binterrupted\r\n/.test(this.output.slice(at));
+		const state = await this.readUntil(
+			(s) => s === "closed" || (s !== "busy" && stopped()),
+			timeoutMs,
+		);
+		return state === "closed" || stopped() ? state : "busy";
+	}
+
+	resize(columns: number, rows: number): Promise<void> {
+		return this.session.send(
+			this.message(CMD_TERMINAL_RESIZE, [encU32(5, columns), encU32(6, rows)]),
+			`terminal resize ${columns}x${rows}`,
 		);
 	}
 

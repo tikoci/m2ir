@@ -318,28 +318,63 @@ terminal:
   - id: T-login-fields
     claim: "0x0a0065 to [76]: password at key 1, terminal type at 2, columns at 3, rows at 4; the session id comes back at 0xfe0001"
     sources: [S11]
-    status: candidate
+    status: contradicted
     tested_by: T1
+    result: "password at 1 and the id at 0xfe0001 hold; 2, 3 and 4 are ignored, live and in the binary (T1, control-login.json)"
   - id: T-login-fields-bootstrap
     claim: "columns, rows and terminal type are at keys 5 to 7"
     sources: ["m2ir bootstrap notes, issue #25"]
     conflicts_with: T-login-fields
-    status: candidate
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/terminal.yaml messages.login"
     tested_by: T1
+    result: "columns 5, rows 6, type 7, connection type 8; one left out at a time (T1, control-login.json), and the same in the binary"
   - id: T-data
     claim: "0x0a0067 in both directions: bytes at key 2, session id at 0xfe0001; from the client key 3 acknowledges"
     sources: [S11]
-    status: candidate
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/terminal.yaml messages.data"
     tested_by: T1
+    result: "holds; input must be raw bytes, and key 3 may be left out (T1, control-data.json, control-flow.json)"
   - id: T-acknowledge
     claim: "key 3 is the running total of terminal bytes received; output stops about 8 KB past it"
     sources: [S11]
-    status: candidate
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/terminal.yaml window"
     tested_by: T1
+    result: "8193 bytes not acknowledged stop the output, 8192 do not; the binary compares with 0x2000 (T1, control-flow.json)"
   - id: T-close
     claim: "0x0a0066 closes the session, and the router sends it when the shell ends"
     sources: [S11]
-    status: candidate
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/terminal.yaml closing"
+    tested_by: T1
+    result: "both hold for the terminal; the WinBox session stays. The router also sends it when the terminal's row is removed, not when the client closes (T1, control-close.json)"
+  - id: T-resize
+    claim: "0x0a0068 with columns at 5 and rows at 6 resizes a running terminal; one of them missing or 0 is ignored with an ok"
+    sources: ["proof/t1-terminal", "7.25.3 and 6.49.23 nova/bin/mepty"]
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/terminal.yaml messages.resize"
+    tested_by: T1
+  - id: T-policy
+    claim: "a local terminal needs the policy telnet, one to another host needs test; refused with 0xfe0009"
+    sources: ["proof/t1-terminal", "7.25.3 and 6.49.23 nova/bin/mepty"]
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/terminal.yaml policies"
+    tested_by: T1
+    result: "test shown for connection type 1 only"
+  - id: T-limit
+    claim: "25 terminals opened over WinBox get a prompt, of all users together; the next is answered ok and prints only `Login: `"
+    sources: ["proof/t1-terminal"]
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/terminal.yaml limit"
+    tested_by: T1
+    result: "3 fillings and one refill with two users, on one 7.25.3 CHR. login takes the password from descriptors 3 to 32 only (binary), which explains the number"
+  - id: T-login-state
+    claim: "the reply to a terminal login says nothing about the password: a refused one is answered ok with an id, and `Login failed` comes as output about 1 s later"
+    sources: ["proof/t1-terminal"]
+    status: promoted
+    promoted_to: "profiles/winbox-ipc/terminal.yaml refused-login"
     tested_by: T1
 
 cdb:

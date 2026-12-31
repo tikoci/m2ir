@@ -1,0 +1,83 @@
+{
+	"cases": [
+		{
+			"case": "a user with a password",
+			"login": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "prompt",
+			"output": " 07:02:46 system,error,critical login failure for user t1-login from 10.0.2.2 via winbox\r\n2026-12-31 07:02:47 system,error,critical login failure for user t1-login from 10.0.2.2 via winbox\r\n2026-12-31 07:02:48 system,error,critical login failure for user t1-login from 10.0.2.2 via winbox\r\n2026-12-31 07:02:55 system,error,critical login failure for user t1-policy from 10.0.2.2 via winbox\r\n\r\r\r[t1-prompts@romon-agent] >",
+			"after Ctrl-C": [
+				"prompt",
+				"\r\n\r\r\r\r\u001b[9999B\u001b[K[\u001b[m\u001b[36mt1-prompts\u001b[m@\u001b[m\u001b[32mromon-agent\u001b[m] > "
+			]
+		},
+		{
+			"case": "a user without a password",
+			"login": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "prompt",
+			"output": ":46 system,error,critical login failure for user t1-login from 10.0.2.2 via winbox\r\n2026-12-31 07:02:47 system,error,critical login failure for user t1-login from 10.0.2.2 via winbox\r\n2026-12-31 07:02:48 system,error,critical login failure for user t1-login from 10.0.2.2 via winbox\r\n2026-12-31 07:02:55 system,error,critical login failure for user t1-policy from 10.0.2.2 via winbox\r\n\r\r\r[t1-prompts-empty@romon-agent] >",
+			"after Ctrl-C": [
+				"prompt",
+				"\r\n\r\r\r\r\u001b[9999B\u001b[K[\u001b[m\u001b[36mt1-prompts-empty\u001b[m@\u001b[m\u001b[32mromon-agent\u001b[m] > "
+			]
+		},
+		{
+			"case": "a user whose password has expired",
+			"login": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "change-password",
+			"output": "cal login failure for user t1-login from 10.0.2.2 via winbox\r\n2026-12-31 07:02:47 system,error,critical login failure for user t1-login from 10.0.2.2 via winbox\r\n2026-12-31 07:02:48 system,error,critical login failure for user t1-login from 10.0.2.2 via winbox\r\n2026-12-31 07:02:55 system,error,critical login failure for user t1-policy from 10.0.2.2 via winbox\r\n\r\nChange your password (Ctrl-C to skip)\r\n\r\r\rnew password>",
+			"after Ctrl-C": [
+				"prompt",
+				"\r\n\r\r\r\r\u001b[9999B\u001b[K[\u001b[m\u001b[36mt1-prompts-expired\u001b[m@\u001b[m\u001b[32mromon-agent\u001b[m] > "
+			]
+		},
+		{
+			"case": "a failed login elsewhere, while a command is being typed",
+			"output of this terminal": "\r\u001b[K07:03:44 echo: system,error,critical login failure for user t1-prompts from 10.0.2.2 via winbox\u001b[K\r\n\r\u001b[9999B[\u001b[m\u001b[36mt1-prompts\u001b[m@\u001b[m\u001b[32mromon-agent\u001b[m] > \u001b[m\u001b[36m:\u001b[m\u001b[35mput\u001b[m half",
+			"state": "busy"
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		]
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		]
+	},
+	"writes": 7
+}

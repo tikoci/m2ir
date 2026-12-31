@@ -5,9 +5,9 @@
 #   * a handler-private u32 dispatched via slot 19 cmdUnknown(msg, cmd)
 #     on v6 (v7: slot 24 cmdUnknown; see std-commands.yaml
 #     dispatch-model slot-map-v7 — "slot 19" is v6-only vocabulary,
-#     v7 shifts the Handler vtable past slot 12): process_id-prefixed values
-#     (top byte = process_id, low 16 bits the handler-local opcode,
-#     e.g. 0x0A0065 = mepty login), small integers, 0x100xx values, or
+#     v7 shifts the Handler vtable past slot 12): prefixed values (low 16
+#     bits the opcode; the top byte was taken for the process id, but
+#     0x0A0065 = mepty login goes to process 0x4c), small integers, 0x100xx values, or
 #     0x60001/0x70001-style codes — opaque per handler, no global
 #     set<<16|cmd scheme; or
 #   * a legacy u8-encoded short-form value (cmdGet=7, cmdOpen=5, ...) used
@@ -23,27 +23,55 @@ schema-version: 0.1
 profile: winbox-ipc
 appears-in: { field: 0xff0007, name: SYS_CMD }
 
-# ── handler-private (process_id-prefixed u32 values) ────────────────────
+# ── handler-private (prefixed u32 values) ────────────────────
 handler-private:
   0x0a0065:
     canonical-name: meptyLogin
-    process-id: 0x0a
+    process-id: 0x4c
     process-name: mepty
     confidence: documented
     evidence:
       - source: code
         ref: "this project's PROTOCOL.md and working code"
-    notes: "Project-named; consistent with the process_id=0x0a convention. VERSION-SCOPED: the 6.49.23 loader map assigns 0x0a to discover (mepty = 0x4c) — the 0x0a command top byte is a fossil or shared dispatch, not the v6 mepty id. See processes.yaml 0x0a/0x4c."
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-terminal.jsonl; keys and behavior in terminal.yaml"
+    notes: "Project-named. Sent to [76], and the 6.49.23 loader map assigns 0x4c to mepty and 0x0a to discover, so the 0x0a at the top of the command is not the process id. What it is stays open, see processes.yaml 0x4c."
+
+  0x0a0066:
+    canonical-name: meptyClose
+    process-id: 0x4c
+    process-name: mepty
+    confidence: documented
+    evidence:
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-terminal.jsonl; keys and behavior in terminal.yaml"
+      - source: code
+        ref: "RouterOS 7.25.3 and 6.49.23 x86 nova/bin/mepty; see work/2026-11-romon/proof/t1-terminal/report.yaml"
+    notes: "Named cmd_logout in the debug texts of both builds. Sent by either side. For the 0x0a see meptyLogin above."
 
   0x0a0067:
     canonical-name: meptyData
-    process-id: 0x0a
+    process-id: 0x4c
     process-name: mepty
     confidence: documented
     evidence:
       - source: code
         ref: "this project's PROTOCOL.md"
-    notes: "Same 0x0a version-scoping as meptyLogin above — see processes.yaml 0x0a/0x4c."
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-terminal.jsonl; keys and behavior in terminal.yaml"
+    notes: "For the 0x0a see meptyLogin above."
+
+  0x0a0068:
+    canonical-name: meptyResize
+    process-id: 0x4c
+    process-name: mepty
+    confidence: documented
+    evidence:
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-terminal.jsonl; keys and behavior in terminal.yaml"
+      - source: code
+        ref: "RouterOS 7.25.3 and 6.49.23 x86 nova/bin/mepty; see work/2026-11-romon/proof/t1-terminal/report.yaml"
+    notes: "Named cmd_winch in the debug texts of 6.49.23. For the 0x0a see meptyLogin above."
 
 # ── slot-19 private sub-commands (first-party) ─────────────────────────────
 # SYS_CMD values outside 0xfe0000-0xfe0016 reach slot 19 cmdUnknown.
@@ -219,3 +247,8 @@ investigation-trail:
       dispatch-model slot-map-v7; per-link citations in
       work/2026-11-winbox-attributes/proof/F0b-slot19/report.yaml,
       blind-corroborated by proof/F-reviewer/report.yaml.
+  - date: 2026-12-30
+    finding: |
+      The mepty catalog is complete for 7.25.3 and 6.49.23: the handler knows
+      0x0a0065 to 0x0a0068 and nothing else (both binaries read, 0x0a0069
+      refused live on 7.25.3). Keys and behavior in terminal.yaml.

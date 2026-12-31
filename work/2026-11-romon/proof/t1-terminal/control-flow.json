@@ -1,0 +1,181 @@
+{
+	"cases": [
+		{
+			"case": "nothing sent",
+			"acknowledged": 687,
+			"received before": 687,
+			"not acknowledged before": 0,
+			"came then": [
+				365,
+				669,
+				754,
+				598,
+				1439,
+				621,
+				1890,
+				1863
+			],
+			"not acknowledged after": 8199
+		},
+		{
+			"case": "still nothing",
+			"acknowledged": 687,
+			"received before": 8886,
+			"not acknowledged before": 8199,
+			"came then": [],
+			"not acknowledged after": 8199
+		},
+		{
+			"case": "8193 left",
+			"acknowledged": 693,
+			"received before": 8886,
+			"not acknowledged before": 8193,
+			"came then": [],
+			"not acknowledged after": 8193
+		},
+		{
+			"case": "8192 left",
+			"acknowledged": 694,
+			"received before": 8886,
+			"not acknowledged before": 8192,
+			"came then": [
+				4095
+			],
+			"not acknowledged after": 12287
+		},
+		{
+			"case": "all",
+			"acknowledged": 12981,
+			"received before": 12981,
+			"not acknowledged before": 0,
+			"came then": [
+				12285
+			],
+			"not acknowledged after": 12285
+		},
+		{
+			"case": "one too many",
+			"acknowledged": 25267,
+			"received before": 25266,
+			"not acknowledged before": -1,
+			"came then": [],
+			"not acknowledged after": -1
+		},
+		{
+			"case": "a million too many",
+			"acknowledged": 1025266,
+			"received before": 25266,
+			"not acknowledged before": -1000000,
+			"came then": [],
+			"not acknowledged after": -1000000
+		},
+		{
+			"case": "all, after that",
+			"acknowledged": 25266,
+			"received before": 25266,
+			"not acknowledged before": 0,
+			"came then": [
+				12285
+			],
+			"not acknowledged after": 12285
+		},
+		{
+			"case": "count of zero",
+			"acknowledged": 0,
+			"received before": 37551,
+			"not acknowledged before": 37551,
+			"came then": [],
+			"not acknowledged after": 37551
+		},
+		{
+			"case": "all, after zero",
+			"acknowledged": 37551,
+			"received before": 37551,
+			"not acknowledged before": 0,
+			"came then": [
+				12285
+			],
+			"not acknowledged after": 12285
+		},
+		{
+			"case": "a data message without key 3",
+			"answer": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"not acknowledged before": 12285,
+			"came then": []
+		},
+		{
+			"case": "all, after that one",
+			"acknowledged": 49836,
+			"received before": 49836,
+			"not acknowledged before": 0,
+			"came then": [
+				12285
+			],
+			"not acknowledged after": 12285
+		},
+		{
+			"case": "100 too many while quiet, then a long output",
+			"came then": [
+				314,
+				538,
+				624,
+				598,
+				338,
+				981,
+				1890,
+				27,
+				1377,
+				1620
+			],
+			"not acknowledged after": 8207
+		},
+		{
+			"case": "100000 too many while quiet, then a long output",
+			"came then": [
+				256
+			],
+			"not acknowledged after": -99744
+		},
+		{
+			"case": "acknowledged after every message",
+			"state": "prompt",
+			"every line once": true,
+			"bytes": 41268,
+			"ms": 93
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		]
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		]
+	},
+	"writes": 2
+}

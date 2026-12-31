@@ -16,10 +16,10 @@ import { field, isRomon } from "../../harness/overlay.ts";
 import { parsePcap } from "../../harness/pcap.ts";
 import {
 	clockOffset,
-	JITTER_MS,
 	type Link,
 	linksOf,
 	messagesOf,
+	REACH_MS,
 	state,
 } from "./client-side.ts";
 
@@ -192,7 +192,7 @@ const clock = (t: number) => new Date(t * 1000).toISOString().slice(11, 23);
 function linkOf(s: Stream, links: Link[], offset: number): Link {
 	const at = s.opened * 1000 - offset;
 	const own = links.filter(
-		(l) => at > l.asked - JITTER_MS && at < l.answered - JITTER_MS,
+		(l) => at >= l.asked - REACH_MS && at < l.answered - REACH_MS,
 	);
 	if (!own[0] || own.length > 1)
 		throw new Error(`ends: ${own.length} links for the stream of ${clock(s.opened)}`);

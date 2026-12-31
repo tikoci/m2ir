@@ -1,0 +1,80 @@
+# cspell:ignore telser openpty mepty winsize TIOCSWINSZ mactel UNKNOWNID NOTALLOWED xfffffffe libumsg
+complete: true
+date: 2026-12-30
+worker: coordinator
+leg: T1-terminal
+verdict: "COMPLETE 58w+0r in the kept files, reviewed (ACCEPT WITH CORRECTIONS, proof/t1-reviewer) and corrected: the four messages of the WinBox terminal on a direct session, the 8192-byte window, seven ways it closes, resize, the 25 terminals that get a prompt, and what a client meets instead of one. Read in the binary first, then tried on 7.25.3"
+spend: { approved: "none set, own CHRs", spent: "58w+0r in the kept runs (login 4, policy 25, data 2, flow 2, close 4, sessions 2, limit 4, turnover 2, running 2, resize 2, prompts 7, kinds 2), about 22w for runs that were repeated, 10w for the lab, 26w on a second lab and 10w to set it up, 8w for the two guards of w4.ts. Sessions were not counted" }
+tooling:
+  script: "t1.ts, one part per run, on harness/leg.ts and harness/terminal.ts; trim.ts cuts the transcripts for the repo"
+  shape: "each part has users of its own name, removed after it; before and after are equal in every kept file. Raw output went no further than the transcripts"
+  validation: "the commands each part declares passed centrs explain (explain-*.json, and the user add, the same in every part); what was typed into the terminals was not checked"
+coverage: "direct sessions to x86 CHRs, RouterOS 7.25.3; two sessions in sessions and limit. data ran beside close and sessions beside running on one router; no result was found that this changes. The binary of 6.49.23 was read, not run"
+static:
+  method: "objdump of nova/bin/mepty, both files as listed in source-inventory.yaml: 7.25.3 x86 (sha256 c9492998...) and 6.49.23 x86 (28c497f7...); text of nova/bin/login from routeros-7.25.3.npk (sha256 6b7c3d80...)"
+  names: "6.49.23 logs its commands: cmd_login 0x0a0065, cmd_logout 0x0a0066, cmd_put 0x0a0067, cmd_winch 0x0a0068. 7.25.3 logs the first two"
+  reads:
+    login: "strings 1, 7, 9 and 10, u32 5, 6 and 8, message 11 with 8 to 13 inside; from the system keys the user 0xff000a, the policy 0xff000b and the sender. Keys 2, 3 and 4 are not read"
+    data: "u32 3 with the last value as default, raw 2. Output is read from the shell in pieces of up to 4096 bytes; it stops when sent minus acknowledged is over 0x2000, compared without a sign, and only a data message starts it again"
+    resize: "u32 6 and 5 into winsize, then TIOCSWINSZ; skipped when either is 0"
+    who: "on 7.25.3 every command but the login looks the id up together with the sender and the policy, and answers 0xfe0004 when one of them does not fit (0x804be76). The policy is so tested again on each command"
+    refused_name: "a user name the check of the router rejects is answered 0xfe0006 (0x804d083); not tried"
+    held_output: "when the shell ends, mepty sends the close without reading what the window still holds back, so that output may be lost (0x804bf22); not tried"
+  same_in_6.49.23: "the four commands, the policy test, the window, the input limit, the resize keys, the error numbers and login keys 1 and 5 to 10"
+  differs_in_6.49.23: "the id is looked up with the policy but without the sender (0x804b296), so another session's id should work there; key 11 is not read; type 4 starts /nova/bin/telser, a serial terminal (0x804b7f4)"
+proven:
+  - "P-t1-login: 0x0a0065 to [76] takes the password at 1, columns at 5, rows at 6, the terminal type at 7 and the connection type at 8; the reply has the id at 0xfe0001. Without 7 or 8 it works the same; without 5 or 6 the router asks the terminal for its size (login, one key left out at a time). The user is that of the WinBox session, or the one in key 10 with its own password in key 1"
+  - "P-t1-size: with 5 and 6 the banner and the prompt came 5 or 6 ms after the reply, 112 ms in the one login as another user. Without them the router asks 12 times where the cursor is, and the prompt came after 50 to 53 ms, on a client that answers right"
+  - "P-t1-options: login options go with the WinBox login name or with key 10. `+c` turns color off but also makes 5 and 6 useless, so the questions come back. `+ct30h100w` gives no color, 30 rows, 100 columns and no questions, after 5 ms; the rows show only by the empty lines before the banner. It wins over 5 and 6 (login)"
+  - "P-t1-refused-login: a wrong or missing password is answered `ok` with an id all the same. About 1 s later the terminal prints `Login failed, incorrect username or password` and `Login: ` (login, 3 cases)"
+  - "P-t1-policy: a terminal needs the policy telnet, and nothing else but the winbox policy of the session: `winbox only` and `winbox and local` get 0xfe0009, and of the 16 other policies, left out one at a time, only telnet does. That telnet and winbox alone are enough is from the code. Connection type 1 needs test instead. Types 2 and 3 have the same test in the code and were not tried without it (policy)"
+  - "P-t1-data: 0x0a0067 both ways, bytes at 2, id at 0xfe0001. The router sends it without a request id, 4095 bytes at most in what was seen, and starts right after the login, with nothing sent to it. Input must be raw bytes: as a string it is answered `ok` and ignored. A request id gets an empty answer, none is needed. Key 3 may be left out (data)"
+  - "P-t1-window: key 3 is the number of output bytes received. With 8193 bytes not acknowledged nothing comes, with 8192 one more piece does. Unacknowledged output stops a little past 8192, at 12287 at most in what was seen. An acknowledgement of everything started it again each time, four of four (flow)"
+  - "P-t1-window-ahead: a count that is too high by one keeps a stopped terminal stopped, as does one too high by a million, or 0 when more than 8192 bytes were sent. On a quiet terminal 100 too many did no harm, 100000 too many stopped a long output after its first message. The right count mends all of it. By the code a count is only looked at when a piece has been sent or a data message comes, as u32 sent minus count against 8192 (0x804bd6a, 0x804d428) (flow)"
+  - "P-t1-no-loss: acknowledged after every read, 1500 numbered lines came complete and in order, 41268 bytes, counted after another 200 ms. The 20 ms batch of reads that had the start of line 1500 ended after 93 ms (flow)"
+  - "P-t1-input-limit: input the shell does not read is kept up to 256 KB. Then the router prints `Input buffer overflow, session terminated` and a NUL byte, sends no close, and the terminal's row stays. By the code the shell lives on, what was not read is dropped, and later input is answered `ok` and dropped too: the client has to close it (data, one try; the size is from the code, the ninth message of 32 KB did it)"
+  - "P-t1-close: 0x0a0066 with the id ends the terminal, not the session: its row was gone when read, after 0.8 s and one more request, the WinBox session goes on, and a second one gets 0xfe0004. With a request id it is answered, in 1 ms; no push follows. /quit and Ctrl-D end the shell, and the router then sends 0x0a0066 itself, 30 and 8 ms later. Removing the terminal's row in /user/active does the same, 98 ms later. Removing the session's row, or closing the socket, ends both rows; no message tells the closed session. Every other WinBox session gets 0xfe0014 from the process id when a terminal's program ends (close, one try each; the 98 ms include the REST call)"
+  - "P-t1-running: a command that runs when its terminal is closed may go on or not: `:delay 2s` followed by a log line was in the log in 13 of 24 cases, closed with and without a request id, 50 and 400 ms after typing. On the second lab, with the ways taken in turn, it was 19 of 36 with a request id and 18 of 36 without; by delay 7 and 10 of 18 at 50 ms, 12 and 8 of 18 at 400 ms. After Ctrl-C it was 0 of 36. The script would have taken an old prompt too; in the third run, whose transcript is kept, `interrupted` and a new prompt came before the close in 12 of 12. A client that must stop a command does that first (running, control-rerun.json)"
+  - "P-t1-several: ids count up for the whole router; none came twice among 8 to 426. Two terminals of one connection send mixed messages, told apart by the id. Another connection gets 0xfe0004 for input, resize and close with an id that is not its own, the same as for one nobody has (sessions)"
+  - "P-t1-limit: 25 terminals opened over WinBox get a prompt, of two users together. The next one is answered `ok` and prints only `Login: `, with no reason, and stays so when others close. By the code it is no limit set on purpose: mepty hands the password to login on a pipe, and login takes it only from descriptors 3 to 32 (login 0x806434b). The 26th gets a higher one, so login asks for the user itself. It holds a place itself: with 23 at a prompt and 2 at `Login: ` a new one failed, and when those 2 were closed two new ones worked and the third did not (limit). A place is free at once after a close or /quit: 60 one after the other worked, and one new one right after all 25 were ended, by /quit and by close; a later filling reached 25 again (turnover). WinBox logins still work meanwhile"
+  - "P-t1-resize: 0x0a0068 with columns at 5 and rows at 6 changes both for the running shell: the line editor and the pager followed in 3 of 3 changes. With one of them missing, or 0, it is answered `ok` and nothing changes (resize)"
+  - "P-t1-change-password: a user whose password has expired gets, after the banner, `Change your password (Ctrl-C to skip)` and `new password> `; Ctrl-C led to the prompt. A user of the group full without a password got no such question (prompts)"
+  - "P-t1-echo: a message for the console came into an open terminal while a command was being typed, one case: the line is cleared, `<time> echo: <topics> <text>` printed, and the prompt with the typed text again. New critical log lines also come with the banner (prompts)"
+  - "P-t1-kinds: connection type 1 opens telnet, 2 ssh and 3 MAC-telnet from the router to the address in key 9, with the user in key 10 for ssh. ssh first asks `do you want to trust this host key? <y/n>`. Type 4 closes at once. No login was completed over any of them (kinds)"
+disproven:
+  - "T-login-fields, tik4net's type at 2, columns at 3 and rows at 4: they are ignored, and its client works because it answers the size questions"
+  - "that a client must send a ready signal, a data message with count 0, before output comes (the bootstrap protocol notes)"
+  - "that key 3 counts the bytes the client has sent, as the bootstrap protocol notes have it for input: the same field acknowledges output there too"
+unresolved:
+  - "U-t1-versions: 6.49.23 and 7.26 were not run. The code of 6.49.23 agrees but for differs_in_6.49.23. Next: t1.ts login, flow, close and sessions on both, in version-reruns; sessions shows whether 6.49.23 takes another session's id"
+  - "U-t1-command-number: why the commands begin with 0x0a and the path is 0x4c. Nothing in the binary says; it compares the whole number"
+  - "U-t1-limit-others: whether terminals of type 1 to 3 take from the 25. By the code they hold a pty of mepty, so they should. Logins over ssh, telnet or the console hold none there. Not tried"
+  - "U-t1-running: what decides whether a command goes on. With all requests before all pushes it was 20 and 9 of 24, with the ways taken in turn 19 and 18 of 36, so no effect of the request id is shown, and a small one not ruled out"
+  - "U-t1-other-prompts: nova/bin/login 7.25.3 also holds `Do you want to see the software license? [Y/n]: `, `Console session does not respond. Start a new session?`, `Restart console (this will terminate all active sessions)?`, `Too many failures`, `Login failed, incorrect username or policy` and `Session is locked`. None was seen here. "
+  - "U-t1-key-11: the message at 11 has numbers and addresses that become options of telnet and ssh; with a local login a 1 inside it changed nothing"
+  - "U-t1-type-5: a connection type over 4 printed `died with signal 11`; one try, outside the kept files"
+notes:
+  - "For centrs, advice and not router behaviour: log in as `name+ct<rows>h<columns>w`, or send 5 and 6; acknowledge the total after every read; take the prompt, `Login:`, `new password>` and the host key question as different states; send Ctrl-C only, never text, at `new password>`; send Ctrl-C and wait for `interrupted` and a new prompt before closing on a running command; close the terminal with 0x0a0066, also one stuck at `Login:`; keep few open, 25 at once are all that get a prompt. for a local login `Login: ` after `Login failed` means a wrong password; alone it does not say why, and 25 open terminals are one cause. telnet and MAC-telnet begin with a `Login: ` of their own"
+  - "Times are from one Mac to CHRs on the same Mac"
+  - "The full transcripts, 3.9 MB, are in LAB_DIR/transcripts/t1 on the lab Mac, limit, turnover and running only there"
+corrections:
+  - "Before the review this report counted messages until the prompt. The script had counted its own reads: the prompt is in message 7 to 9 with a size and in message 15 without. t1.ts now says `reads`; the kept files have the old label"
+  - "`every line once` in control-flow.json compares the numbers of the lines that came, not how many. The reviewer counted all 1500 in the full transcript. t1.ts now gives the count"
+  - "`columns` in control-login.json is always 100, as the client answers the size questions with the same width as in key 5. It shows nothing about key 5 alone; the missing questions do"
+  - "t1.ts and trim.ts were edited after the last run: labels, comments, format, the line count, the cut of an SSH host key fingerprint, and after codex's review the clean-up after a failure, log markers of their own for each run, and transcripts that go to LAB_DIR. login, flow, close and running then ran on a second lab with the same answers, and policy and running with a forced failure, which left nothing behind (control-rerun.json)"
+  - "`the running command went on` in control-close.json may be wrong: an earlier run that failed had used the same log markers. Only control-running.json counts, whose markers were used once"
+  - "Codex's review: the window rule had left out when a count is looked at; key 1 is not needed for types 1 to 3; a bare `Login: ` does not always mean a full router; the timings were from the reply, not from the login"
+evidence_paths:
+  - work/2026-11-romon/proof/t1-terminal/control-login.json
+  - work/2026-11-romon/proof/t1-terminal/control-policy.json
+  - work/2026-11-romon/proof/t1-terminal/control-data.json
+  - work/2026-11-romon/proof/t1-terminal/control-flow.json
+  - work/2026-11-romon/proof/t1-terminal/control-close.json
+  - work/2026-11-romon/proof/t1-terminal/control-running.json
+  - work/2026-11-romon/proof/t1-terminal/control-sessions.json
+  - work/2026-11-romon/proof/t1-terminal/control-limit.json
+  - work/2026-11-romon/proof/t1-terminal/control-turnover.json
+  - work/2026-11-romon/proof/t1-terminal/control-resize.json
+  - work/2026-11-romon/proof/t1-terminal/control-prompts.json
+  - work/2026-11-romon/proof/t1-terminal/control-kinds.json
+  - work/2026-11-romon/proof/t1-terminal/control-rerun.json

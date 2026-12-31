@@ -351,7 +351,7 @@ registered-handler-observations:
     version: "6.49.23/7.25"
     handler-ids: "none numbered 0-6 either version; process exists BOTH (default NOTIMP for GET), terminal speaks private cmds on bare [76]"
     confidence: observed-only
-    notes: "The 0x0a-top-byte question needs a terminal session (follow-up)."
+    notes: "The commands are 0x0a0065 to 0x0a0068, see terminal.yaml. Their 0x0a top byte is unexplained."
     evidence:
       - source: sample
         ref: "live CHR interrogation (WS-3C prober hscan, 6.49.23 + 7.25); see work/2026-10-chr-extraction/ws3c-prober-findings.md §9"
@@ -852,7 +852,7 @@ processes:
           - source: code
             ref: "RouterOS 6.49.23 .x3 map: 0x4c = mepty process id; see work/2026-10-chr-extraction/README.md"
     open-questions:
-      - "Why does the command-code top byte (0x0a) not match the SYS_TO path (0x4c/76) for the same mepty login/data messages? (Needs a terminal session.)"
+      - "Why does the command-code top byte (0x0a) not match the SYS_TO path (0x4c/76) for the same mepty messages? The program compares the whole number (7.25.3), which does not say why."
   0x59:
     canonical-name: ppp-worker
     confidence: observed-only

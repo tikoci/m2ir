@@ -66,6 +66,7 @@ type Row =
 	  }
 	| {
 			kind: "early-reply";
+			"excerpt ends at ms": number;
 			"answered after ms": number;
 			reply: Message;
 			"stream, ms from the request": string[];
@@ -438,6 +439,21 @@ describe("romon-relay early-reply", () => {
 			const [ms, by, type, , framing] = s.split(" ");
 			return { ms: Number(ms), by, type, framing };
 		});
+
+	test("every segment is in order and inside its excerpt", () => {
+		for (const c of cases) {
+			for (const s of c["stream, ms from the request"])
+				expect(s).toMatch(
+					/^-?\d+ (agent|target) (connect|accept|close|reset|data \d+B [0-9a-f]{2})$/,
+				);
+			const times = steps(c).map((s) => s.ms);
+			expect(times.length).toBeGreaterThan(0);
+			expect(times).toEqual([...times].sort((a, b) => a - b));
+			// The excerpt starts 1 ms early, for the jitter of the clocks.
+			expect(times[0]).toBeGreaterThanOrEqual(-1);
+			expect(times.at(-1)).toBeLessThanOrEqual(c["excerpt ends at ms"]);
+		}
+	});
 
 	test("the reply comes before the target has answered the login", () => {
 		expect(cases.length).toBe(5);

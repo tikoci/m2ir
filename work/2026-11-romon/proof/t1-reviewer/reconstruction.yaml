@@ -1,0 +1,225 @@
+# cspell:ignore mepty errno newlines ifindex iface ioctl TIOCSWINSZ winsize mactel telser openpty ptmx execv cfad ccfe
+# Blind reconstruction of leg T1 (WinBox terminal), written before report.yaml,
+# candidates.yaml, handoff.yaml, the plan, or any git message was opened.
+# Frozen once phase 2 began.
+schema-version: 0.1
+leg: t1-terminal
+phase: 1-blind
+method:
+  live: "RouterOS 7.25.3 x86 CHR only. control-*.json and step-t1-*.jsonl of the leg, and the full transcripts in ~/.local/state/m2ir-romon/transcripts/t1/."
+  static: "nova/bin/mepty of 7.25.3 and 6.49.23 (hashes equal source-inventory.yaml lines 220 and 224) and nova/bin/login of 7.25.3. Own disassembly. The hash of login is not in the inventory as far as checked."
+  notation: "rec N = line N of a transcript file. full = the transcript outside the repo. m7 = 7.25.3 mepty address, m6 = 6.49.23 mepty address, lg = 7.25.3 login address."
+  observations: "n = number of independent live tries. Almost every case ran once."
+
+answers:
+  q01-login:
+    answer: |
+      Command 0x0a0065 to [76]. The reply carries the terminal id in 0xfe0001
+      and comes in 1 to 2 ms, before any password is checked.
+      Read by mepty 7.25.3:
+        1  string  password
+        5  u32     columns
+        6  u32     rows
+        7  string  TERM for the program, if not empty
+        8  u32     type, absent = 0 (local login)
+        9  string  address for types 1 to 3, an interface after a percent sign
+        10 string  user: replaces the session's user for type 0, is the ssh user for type 2
+        11 message options for the telnet, ssh and MAC telnet programs only
+      Keys 2, 3 and 4 are never read.
+      No key is needed for an ok reply. For a prompt a user with a password needs key 1.
+      5 and 6 work only as a pair and only when both are not zero. Otherwise the
+      router asks the client for the cursor position and works out the size itself.
+      The user comes from the WinBox session (0xff000a, set by the router's proxy,
+      with the login options after the plus sign), unless key 10 names another.
+      Key 10 opened a shell of another user with that user's password.
+      A login name with +c gives no colors. Any plus options in the name stop
+      mepty's own size from having effect: +ct30h100w won over 80 by 25.
+    basis:
+      - "control-login.json 4-295, 17 cases; step-t1-login.jsonl"
+      - "columns/rows: cases at 55, 72, 89, 106, 191. The number `columns` is 100 in all cases because the client's cursor simulator is 100 wide too; only the count of cursor questions and the 80 by 25 case tell the sources apart"
+      - "m7 0x804c595-c5c6 (1, 7, 8), 0x804c5d4 and 0x804c60f-c670 (9), 0x804cf8f-cfad (10), 0x804c8f3-c971 (5, 6), 0x804cb51-cb68 (TERM), 0x804c6c1-c8c0 (11), 0x804c2d8 (user), 0x804cfb5-d05f (+tRRhCCw appended)"
+    observations: "one per case; the case of another user in key 10 once"
+    other-explanations:
+      - "Key 7 showed no effect on its own: the output is coloured with and without it. Its meaning is from the binary."
+      - "Key 11 was sent only with type 0, where the binary does not use it. `Ignored` holds for a local login only."
+    not-tested: "A name that the router's check rejects should answer 0xfe0006 (m7 0x804d083-d0cc, 0x804d319). Values over 16 bits are cut (m7 0x804c8f3-c919)."
+  q02-refused-login:
+    answer: |
+      The login reply is still ok with an id. About one second later comes, as
+      ordinary output, `Login failed, incorrect username or password` and then
+      `Login: `. The terminal stays open there. No error reply and no close message.
+      A good login shows a banner and the command prompt within milliseconds.
+      So only the text tells them apart.
+    basis:
+      - "control-login.json 242-295 (without 1, 1 is wrong, no fields); step-t1-login.jsonl outputs 1005 to 1006 ms after the reply (at 9803, 11075, 12355); control-prompts.json 49"
+      - "lg 0x80639cb-39e4 sleep(1) then the text; lg 0x80639ef-3a31 leaves after three tries with `Too many failures` (default 3)"
+    observations: "4 live failures; the third-failure exit is read, not run"
+    other-explanations:
+      - "`Login: ` also appears without a failure text when too many terminals are open (q09). `Login: ` alone does not mean a wrong password."
+      - "The text covers any error of the user service, not just a wrong password (static)."
+  q03-policy:
+    answer: |
+      Type 0 needs the policy telnet. Type 1 needs the policy test and not telnet.
+      Without it the login is answered 0xfe0009 at once. No other single policy
+      changes the result: local, ssh, read, write, password and so on are not needed.
+      The WinBox session needs winbox, so that policy cannot be isolated for the terminal.
+    basis:
+      - "control-policy.json 4-323: all but telnet at 36, all but test at 147, all but winbox at 163, winbox only 279, winbox and local 294, winbox and test 309"
+      - "m7 0x804d260-d29c: mask 0x4 for type 0, 0x200 for every other type; m6 0x804bde0-be23 the same"
+      - "m7 0x804beb7-bed5: the same mask is checked again on every later command, and a miss gives 0xfe0004"
+    observations: "one per policy; type 1 judged by its reply only"
+    not-shown:
+      - "winbox plus telnet alone was not run, so that the two are enough for type 0 rests on the binary."
+      - "Types 2 and 3 were not run in this part. test for them is from the binary."
+  q04-data:
+    answer: |
+      Both directions use 0x0a0067.
+      Router to client, a push: 0xfe0001 id, key 2 raw output, no request id, no
+      count. Up to 4095 bytes seen, read buffer 4096.
+      Client to router: 0xfe0001 id, key 2 raw input, key 3 u32 count. Both 2 and 3
+      are optional. A push is enough; with a request id it gets an ok reply without fields.
+      Input as a string is answered ok and dropped without a word.
+      There is no ready signal: output starts with nothing sent after the login.
+    basis:
+      - "control-data.json 4, 22, 39, 56, 79; step-t1-data.jsonl rec 3-9"
+      - "m7 0x804bc9a (4096), 0x804d471 (raw key 2 only)"
+    observations: "one per case; the push layout over about 3600 output messages in all parts"
+    soundness: "The check for `ran 42` cannot match the echo: the typed text holds (40+2)."
+  q05-flow:
+    answer: |
+      Key 3 is the total number of output bytes received since the terminal opened.
+      The router stops reading from the program once sent minus acknowledged is
+      over 8192, and goes on when it is 8192 or less. It checks after each read of up
+      to 4096 bytes, so up to 8192 + 4096 bytes can be outstanding.
+      The difference is unsigned. A count above what was sent therefore stops output.
+      A low count, zero included, is taken as it is. A message without key 3 changes nothing.
+      A correct count later repairs all of these.
+    basis:
+      - "control-flow.json 4-150; full step-t1-flow.jsonl: stops with 8199 outstanding, 8193 left gives nothing (rec 310), 8192 left gives 4095 bytes (rec 311), all acknowledged gives 3 messages of 4095 (rec 313), a million too many nothing (rec 318), right count resumes (rec 319), zero nothing (rec 323)"
+      - "m7 0x804bd6f-bd8b stop, 0x804d428-d456 resume; m6 0x804b19f-b1bb, 0x804c08f-c0be the same"
+    observations: "one per bound; the binary gives the exact bound"
+    limits:
+      - "`One too many` stops output only when nothing is sent past it. 100 too many while quiet did no lasting harm: the next message was 256 bytes, so the total passed the count. 100000 too many gave one 256-byte message and then silence."
+      - "Output was complete: 1500 of 1500 lines in order, 41268 bytes, in 93 ms on terminal 26. The first terminal gave 2222 lines in order."
+  q06-input-limit:
+    answer: |
+      Input the program does not read is kept up to 262144 bytes. When pending plus
+      new goes over that, all of it is dropped and the text `Input buffer
+      overflow, session terminated` comes as ordinary output, with a NUL at the end.
+      Despite the text no close message comes, the id stays valid, the active
+      row stays and the program lives on. Later input is answered ok and dropped.
+    basis:
+      - "control-data.json 83; full step-t1-data.jsonl rec 983-993: 8 pieces of 32768 (262144) taken, the ninth gives the text"
+      - "m7 0x804d4b6-d556; m6 0x804c14f the same limit"
+    observations: "1 live try, which bounds the size between 262144 and 294912; the exact number is from the binary"
+  q07-close:
+    answer: |
+      Client close 0x0a0066 with the id: ok if asked, nothing if not. No close push
+      follows. A second close is 0xfe0004. The login program is killed (signal 9).
+      Program ends (/quit, Ctrl-D, its active row removed): a push 0x0a0066 with the
+      id only, no reason, after 30, 8 and 98 ms. The WinBox session goes on.
+      Session row removed: the socket closes and no terminal message comes.
+      Client socket closed: the router cleans up. Both rows go in both cases.
+      A running command goes on after some closes and not after others.
+    basis:
+      - "control-close.json 4-188; step-t1-close.jsonl"
+      - "control-running.json 4-23: 4/6, 1/6, 4/6, 4/6 went on"
+      - "m7 0x804d3a0-d3f5 close, 0x804d716 disconnect ends that session's terminals, 0x804bf22-0x804bfe5 push when the program ends"
+    observations: "one try for each of 7 ways; 24 tries for the running command, 13 went on"
+    other-explanations:
+      - "The five true/false values for the running command in control-close.json are single tries of something that varies. They are not a rule for each way of closing."
+      - "The kill is of the login program. The command runs in the console service, which is why it can live on. That link is an inference."
+    not-tested: "On program end mepty does not empty the pty first, so output held back by the window may be lost (static, inferred)."
+  q08-sessions:
+    answer: |
+      Ids are small numbers from one counter for the router, across sessions and
+      users. They only went up in what was seen (8 to 426).
+      An id works only from the session that opened it. Data, resize and close from
+      another session are answered 0xfe0004, the same as an unknown id, and the
+      terminal is not touched. Each output message names its id, so one session can
+      hold several terminals.
+    basis:
+      - "control-sessions.json 4-64; ids over the full transcripts of all parts"
+      - "m7 0x804be76-bf0d: id, policy and sender path are compared"
+    observations: "one per command; ids over 300 logins"
+    other-explanations: "Reuse after a wrap or a restart of mepty was not seen or tested. The interleaving of terminals was weak (3 changes of id), as the delay in the typed loop was rounded to 0."
+    unknown-command: "0x0a0069 is answered 0xfe0009, by the policy layer in front of the handler."
+  q09-limit:
+    answer: |
+      25 terminals got a prompt. The 26th, and one of another user in another
+      session, got a bare `Login: ` within 4 ms, without a failure text. Their login
+      replies are ok. Those at `Login: ` have no active row but hold a place. A place is
+      free at once after a close or /quit. It is a limit on terminals open at one time.
+      Waiting terminals do not move on when a place gets free.
+    mechanism-static: |
+      mepty has no limit of its own. It keeps one descriptor per terminal and hands
+      login the password through a pipe whose descriptor number it passes along.
+      login takes the password only from descriptors 3 to 32. The pipe gets the third
+      lowest free number. With six in use at rest the 25th gets 32 and the 26th gets 33.
+      login then has no password and asks. This also predicts the other results of the file:
+      with the 24th and 25th closed and two waiting a new one gets 33, and with the two
+      waiting closed as well two get a prompt and the third does not.
+    basis:
+      - "control-limit.json 4-50; control-turnover.json 4-80 (60 one after the other and 25 at once, both ways)"
+      - "m7 openpty 0x804c983, pipe 0x804c9d9, number passed at 0x804cc46-ccfe; lg 0x806434b-4363"
+      - "t1.ts: working.pop() closes the last ones opened"
+    observations: "25 reached once in limit; reached and not exceeded twice in turnover"
+    not-decided-by-files:
+      - "The live files alone do not decide what is counted or why it is 25. That six descriptors are in use at rest is derived from the fit, not observed."
+      - "Whether types 1 to 4 count, whether typing user and password at that `Login: ` works, and whether another version or build gives 25."
+  q10-resize:
+    answer: "0x0a0068 with the id, 5 columns and 6 rows. Takes effect at once. If either is missing or zero it is answered ok and ignored."
+    basis:
+      - "control-resize.json 4-73: 60 by 20, 150 by 12, 80 by 25 taken; no rows, no columns, 0 by 0 without effect"
+      - "m7 0x804d6a5-d6dd; m6 0x804c35b-c399 the same"
+    observations: "one per case; columns seen by line wrap, rows by the pager"
+  q11-prompts:
+    answer: |
+      Seen: the command prompt; `Login: ` with or without a failure text; the
+      question to change an expired password followed by `new password> `, which Ctrl-C
+      skips; the ssh host key question; the pager line. A user without a password
+      gets the command prompt.
+      The router also writes when nothing was asked: critical log lines in the
+      banner, and `echo:` lines while a command is being typed, after which prompt
+      and typed text are drawn again. Late warnings came about 750 ms after a prompt.
+      A prompt on the screen is therefore not proof that output has ended.
+    basis:
+      - "control-prompts.json 4-53; step-t1-prompts.jsonl rec 91-93; full step-t1-sessions.jsonl rec 139-155"
+      - "in login only as text, not seen: `Password: `, `repeat new password> `, `Too many failures`, `Console session does not respond`"
+    observations: "one each"
+  q12-types:
+    answer: |
+      1 telnet to key 9: connects, shows the far `Login: `. 2 ssh with key 10 as user:
+      asks about the host key. 3 MAC telnet: shows the far `Login: `. 1 without an
+      address: an error text and a close push. 4: ok reply, then a close push after 12 ms
+      and no output. No login was completed over any of them.
+    basis: "control-kinds.json 4-57; m7 jump table 0x804e14c: 0 login, 1 telnet, 2 ssh, 3 MAC telnet, 4 nothing"
+    observations: "one each"
+    other-explanations: "In 6.49.23 type 4 starts a serial terminal program with key 9 (m6 0x804b7f4). In 7.25.3 x86 the branch is empty; other builds were not read."
+  q13-versions:
+    answer: |
+      6.49.23 was read, not run. By reading, these are the same: policies, keys 1 and
+      5 to 10, size appended to the name, the 8192 window, 4096-byte reads, the 262144
+      limit and its text, resize, the push at program end, kill on close.
+    different:
+      - "Lookup of an id compares only id and policy, not the sender (m6 0x804b296-b303). `Another session gets 0xfe0004` must not be extended to it."
+      - "Key 11 is not read."
+      - "Type 4 is a serial terminal (m6 0x804b7f4)."
+      - "0xff001c is a v7 key."
+    not-covered: "The login program of 6.49.23 was not read. Texts of a failed login, the three tries and the limit of 25 say nothing about it."
+
+checks:
+  restore:
+    result: "before and after are equal in all 12 parts"
+    scope: "They count only users, groups and active rows whose name starts with t1. All values are 0. Any other change to the router would not show."
+  writes: "recomputed from t1.ts: login 4, policy 25, data 2, flow 2, close 4, sessions 2, limit 4, turnover 2, running 2, resize 2, prompts 7, kinds 2, sum 58; equal to the files"
+  committed-against-full: "login 504 of 504, policy 247 of 247, data 60 of 994, flow 334 of 1109, close 177 of 177, sessions 175 of 175, resize 236 of 236, prompts 108 of 108, kinds 29 of 29. Every committed record is in the full file. Only the length cuts of trim.ts differ."
+  redaction: "check-redaction.ts on the leg: 31 files, 0 leaks"
+  overlap: "data and close ran at the same time on one router, and so did sessions and running (ids interleave). A logout of the data part shows up inside the close case `the terminal's row removed`. Rows are filtered by name; no result found that this changes."
+  faults:
+    - "limit, turnover and running have no committed transcript. In the repo only their control files support them."
+    - "`messages until then`, `messages` and `came then` count polls, not messages. A login with `1` is 7 to 9 messages."
+    - "`every line once` does not give the number of lines and would pass on fewer. Recounted: 1500."
+    - "t1.ts and trim.ts are newer than the last run, so the committed script is not proven to be the one that ran. Only three explain files exist, though the present code writes one per part."
+    - "The login part was run before: a router log line of an earlier time shows its three failures. That run was overwritten."
+    - "step-t1-kinds.jsonl rec 11 and step-t1-resize.jsonl rec 9 keep an SSH host key fingerprint of a lab router that control-kinds.json replaces. Public and of a removed router, not a secret, but the cut is not even."

@@ -115,8 +115,10 @@ export async function open(
 	user: string,
 	loginTimeoutMs = 10_000,
 ): Promise<AgentSession> {
+	// The name may carry login options, `name+c`; the password is the user's.
+	const pass = labSecret(user.split("+")[0] ?? user);
 	const s = await AgentSession.open(
-		{ host: "127.0.0.1", port: m.winbox, user, pass: labSecret(user) },
+		{ host: "127.0.0.1", port: m.winbox, user, pass },
 		{
 			label,
 			secrets: Object.values(readSecrets()),
@@ -311,6 +313,8 @@ export interface Part {
 	/** Names the evidence: control-<name>.json and step-<leg>-<name>.jsonl. */
 	leg: string;
 	name: string;
+	/** Where the transcript goes when it is not for the repo as it is. */
+	transcripts?: string;
 	/** Commands the part writes, checked with centrs first. */
 	commands: string[];
 	/** Read before and after; the two must be equal. */
@@ -343,7 +347,10 @@ export async function runPart(p: Part): Promise<void> {
 			},
 			(failure) =>
 				writeFileSync(
-					join(p.dir, evidenceName(`step-${p.leg}-${p.name}.jsonl`, failure)),
+					join(
+						p.transcripts ?? p.dir,
+						evidenceName(`step-${p.leg}-${p.name}.jsonl`, failure),
+					),
 					records.map((r) => `${JSON.stringify(r)}\n`).join(""),
 				),
 			(failure) =>
