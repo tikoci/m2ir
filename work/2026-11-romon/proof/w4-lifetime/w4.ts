@@ -77,6 +77,7 @@ async function snapshot(): Promise<Json> {
 			...["name", "disabled", "available-from", "max-sessions"],
 		),
 		users: pick(await m.rows("/user"), "name", "group", "address"),
+		groups: pick(await m.rows("/user/group"), "name", "policy"),
 	});
 	return { agent: await of(agent), target: await of(target) };
 }
@@ -441,6 +442,14 @@ async function limit(report: (row: Json) => void): Promise<void> {
 			{ numbers: "winbox", "max-sessions": "20" },
 		);
 	const fill = async (name: string, max: number) => {
+		const inForce = async (m: Machine) =>
+			(await m.rows("/ip/service")).find(
+				(s) => s["name"] === "winbox" && s["dynamic"] !== "true",
+			)?.["max-sessions"];
+		const maxSessions = {
+			agent: await inForce(agent),
+			target: await inForce(target),
+		};
 		const known = {
 			agent: new Set((await agent.rows("/log")).map((r) => r[".id"])),
 			target: new Set((await target.rows("/log")).map((r) => r[".id"])),
@@ -488,16 +497,16 @@ async function limit(report: (row: Json) => void): Promise<void> {
 		};
 		report({
 			case: name,
+			"max-sessions, read back": maxSessions,
 			opened: links.length,
 			refusal,
 			listed,
 			full,
 			"after the opener closed": again,
-			"links ended by that": new Set(
-				pushesSince(c)
-					.filter((p) => p.cmd === "0xfe0014")
-					.map((p) => p.from?.[1]),
-			).size,
+			// The logouts of closed sessions look alike, so only our own links.
+			"links ended by that": links.filter(
+				(l) => logoutMs(c, `${name}: other`, l) !== null,
+			).length,
 			log: {
 				agent: await log(agent, known.agent),
 				target: await log(target, known.target),
@@ -534,13 +543,19 @@ async function full(report: (row: Json) => void): Promise<void> {
 	const counter = await open("counter", agent, "lab-agent");
 	await connectMany(counter, 85);
 	const lastOpen: Json = {};
+	// Sessions that are no links, before the probes: the opener's own.
+	const others = async (m: Machine) =>
+		(await winboxRows(m)).filter((r) => r["by-romon"] === undefined).length;
 	for (let n = 85; n <= 110; n++) {
+		const other = { agent: await others(agent), target: await others(target) };
 		const [a, t] = [
 			await tryLogin(agent, "lab-agent"),
 			await tryLogin(target, "lab-target"),
 		];
-		if (a === "open") lastOpen["agent"] = { links: n, "other sessions": 1 };
-		if (t === "open") lastOpen["target"] = { links: n, "other sessions": 0 };
+		if (a === "open")
+			lastOpen["agent"] = { links: n, "other sessions": other.agent };
+		if (t === "open")
+			lastOpen["target"] = { links: n, "other sessions": other.target };
 		if (a !== "open" && t !== "open") break;
 		await connectMany(counter, 1);
 	}
@@ -630,7 +645,9 @@ async function evict(report: (row: Json) => void): Promise<void> {
 		const links: number[] = [];
 		for (let i = 0; i < 120; i++) links.push(await mustOpen(s, `link ${i + 1}`));
 		await Bun.sleep(1000);
-		// Each link is read once, 50 ms after the one before.
+		// Each link is read once, 50 ms after the one before. The agent goes by the
+		// reply, the last data from the target (ends.ts), so nothing else may make
+		// the target send: no login or logout until the end of the round.
 		const usedAt = new Map<number, number>();
 		for (const l of links) {
 			await read(s, l, "last use");
@@ -659,7 +676,7 @@ async function evict(report: (row: Json) => void): Promise<void> {
 }
 
 // ── policy ──────────────────────────────────────────────────────────────
-/** Which policy lets a user remove a session: each alone, then all but one. */
+/** Which policy lets a user remove a session: each alone, then the read group's own. */
 async function policy(report: (row: Json) => void): Promise<void> {
 	const s = await open("a", agent, "lab-agent");
 	const base = ["read", "winbox"];

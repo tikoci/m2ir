@@ -195,11 +195,11 @@ export const brief = (o: PumpOutcome): Json =>
 			};
 
 // ── what happened since a checkpoint ────────────────────────────────────
-export const checkpoint = () => ({
-	at: now(),
-	record: records.length,
-	pcap: pcapEnd(readFileSync(agent.pcap)),
-});
+export const checkpoint = () => {
+	// Reading the capture takes several ms, so the time comes after it.
+	const pcap = pcapEnd(readFileSync(agent.pcap));
+	return { at: now(), record: records.length, pcap };
+};
 export type Checkpoint = ReturnType<typeof checkpoint>;
 export const entry = (r: TranscriptRecord, key: string) =>
 	r.decode.ok

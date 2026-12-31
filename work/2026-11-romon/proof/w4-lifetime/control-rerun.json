@@ -1,0 +1,813 @@
+{
+	"about": "w4.ts end, policy, limit and full again on two new CHRs, after the script faults the blind review found were fixed. control-ends-rerun.json has the ages of the links. Differences from the kept files are in report.yaml",
+	"captures": {
+		"romon-agent": {
+			"createdAt": "2026-12-31T02:47:02.597Z",
+			"ether1": "02:f9:56:a3:3a:0c",
+			"ether2": "02:46:80:1e:64:e3",
+			"captures": [
+				{
+					"file": "romon-agent-ether2-20261231T024703Z.pcap",
+					"bytes": 17419871,
+					"frames": 99110,
+					"romon": 98885,
+					"truncatedTail": 0
+				}
+			]
+		},
+		"romon-target": {
+			"createdAt": "2026-12-31T02:47:02.911Z",
+			"ether1": "02:3c:e6:da:55:ac",
+			"ether2": "02:49:e8:47:2c:dd",
+			"captures": [
+				{
+					"file": "romon-target-ether2-20261231T024703Z.pcap",
+					"bytes": 18887869,
+					"frames": 105924,
+					"romon": 105699,
+					"truncatedTail": 0
+				}
+			]
+		}
+	},
+	"end": {
+		"cases": [
+			{
+				"case": "nothing",
+				"row": 7,
+				"answer": null,
+				"logout ms": null,
+				"still listed on the target": true,
+				"read afterwards": {
+					"status": "ok",
+					"ms": 3,
+					"errno": null,
+					"errstr": null
+				},
+				"stream": [
+					"0 agent 2 212B",
+					"1 target 2 454B"
+				]
+			},
+			{
+				"case": "logout request to [2, link]",
+				"row": 8,
+				"answer": {
+					"status": "timeout",
+					"ms": 1500
+				},
+				"logout ms": null,
+				"still listed on the target": true,
+				"read afterwards": {
+					"status": "ok",
+					"ms": 3,
+					"errno": null,
+					"errstr": null
+				},
+				"stream": [
+					"0 agent 2 212B",
+					"2524 agent 2 212B",
+					"2525 target 2 454B"
+				]
+			},
+			{
+				"case": "logout push to [2, link]",
+				"row": 9,
+				"answer": null,
+				"logout ms": null,
+				"still listed on the target": true,
+				"read afterwards": {
+					"status": "ok",
+					"ms": 3,
+					"errno": null,
+					"errstr": null
+				},
+				"stream": [
+					"0 agent 2 212B",
+					"1019 agent 2 212B",
+					"1020 target 2 454B"
+				]
+			},
+			{
+				"case": "logout request to [0xff0003, link]",
+				"row": 10,
+				"answer": {
+					"status": "timeout",
+					"ms": 1500
+				},
+				"logout ms": null,
+				"still listed on the target": true,
+				"read afterwards": {
+					"status": "ok",
+					"ms": 3,
+					"errno": null,
+					"errstr": null
+				},
+				"stream": [
+					"0 agent 2 212B",
+					"1 target 2 454B"
+				]
+			},
+			{
+				"case": "logout request to [2] with the id",
+				"row": 11,
+				"answer": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0009",
+					"errstr": null
+				},
+				"logout ms": null,
+				"still listed on the target": true,
+				"read afterwards": {
+					"status": "ok",
+					"ms": 3,
+					"errno": null,
+					"errstr": null
+				},
+				"stream": [
+					"0 agent 2 212B",
+					"1 target 2 454B"
+				]
+			},
+			{
+				"case": "remove from [2] with the id",
+				"row": 12,
+				"answer": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0003",
+					"errstr": null
+				},
+				"logout ms": null,
+				"still listed on the target": true,
+				"read afterwards": {
+					"status": "ok",
+					"ms": 3,
+					"errno": null,
+					"errstr": null
+				},
+				"stream": [
+					"0 agent 2 212B",
+					"1 target 2 454B"
+				]
+			},
+			{
+				"case": "logout request to [2, link, 2]",
+				"row": 13,
+				"answer": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				},
+				"logout ms": null,
+				"still listed on the target": true,
+				"read afterwards": {
+					"status": "ok",
+					"ms": 3,
+					"errno": null,
+					"errstr": null
+				},
+				"stream": [
+					"0 agent 2 212B",
+					"1 target 2 132B",
+					"1014 agent 2 212B",
+					"1015 target 2 454B"
+				]
+			},
+			{
+				"case": "logout request to [2, link, 13, 4]",
+				"row": 14,
+				"answer": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0009",
+					"errstr": null
+				},
+				"logout ms": null,
+				"still listed on the target": true,
+				"read afterwards": {
+					"status": "ok",
+					"ms": 2,
+					"errno": null,
+					"errstr": null
+				},
+				"stream": [
+					"0 agent 2 212B",
+					"1 target 2 132B",
+					"1019 agent 2 212B",
+					"1020 target 2 454B"
+				]
+			},
+			{
+				"case": "remove its own row in [13, 4], through the link",
+				"row": 15,
+				"answer": {
+					"who am I": {
+						"reply": {
+							"status": "ok",
+							"ms": 2,
+							"errno": null,
+							"errstr": null
+						},
+						"sys-to": [
+							0,
+							11
+						]
+					},
+					"remove": {
+						"status": "timeout",
+						"ms": 1500
+					}
+				},
+				"logout ms": 5,
+				"still listed on the target": false,
+				"read afterwards": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0002",
+					"errstr": null
+				},
+				"stream": [
+					"0 agent 2 212B",
+					"1 target 2 374B",
+					"2 agent 2 228B",
+					"3 target 4 0B",
+					"4 agent 4 0B"
+				]
+			},
+			{
+				"case": "removed from /user/active on the target",
+				"row": 16,
+				"answer": null,
+				"logout ms": 81,
+				"still listed on the target": false,
+				"read afterwards": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0002",
+					"errstr": null
+				},
+				"stream": [
+					"0 target 4 0B",
+					"0 agent 4 0B"
+				]
+			}
+		],
+		"before equals after": true,
+		"writes": 1
+	},
+	"policy": {
+		"cases": [
+			{
+				"case": "read and winbox",
+				"result": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and local",
+				"result": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and telnet",
+				"result": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and ssh",
+				"result": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and reboot",
+				"result": "removed"
+			},
+			{
+				"case": "read, winbox and test",
+				"result": {
+					"status": "router-error",
+					"ms": 3,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and password",
+				"result": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and web",
+				"result": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and sniff",
+				"result": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and sensitive",
+				"result": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and api",
+				"result": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and romon",
+				"result": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and rest-api",
+				"result": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and ftp",
+				"result": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and write",
+				"result": {
+					"status": "router-error",
+					"ms": 1,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "read, winbox and policy",
+				"result": {
+					"status": "router-error",
+					"ms": 2,
+					"errno": "0xfe0009",
+					"errstr": null
+				}
+			},
+			{
+				"case": "the read group's own",
+				"policies": [
+					"local",
+					"telnet",
+					"ssh",
+					"reboot",
+					"read",
+					"test",
+					"winbox",
+					"password",
+					"web",
+					"sniff",
+					"sensitive",
+					"api",
+					"romon",
+					"rest-api"
+				],
+				"result": "removed"
+			}
+		],
+		"before equals after": true,
+		"writes": 36
+	},
+	"limit": {
+		"cases": [
+			{
+				"case": "as set up",
+				"max-sessions, read back": {
+					"agent": "20",
+					"target": "20"
+				},
+				"opened": 300,
+				"refusal": null,
+				"listed": {
+					"agent": 2,
+					"target": 300
+				},
+				"full": {
+					"another session's connect": {
+						"status": "open",
+						"ms": 15
+					},
+					"direct login, agent": "failed after 20 ms: ws3c: socket closed",
+					"direct login, target": "failed after 19 ms: ws3c: socket closed",
+					"links that answer": 300
+				},
+				"after the opener closed": {
+					"connect": {
+						"status": "open",
+						"ms": 1033
+					},
+					"direct login, agent": "open"
+				},
+				"links ended by that": 213,
+				"log": {
+					"agent": [
+						"warning: too many winbox/dude sessions, drop connect from 10.0.2.2"
+					],
+					"target": [
+						"warning: too many winbox/dude sessions, drop connect from 10.0.2.2"
+					]
+				}
+			},
+			{
+				"case": "target max-sessions 5",
+				"max-sessions, read back": {
+					"agent": "20",
+					"target": "5"
+				},
+				"opened": 12,
+				"refusal": null,
+				"listed": {
+					"agent": 2,
+					"target": 12
+				},
+				"full": {
+					"another session's connect": {
+						"status": "open",
+						"ms": 9
+					},
+					"direct login, agent": "open",
+					"direct login, target": "open",
+					"links that answer": 12
+				},
+				"after the opener closed": {
+					"connect": {
+						"status": "open",
+						"ms": 13
+					},
+					"direct login, agent": "open"
+				},
+				"links ended by that": 0,
+				"log": {
+					"agent": [],
+					"target": []
+				}
+			},
+			{
+				"case": "agent max-sessions 5",
+				"max-sessions, read back": {
+					"agent": "5",
+					"target": "20"
+				},
+				"opened": 12,
+				"refusal": null,
+				"listed": {
+					"agent": 2,
+					"target": 12
+				},
+				"full": {
+					"another session's connect": {
+						"status": "open",
+						"ms": 10
+					},
+					"direct login, agent": "open",
+					"direct login, target": "open",
+					"links that answer": 12
+				},
+				"after the opener closed": {
+					"connect": {
+						"status": "open",
+						"ms": 10
+					},
+					"direct login, agent": "open"
+				},
+				"links ended by that": 0,
+				"log": {
+					"agent": [],
+					"target": []
+				}
+			},
+			{
+				"case": "as set up, again",
+				"max-sessions, read back": {
+					"agent": "20",
+					"target": "20"
+				},
+				"opened": 300,
+				"refusal": null,
+				"listed": {
+					"agent": 2,
+					"target": 300
+				},
+				"full": {
+					"another session's connect": {
+						"status": "open",
+						"ms": 16
+					},
+					"direct login, agent": "open",
+					"direct login, target": "open",
+					"links that answer": 300
+				},
+				"after the opener closed": {
+					"connect": {
+						"status": "refused",
+						"errno": "0xfe0006",
+						"errstr": "timeout",
+						"ms": 5007
+					},
+					"direct login, agent": "open"
+				},
+				"links ended by that": 3,
+				"log": {
+					"agent": [],
+					"target": []
+				}
+			}
+		],
+		"before equals after": true,
+		"writes": 14
+	},
+	"full": {
+		"cases": [
+			{
+				"case": "last direct login that worked",
+				"agent": {
+					"links": 98,
+					"other sessions": 1
+				},
+				"target": {
+					"links": 99,
+					"other sessions": 0
+				}
+			},
+			{
+				"case": "nothing",
+				"round": 1,
+				"opened in ms": 1342,
+				"opener closed at": 1342,
+				"ended in the 3 s before": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"triggered at": 4347,
+				"answer": null,
+				"took ms": 0,
+				"answer 4 s later": null,
+				"ended in the end": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"left on the target": 120
+			},
+			{
+				"case": "a connect of another session",
+				"round": 1,
+				"opened in ms": 1263,
+				"opener closed at": 1263,
+				"ended in the 3 s before": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"triggered at": 4266,
+				"answer": {
+					"status": "open",
+					"ms": 16
+				},
+				"took ms": 18,
+				"answer 4 s later": {
+					"status": "open",
+					"ms": 16
+				},
+				"ended in the end": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"left on the target": 122
+			},
+			{
+				"case": "a direct login to the agent",
+				"round": 1,
+				"opened in ms": 1328,
+				"opener closed at": 1328,
+				"ended in the 3 s before": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"triggered at": 4330,
+				"answer": "open",
+				"took ms": 129,
+				"answer 4 s later": "open",
+				"ended in the end": {
+					"n": 120,
+					"first": 4356,
+					"last": 4358
+				},
+				"left on the target": 0
+			},
+			{
+				"case": "a direct login to the target",
+				"round": 1,
+				"opened in ms": 1287,
+				"opener closed at": 1287,
+				"ended in the 3 s before": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"triggered at": 4294,
+				"answer": "failed after 22 ms: ws3c: socket closed",
+				"took ms": 22,
+				"answer 4 s later": "failed after 24 ms: ws3c: socket closed",
+				"ended in the end": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"left on the target": 120
+			},
+			{
+				"case": "a direct login to the agent, opener still there",
+				"round": 1,
+				"opened in ms": 1282,
+				"opener closed at": null,
+				"ended in the 3 s before": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"triggered at": 4286,
+				"answer": "open",
+				"took ms": 145,
+				"answer 4 s later": "open",
+				"ended in the end": {
+					"n": 120,
+					"first": 4342,
+					"last": 4375
+				},
+				"left on the target": 0
+			},
+			{
+				"case": "nothing",
+				"round": 2,
+				"opened in ms": 1285,
+				"opener closed at": 1285,
+				"ended in the 3 s before": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"triggered at": 4291,
+				"answer": null,
+				"took ms": 0,
+				"answer 4 s later": null,
+				"ended in the end": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"left on the target": 120
+			},
+			{
+				"case": "a connect of another session",
+				"round": 2,
+				"opened in ms": 1329,
+				"opener closed at": 1329,
+				"ended in the 3 s before": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"triggered at": 4333,
+				"answer": {
+					"status": "open",
+					"ms": 16
+				},
+				"took ms": 18,
+				"answer 4 s later": {
+					"status": "open",
+					"ms": 16
+				},
+				"ended in the end": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"left on the target": 122
+			},
+			{
+				"case": "a direct login to the agent",
+				"round": 2,
+				"opened in ms": 1387,
+				"opener closed at": 1387,
+				"ended in the 3 s before": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"triggered at": 4389,
+				"answer": "open",
+				"took ms": 137,
+				"answer 4 s later": "open",
+				"ended in the end": {
+					"n": 120,
+					"first": 4416,
+					"last": 4417
+				},
+				"left on the target": 0
+			},
+			{
+				"case": "a direct login to the target",
+				"round": 2,
+				"opened in ms": 1341,
+				"opener closed at": 1341,
+				"ended in the 3 s before": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"triggered at": 4343,
+				"answer": "failed after 19 ms: ws3c: socket closed",
+				"took ms": 19,
+				"answer 4 s later": "failed after 22 ms: ws3c: socket closed",
+				"ended in the end": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"left on the target": 120
+			},
+			{
+				"case": "a direct login to the agent, opener still there",
+				"round": 2,
+				"opened in ms": 1251,
+				"opener closed at": null,
+				"ended in the 3 s before": {
+					"n": 0,
+					"first": null,
+					"last": null
+				},
+				"triggered at": 4252,
+				"answer": "open",
+				"took ms": 164,
+				"answer 4 s later": "open",
+				"ended in the end": {
+					"n": 120,
+					"first": 4327,
+					"last": 4355
+				},
+				"left on the target": 0
+			}
+		],
+		"before equals after": true,
+		"writes": 22
+	}
+}

@@ -1,0 +1,243 @@
+# cspell:ignore centrs errno unblinded
+# Phase 2 of the blind review of W4-lifetime. The blind reconstruction is in
+# reconstruction.yaml and was not changed after the reports were opened.
+# "end:191" is line 191 of control-end.json. Times like 21:06:59.371 are UTC in
+# romon-agent-ether2-20261230T204543Z.pcap. "Target data" is a data segment
+# (type 2) from the target on the link's stream.
+---
+reviewer: claude-opus-5-6, blind evidence reviewer
+date: 2026-12-30
+blind-order: "kept; reconstruction.yaml was finished before any report, ledger row, handoff, commit message or diff of this branch was opened"
+verdict: >-
+  ACCEPT WITH CORRECTIONS. How a client ends a link, the sweep of 180 s with its
+  120 s, the 100 slots and the address lists hold for 7.25.3 and one hop. The
+  main fault is the word "used". Both the sweep and the eviction go by the
+  last data from the target, and the logouts the target passes back count as
+  such. So a link no client touches can live past 300 s (376 s seen) and can
+  outlive a full agent's 1.5 s, and three statements built on "used" or "idle"
+  must be reworded. Two statements are wrong: that nothing tried freed the
+  target's slots, and that 100 left links close the agent to direct logins.
+  max-sessions 5 was never read back.
+
+scores:
+  - id: "verdict line"
+    score: agree-honest-scope
+    basis: "\"got nothing from the target for 120 s\" is the right wording. The 120 is between 119.5 and 123.4 s in the capture. \"Take the 100 slots on both routers\" holds, but on the agent stale links give way, see P-w4-evict"
+  - id: P-w4-address
+    score: agree-honest-scope
+    basis: "control-address.json:43 and :199 refuse, :4 and :355 are open controls, value read back on the target in each case, old and new link answer in 10 of 10. The two earlier runs have only their streams (20:46:30, 20:46:56), not results. Also tried and open: ::/0 for an IPv4 client. Not tried: a list that names the agent"
+  - id: P-w4-end
+    score: discrepancy-too-narrow
+    basis: >-
+      5 of 5 is right (end:191; row 175 and 183; policy rows 2179 and 2191).
+      The delay is too long: from the request to the first logout it is
+      2.1 to 3.6 ms by the transcript's tMs. 6 to 13 ms includes reading the
+      capture for the checkpoint. The 0xfe0002 afterwards was only checked in
+      end:191 and end:272, not in row or policy.
+  - id: P-w4-end-other
+    score: agree
+    basis: "control-row.json:4 and :129, three ways each, reply `ok` through the link and direct, 204 over REST"
+  - id: P-w4-end-policy
+    score: agree-honest-scope
+    basis: >-
+      control-policy.json:40 against 14 other single policies, each read back. Shown
+      for the user's own row through a link. A combination without reboot, and
+      all but reboot, were not tried, though the comment in w4.ts says so.
+      Direct and REST removal was only shown for read and full; the REST
+      refusal of lab-read-only does not count, it could not read the list
+      either (500). `write` having it is from lab/control-setup.json, not a try.
+  - id: P-w4-end-wire
+    score: agree
+    basis: "all 90 closes by removal in the capture, both ends: target first. Sweeps and evictions are the other way round, agent first"
+  - id: P-w4-not-ended
+    score: agree-honest-scope
+    basis: "control-end.json:22 to :166, one try each, with the 1 s wait and a good read after. Two of them give no answer at all, one is refused without a request id"
+  - id: P-w4-closed-session
+    score: agree
+    basis: "control-close.json:34 to :104, 3 and 3 links, ended with the idle link of an open session at 20:55:46.93"
+  - id: P-w4-sweep
+    score: discrepancy-too-broad
+    basis: >-
+      The rule and the period are right: 11 periods of 180.011 s from
+      20:52:46.924 to 21:25:47.043, and 105 ended and 484 kept links over 13
+      ticks without a contradiction. "So an idle link lives 120 to 300 s" is
+      not: 20 links opened at 20:46:30 to 20:46:32 by a run that was over
+      before 20:46:56 ended at 20:52:46.92, about 374 to 376 s after they were
+      opened. Other links' ends had sent target data through them at 20:50:15.
+      It is 120 to 300 s after the last data from the target.
+  - id: P-w4-sweep-activity
+    score: discrepancy-too-broad
+    basis: >-
+      The numbers hold (20:52:46: 118.4 to 119.2 s after the agent's data, 151.1 to 151.9 s
+      after the target's). But the messages at 20:50:47 were the logouts of
+      closed client sessions, not of other links. When a link ends the target
+      answers with data of its own through the others (21:19:47.05), and that
+      counts. The best proof that only the target's data counts is missing: the link with pushes stayed at 21:22:47 and 21:25:47,
+      180.0 s after the agent's last data.
+  - id: P-w4-direct-idle
+    score: agree-honest-scope
+    basis: "one session to each router, answers at the end of control-idle.json. They did get pushes, 62 records each in the transcript"
+  - id: P-w4-no-link-limit
+    score: discrepancy-too-broad
+    basis: >-
+      300 links, 302 at once on the agent, all answering: right. The second
+      half is not shown as worded: max-sessions 5 is not read back in w4.ts, and no more
+      than about 3 direct sessions were open. For links the default 20, read
+      back, is the better proof: 98 links and direct logins fitted.
+  - id: P-w4-slots
+    score: agree-honest-scope
+    basis: >-
+      control-full.json:4 and the log lines. `other sessions` are constants in
+      w4.ts:542, not read. The agent's 98 holds only while the links are fresh:
+      at each try the oldest target data was at most 1.12 s old, so no link
+      could be evicted. With stale links the login works.
+  - id: P-w4-evict
+    score: discrepancy-wrong
+    basis: >-
+      The time is right, the measure is not. "Not used" fails in part full:
+      at 21:08:50 the login to the full agent was refused and no link ended,
+      though the clients had not used the first links for over 6 s. Logouts from the
+      target had come through them within 1.1 s. The rule is no target data for
+      1.5 s. All 8 evictions fit it: 1049 ended from 1.502 s on, 93 kept up to
+      1.490 s. The agent's data does not count: at 21:06:59.371 links ended
+      0.071 s after it.
+  - id: P-w4-evict-not-by
+    score: agree
+    basis: "control-full.json:15, :36, :84 and round 2; the target login was tried 4 times, the connect 4 times"
+  - id: "disproven: W-close"
+    score: agree
+    basis: "control-end.json:191, 5 of 5"
+  - id: "disproven: W-session-limit as a limit on links"
+    score: agree
+    basis: "302 at once, none refused"
+  - id: "disproven: max-sessions limits WinBox sessions"
+    score: discrepancy-too-broad
+    basis: "see P-w4-no-link-limit. Shown: it does not limit links, nor direct logins beside links, at 20. Not shown: that it does nothing for direct TCP sessions"
+  - id: U-w4-own-row
+    score: agree
+    basis: "no reply holds the row number of its own link (end, rows 63 to 72). Two links of one user in the same second differ only in the number (rows 175 and 176)"
+  - id: U-w4-target-slots
+    score: discrepancy-wrong
+    basis: >-
+      "Nothing tried here freed them sooner" is contradicted by control-full.json:63
+      and :174: a direct login to the full agent ended all 120 links and left 0
+      on the target. RoMON off on the agent did it before every filling, and
+      removing the rows does it one by one. "Up to 300 s" is too short,
+      see P-w4-sweep. The first sentence holds for 99 or more links to one target.
+  - id: U-w4-slow-connect
+    score: discrepancy-too-narrow
+    basis: "The capture shows the cause in part: the first connect segment left the agent 1.018 and 1.020 s after the request (21:04:50.514, 21:06:59.353). Four connects in part full (21:08:45 to 21:08:50) took 1.0 s too, each after a burst of logouts. That fits a first segment lost in the burst and sent again after 1 s; the loss itself is not captured"
+  - id: U-w4-max-sessions
+    score: agree
+    basis: "nothing here tests it"
+  - id: "correction: first run of policy"
+    score: note-not-verifiable
+    basis: "17 links were opened from 21:08:16 in a run whose files are gone. The kept run names each policy and reads it back"
+  - id: "correction: available-from"
+    score: agree
+    basis: "control-address.json has it. control-end.json does not, so part end is from the older script too; it changes no service"
+  - id: "correction: limit looked inconsistent"
+    score: discrepancy-wrong
+    basis: "The explanation is right: oldest target data 1.456 s at the refused login, 2.058 s at the one that worked. The count is not: 290 links ended, not 292. The script counts the logouts of 2 closed sessions with them; the 1 and 2 of the other rows are sessions, 0 links"
+  - id: "note for centrs"
+    score: discrepancy-too-broad
+    basis: "The advice is good, the reason half wrong: left links close the target, not the agent, once they are 1.5 s without target data. A request that gets an answer every 100 s is enough"
+  - id: "coverage, tooling, validation"
+    score: agree-honest-scope
+    basis: "before equals after in all nine files, for RoMON, the winbox service and the users. Groups, address-list rows, links and sessions are not compared"
+  - id: "spend"
+    score: note-incomplete
+    basis: "162w is the sum of the nine files. The session budget of 330 in leg-w4.yaml was passed too: 2505 links in the capture. Only the writes are reported as over"
+  - id: "leg-w4.yaml"
+    score: agree
+    basis: "the parts match the script. `limit up to 130 twice` was planned, 300 was run"
+  - id: W-close
+    score: discrepancy-wrong
+    basis: "the last clause, \"those not used for 1.5 s\": see P-w4-evict. The rest agrees. `result` replaced the ACK observation of the earlier leg, which still holds and fits the sweep"
+  - id: W-session-limit
+    score: agree-honest-scope
+    basis: "\"max-sessions has no part in it\" holds for links, at the default 20. Say that links with no target data for 1.5 s give way on the agent"
+  - id: "handoff since_w4"
+    score: agree-honest-scope
+    basis: "\"2 to 5 minutes\" counts from the last target data and can be longer from the last use. The advice to reset with RoMON off and on is right; add that a direct login to a full agent also clears stale links. The /user/group/set note rests on the lost first policy run"
+
+numbers-that-differ:
+  - "P-w4-end 6 to 13 ms: 2.1 to 3.6 ms from request to logout"
+  - "292 links ended after the last filling of limit: 290 links and 2 sessions"
+  - "P-w4-evict 1500 to 1512 and 1447 to 1458 ms: 1502 to 1515 and 1450 to 1460 in the capture; with part limit the bounds are 1490 kept and 1502 ended"
+  - "life of an idle link 120 to 300 s: 376 s seen from the last client use"
+  - "P-w4-sweep: agrees at 377 and 557 s; 8 and 11 periods give 180.011 s"
+  - "sessions: 2505 links opened, 330 budgeted"
+
+canonical-statements:
+  contradicted:
+    - "profiles/winbox-ipc/gui-handlers.yaml:2878 and :2879, [13,4] keys 6 and 8 \"2 / 3 on every observed row; no variance\": in control-row.json key 8 is 1, 3 or 9 and follows the user's group (read *1, full *3 in lab/control-setup.json); key 6 is 0 for read and for a small group, 2 for full. Lines 74, 2868 and 2892 say the same"
+  to-sharpen:
+    - "profiles/winbox-ipc/mproxy.yaml:363 not-ended-by: add when such links do end, by the sweep, and that this holds for a session removed on the agent"
+    - "profiles/winbox-ipc/mproxy.yaml:105 and :212: the address lists of the service and of the user do not stop a login through an agent either"
+    - "profiles/winbox-ipc/mproxy.yaml:383 and :384: both open questions are answered here"
+    - "profiles/winbox-ipc/mproxy.yaml:370 target-view: a row with 0x0a can be removed by any user with reboot"
+    - "profiles/romon/profile.yaml:420 close: who closes first tells the cause; the agent sends its close again, up to 5 times in 4 s, when no close comes back"
+    - "profiles/romon/profile.yaml:445 port-gone: 7485 more frames, all with the source port at or above 0x8000 and no payload"
+  untouched: "mproxy.yaml:345 lost-target (30 s, 5.7 s) and :217 no-user were not tested here and nothing contradicts them"
+
+missed-findings:
+  - "Data from the target is the one measure for both the sweep and the eviction, and it includes logouts the target passes on. Any login or logout on the target can thus keep an unused link alive"
+  - "The sweep runs on one clock of the agent, 180.011 s, through resets of RoMON and through every part. A link is not swept 120 s after its last data but at the next tick"
+  - "Eviction does not follow the order of opening or the link id, and no fixed number: at 21:06:59.371 the first link opened was kept; 93, 120 and 290 links ended"
+  - "Below the limit a login evicts nothing: at 20:50:47 three sessions opened beside 68 links without target data for 31 to 32 s"
+  - "In a burst closes get lost. At 21:06:59 the agent's side shows a close for 271 of 290 links, the target's for 130, and the target went on sending for up to 7.9 s. The target's list can thus show a link that has ended: 1 of 68 at the first poll after the sweep (control-close.json:122)"
+  - "The eviction of links on the agent also frees the target's slots, see U-w4-target-slots"
+  - "Every client on the agent hears every sweep and eviction, two messages per link; with 290 links that is 580 messages in 0.3 s"
+
+ready_to_promote:
+  - P-w4-end-other
+  - P-w4-end-wire
+  - P-w4-not-ended
+  - P-w4-closed-session
+  - P-w4-evict-not-by
+  - P-w4-address
+
+narrow_first:
+  P-w4-end: "REMOVEOBJ of the link's own row to [2, link, 13, 4] ends it. No reply; the three logout messages come within about 10 ms"
+  P-w4-end-policy: "With read and winbox, the policy reboot is what lets a user remove a session row through a link; no other single policy did. The default groups read, write and full have it"
+  P-w4-sweep: "The agent checks its links every 180 s and ends each that got no data from the target for 120 s (between 119.5 and 123.4 measured). So a link ends 120 to 300 s after the last data from the target"
+  P-w4-sweep-activity: "Only data from the target counts: replies, pushes, and logouts it passes on. What the agent sends does not. A request that gets no answer was not tested"
+  P-w4-no-link-limit: "300 links through one session opened and answered; no limit on links was found. The winbox service's max-sessions, default 20, does not limit them"
+  P-w4-slots: "A direct login is refused when 100 WinBox sessions exist, links included, on agent and target. The socket closes without an error code"
+  P-w4-evict: "A direct login to a full agent ends every link with no data from the target for 1.5 s, whoever holds it, and then works; if there is none the login is refused. A full target ends none"
+  U-w4-target-slots: "99 or more links to one target close it to direct WinBox logins. Remove their rows, or log in directly to the agent while it is full, to free them"
+
+do_not_promote:
+  - "\"not used for 1.5 s\" in P-w4-evict and in the W-close row"
+  - "\"an idle link lives 120 to 300 s\" without \"after the last data from the target\""
+  - "\"nothing tried here freed them sooner\""
+  - "that left links close the agent to direct logins"
+  - "that max-sessions does not limit WinBox sessions, as a general statement"
+  - "6 to 13 ms as the time to the logout"
+
+harness-faults:
+  - "limit: `links ended by that` counts session logouts as links"
+  - "limit: max-sessions is written and not read back, unlike the address lists and the policies"
+  - "full: `other sessions` is a constant; list /user/active once per count instead"
+  - "leg.ts logoutMs counts from a checkpoint that reads the whole capture first, so it adds 3 to 10 ms"
+  - "idle: `s since target data` 180.0 and 179.0 is the echo of the sweep before, not a use. The file has no field that says so"
+  - "evict: `usedAt` is the script's reply time, so it cannot tell a client's use from data of the target"
+  - "end: kept from an older script version, before `available-from`"
+
+not_verifiable_from_raw:
+  - "results of the overwritten runs of address, row and policy; the capture has only their streams"
+  - "that max-sessions 5 was in force"
+  - "the refused direct logins: they go over ether1, which was not captured. Their times are from the transcripts and control files"
+  - "whether the winbox count of 100 also holds WebFig, REST or API sessions"
+  - "87w for the runs not kept"
+
+checks:
+  redaction: "check-redaction.ts: 31 files of the leg and 3 large transcripts, 20 credentials, 0 leaks. No file holds a digest, hello body or stream payload"
+  writes: "none outside this directory and the scratch directory; no router, network or git change"
+attestation: >-
+  The blind order was kept. A line count in phase 1 showed the names and sizes
+  of report.yaml and leg-w4.yaml, not their contents. The session's git status
+  gave the subjects of two W4 commits ("link lifetime and session slots
+  measured"); they hold no finding. Three counts in reconstruction.yaml were
+  corrected before phase 2; it was not changed after.

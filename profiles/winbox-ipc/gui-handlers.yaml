@@ -71,8 +71,8 @@ source-id-adoption:
     or a coincidental reuse of the path is an open question.
     DUAL-ROLE CLOSED (batch §19): the same [13,4] also serves
     GETALL = active-sessions list (admin rows: f1 login time,
-    f2 username, f3 peer IPv4, f4 transport 1/9/13, f5/f6/f8
-    OPEN const; ev/7.25-getall-13-4.json + queue-1 multihold
+    f2 username, f3 peer IPv4, f4 transport 1/9/13, f8 the
+    user's group, f5/f6 OPEN; ev/7.25-getall-13-4.json + queue-1 multihold
     fixtures) — GET adopts, GETALL lists. See
     active-sessions-13-4 for the decoded list leg.
     Full reply shape (queue-1, all 3 versions): v7 = proxy banner
@@ -2865,7 +2865,7 @@ handlers:
     process-id: 0x0d
     process-ref: "./processes.yaml 0x0d (user)"
     cmd: GET_ALL
-    role: "active-sessions list — admin rows with f1 login unix time, f2 username, f3 peer IPv4, f4 transport (1=winbox/9=api/13=rest-api); f5/f6/f8 OPEN const. DUAL-ROLE with source-id adoption: GET adopts + GETALL lists on the SAME handler."
+    role: "active-sessions list — admin rows with f1 login unix time, f2 username, f3 peer IPv4, f4 transport (1=winbox/9=api/13=rest-api), f8 the user's group; f5/f6 OPEN. DUAL-ROLE with source-id adoption: GET adopts + GETALL lists on the SAME handler."
     confidence: observed-only
     fields:
       row-id: { namespace: session, field: 1 }
@@ -2875,8 +2875,8 @@ handlers:
         3: { name: peer-ipv4, tcode: u32, role: "peer IPv4 as u32 whose LE/wire bytes are the octets (0x0202000A -> 10.0.2.2); present iff the session has a peer address" }
         4: { name: transport, tcode: u32, role: "1=winbox, 9=api, 13=rest-api (13 seen on 7.x only); complements the prior f4=6<->ssh reading" }
         5: { name: radius, tcode: bool, cli-alias: "/user/active radius", role: "named by .jg Active Users b5 (6.49.23, 7.25, 7.26beta4); false on every observed row (27 rows, 3 versions); no variance to discriminate" }
-        6: { name: type, tcode: u32, role: "named by .jg Active Users u6 (6.49.23, 7.25, 7.26beta4); 2 on every observed row; no variance to discriminate" }
-        8: { name: group, tcode: u32, cli-alias: "/user/active group", values-from: [13, 2], role: "named by .jg Active Users u8 (6.49.23, 7.25, 7.26beta4); 3 on every observed row; no variance to discriminate" }
+        6: { name: type, tcode: u32, role: "named by .jg Active Users u6 (6.49.23, 7.25, 7.26beta4); 2 for users of group full, 0 for users of group read and of a group with only read, winbox and rest-api (7.25.3); what it stands for is OPEN" }
+        8: { name: group, tcode: u32, cli-alias: "/user/active group", values-from: [13, 2], role: "named by .jg Active Users u8 (6.49.23, 7.25, 7.26beta4); row id of the user's group in [13, 2]: 1 for read and 3 for full, matching the REST ids *1 and *3, and 9 for an added group (7.25.3); 3 on every row of the admin fixtures" }
     notes: |
       GETALL-only shape: this entry covers the list leg. The GET leg is
       the source-id adoption exchange (see source-id-adoption above):
@@ -2889,8 +2889,9 @@ handlers:
       row (row-id +1, then gone in A3) on every version.
       Row-id <-> REST .id numeric correspondence (v6 ids are hex:
       row-id 11 <-> *B). f1/f2/f3/f4 decoded by row-id join vs
-      REST /user/active (name/when/address/via); f5/f6/f8 stay
-      OPEN/constant — recorded as such, not decoded.
+      REST /user/active (name/when/address/via); f8 is
+      the user's group, f5/f6 stay OPEN. A row of a session through a RoMON
+      agent has 0x0a true as well, see romon-relay target-view in mproxy.yaml.
     evidence:
       - source: doc
         ref: "RouterOS 6.49.23/7.25/7.26beta4 .jg UI descriptors (field names, types, enums, board gates); see work/2026-11-jg-descriptors/gui-handlers-vs-jg.md"
@@ -2898,6 +2899,8 @@ handlers:
         ref: "live CHR interrogation (dual-mode batch, 7.25): ev/7.25-getall-13-4.json (3 rows); see work/2026-10-chr-extraction/ws3c-prober-findings.md §19"
       - source: sample
         ref: "live CHR interrogation (queue-1 capture batch, 6.49.23 + 7.25 + 7.26beta4, 2026-11-01): multi-transport hold A1/A2/A3 — fixtures/winbox-ipc/{6.49,7.25,7.26beta4}-getall-13-4-multihold.json"
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-romon-link-end.jsonl, kind session-row: users of three groups"
     revision-history:
       - date: 2026-11-01
         belief: "f1 is an opaque u32 stamp, NOT decoded — do not treat as a timestamp"

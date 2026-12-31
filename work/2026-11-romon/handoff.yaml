@@ -6,12 +6,12 @@
 # were committed as the opening checkpoint on branch docs/romon-r0-plan, based
 # on origin/main b678ed9.
 # Refreshed 2026-12-29 for R0.1 (plan revision, sources, issues #24-#26).
-# Refreshed 2026-12-30 after W4 (evidence in, not reviewed or promoted).
+# Refreshed 2026-12-30 after the blind review and promotion of W4.
 # A handoff cannot name the commit that contains it, so resuming checks the
 # checkpoint label instead (plan, durable handoff rule):
 #   git log -1 --format=%s -- work/2026-11-romon/handoff.yaml
 # must start with the value of checkpoint below.
-checkpoint: "feat(romon): W4 link lifetime and session slots measured"
+checkpoint: "feat(romon): W4 reviewed and promoted — link end, sweep and slots"
 # Machines this track created. A write needs no approval only on a machine
 # listed here with the same name and quickchr createdAt (plan, Lab shape).
 lab:
@@ -20,12 +20,12 @@ r0_written_at: 53649dc81fe8f8bebec8b42e2e65ee0dddd03f2d
 base: 91d3c9a (origin/main when the branch was cut)
 branch: research/romon-w4
 pr: 31
-git_status: "W4 proof, harness/leg.ts, ledger and this handoff committed and pushed in the commit whose subject starts with the checkpoint label; clean apart from the user's own .mcp.json edit"
+git_status: "W4 proof, review, canonical YAML, fixture, tests, harness/leg.ts, ledger and this handoff committed and pushed in the commit whose subject starts with the checkpoint label; clean apart from the user's own .mcp.json edit"
 dirty_files: []
 slices:
-  done: [R0-harvest-static-plan, R0.1-relay-first-revision, S0, A-B-startup, L0-lab, W1-open-link, R1-header-census, R2-discover-tlv, pilot-blind-review, D-pilot, W2-routing, R3-secrets-discrimination, W2-R3-blind-review, W2-R3-promotion, W3-failures, R3-open-cases, W3-blind-review, W3-promotion, W4-lifetime]
+  done: [R0-harvest-static-plan, R0.1-relay-first-revision, S0, A-B-startup, L0-lab, W1-open-link, R1-header-census, R2-discover-tlv, pilot-blind-review, D-pilot, W2-routing, R3-secrets-discrimination, W2-R3-blind-review, W2-R3-promotion, W3-failures, R3-open-cases, W3-blind-review, W3-promotion, W4-lifetime, W4-blind-review, W4-promotion]
   in_progress: []
-  queued: [W4-blind-review, W4-promotion, T1-terminal, W5-terminal-via-relay, W6-winbox4-cdb, S1-romon-ssh, R4-forwarding-multihop, R5-ping-echo, R6-stream-engine, R7-ssh-stream, version-reruns, G-consumer-gate]
+  queued: [T1-terminal, W5-terminal-via-relay, W6-winbox4-cdb, S1-romon-ssh, R4-forwarding-multihop, R5-ping-echo, R6-stream-engine, R7-ssh-stream, version-reruns, G-consumer-gate]
   retired: "R8 (WinBox agent) became track W; R9 (promotion) became D-pilot plus per-batch promotion in E"
 r0_record:
   complete: true
@@ -73,14 +73,15 @@ budgets_approved_vs_spent:
   PR30-codex-rerun-2: {approved: "none set, own CHRs", spent: "58w+0r on three labs, 30w of them the setup", result: "r3-open.ts counter twice and lists once after codex's second check, with the same steps and answers as the kept files. A first run of lists stopped for lack of a hello to copy"}
   PR30-port-row: {approved: "none set, own CHRs", spent: "4w+0r on a lab of its own", result: "how a port row reads back with its defaults, for AddedRows: cost 100, disabled false, forbid false, secrets empty"}
   W4-lifetime: {approved: "120w+0r, own CHRs", spent: "259w+0r with the lab, 162w of them in the kept files", result: "OVER BUDGET, parts added and rerun on the way, own CHRs only; how links end, the sweep, the 100 slots, address lists; proof/w4-lifetime/report.yaml"}
+  W4-review-rerun: {approved: "none set, own CHRs", spent: "83w+0r on a lab of its own, 10w of them the setup", result: "w4.ts end, policy, limit and full after the script faults were fixed; same answers, and segments sent again proved not to count; control-rerun.json, control-ends-rerun.json"}
   PR29-coderabbit-order: {approved: "none set, own CHRs", spent: "14w+0r", result: "r3.ts and w2.ts, shortened, with and without a final read-back that fails: only failed-* files when it does"}
   TOTAL: {approved: "695w+1r", spent: "709w+2r", note: "up to R3, without the three reruns"}
 counts_now:
   profiles: "profiles/romon (new), physical/romon.yaml (new), romon-relay in profiles/winbox-ipc/mproxy.yaml"
-  fields: "message types 5, discovery records 5, segment types 6, ports 1, stream ends, authentication with rules; command 2001 with 4 arguments and 3 errors, failures, routing, link scope, link end, forwarding and trace"
-  evidence: "L0, W1, R1, R2, D-pilot, W2, R3, W3, R3-open and W4 under proof/; fixtures/romon/ and fixtures/winbox-ipc/7.25.3-romon-{connect,relay,failures}.jsonl"
+  fields: "message types 5, discovery records 5, segment types 6, ports 1, stream ends, authentication with rules; command 2001 with 4 arguments and 3 errors, failures, address lists, routing, link scope, link end, slots, forwarding and trace"
+  evidence: "L0, W1, R1, R2, D-pilot, W2, R3, W3, R3-open and W4 under proof/; fixtures/romon/ and fixtures/winbox-ipc/7.25.3-romon-{connect,relay,failures,link-end}.jsonl"
   tests: "829 pass / 0 fail, 89 files (bun run test), plus 75 pass in work/2026-11-romon/harness"
-  lint: "bun run lint:ci green at the W3 promotion"
+  lint: "bun run lint:ci green at the W4 promotion"
 vm_state:
   all_stopped: true
   detail: "romon-agent, romon-target and the link romon-l1 were removed after W4. To rebuild: harness/lab.ts up, then harness/lab-setup.ts <evidence dir> (10w). Credentials, RoMON secrets and raw captures are in ~/.local/state/m2ir-romon on the lab Mac"
@@ -101,11 +102,12 @@ since_r0:
   - "jg-descriptors README: WinBox 4 handler [13,4] f4 Via is a 13-value enum that includes romon; WinBox 4 login takes a RoMON agent; RoMON/MAC WinBox sessions were not run (jg-descriptors handoff not-run list). These are the first RoMON-adjacent leads from the winbox work and belong in the A-B-startup candidate ledger."
   - "jg-descriptors lists RoMON among write-has-effects / secret-bearing menus: keep the plan's secrets rule."
 since_w4:
+  - "Blind review (fresh-context subagent, user yes on 2026-12-30): ACCEPT WITH CORRECTIONS, proof/w4-reviewer, kept as written. Main correction: the sweep and a full agent go by the last data from the target, not by the client's use. Checked against the capture with proof/w4-lifetime/ends.ts before the promotion."
   - "PR 30 is merged (91d3c9a). CodeRabbit's eight findings and codex's (four rounds after those) are fixed; codex's last verdict was Clean."
   - "harness/leg.ts has what the relay legs share: routers, undone writes, sessions, stream segments, runPart. Write W5 on it."
-  - "Links left by a script stay on both routers for 2 to 5 minutes and take slots. Turn the agent's RoMON off and on first (w4.ts reset) when a part counts links."
+  - "Links left by a script stay on both routers until 2 to 5 minutes after the last data from the target, and take slots. Turn the agent's RoMON off and on first (w4.ts reset) when a part counts links."
   - "/user/group/set policy=... only changes the policies it names; the others need a `!`."
-  - "Three transcripts, 5 MB, are only in ~/.local/state/m2ir-romon/transcripts/w4."
+  - "Three transcripts, 5 MB, are only in ~/.local/state/m2ir-romon/transcripts/w4, those of the rerun in w4-rerun."
 since_w3:
   - "For W4 scripts: read the target's current-id before each connect (w3.ts readTargetId); w2.ts, r3.ts and forged-trace.ts still use ether2's MAC. loginTimeoutMs on AgentSession.open closes a probe login that does not finish. removeNewRows (harness/cleanup.ts) cleans a menu whose rows cannot carry a name of ours."
   - "codex (gpt-6.2-sol, high) checked the fixes for CodeRabbit on PR 30: six more points, all valid. Its second check found one of them half fixed and six new ones, all valid and fixed; later checks left smaller ones, the last of them two loose tests; all are fixed. The port rows a leg adds are now told by the id the router gave, or by all their settings when the reply was lost (AddedRows in harness/cleanup.ts)."
@@ -150,6 +152,6 @@ since_r01:
   - "Write gate (user, 2026-12-29): CHRs this track creates are test routers and need no write approval. Approval-free requires a live match on both name and quickchr createdAt against lab.machines; without that match (real hardware, another project's quickchr machine, or a reused name) a write needs a per-leg yes. This replaces the per-leg yes for every write leg in R0 and the first R0.1 commit; the since_r0 note above predates it."
   - "PR #17 codex review (gpt-6.2-sol, high) on 087d27c: credential-safe M2 record shape and a redaction check; ownership recorded by name + createdAt; checkpoint survives squash merge (PR title carries the label); B made offline with live checks moved to C; D scoped to the pilot; Rosetta changelog query fixed (description column; 0.12.0 gone); generated Rosetta output moved to rosetta-inventory.yaml; drop-one replay scoped; #26 gate uses its full done-when; grawity variants, tik4net scope, Rustbox tests, centrs #736 and unicast destinations recorded in source-inventory.yaml."
   - "PR #17 review: wire-identical wording replaced by static similarity; resume check moved from a SHA to the checkpoint label."
-next_action: "Blind review of W4 by a fresh subagent (needs the user's yes), then promotion to mproxy.yaml romon-relay (link-end, security, a new slots part) with fixtures and tests. It replaces two open questions there. Then T1-terminal."
+next_action: "Codex review of PR 31 and its fixes, then merge on the user's word. After that T1-terminal (plan), which needs a new lab."
 # Historical (R0). Superseded by next_action above; kept as the record.
 next_action_r0: "SUPERSEDED. R0 checkpoint is committed and pushed. Before A-B-startup: fold the since_r0 winbox leads into the candidate ledger (read work/2026-11-jg-descriptors/README.md and work/2026-11-winbox-attributes/handoff.yaml for RoMON-relevant findings), re-check the repo test/lint baseline (no longer 407/0; winbox-attributes recorded 421/0, jg-descriptors 625/0), then run A-B-startup (inventory generation, candidate ledger, harness skeleton, static entry-point pass). Live legs (R1+) are unblocked by sequencing but each needs the user's per-leg yes in that session."
