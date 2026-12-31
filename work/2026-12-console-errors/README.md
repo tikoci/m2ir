@@ -13,8 +13,11 @@ bun work/2026-12-console-errors/read-console-errors.ts 7.24.8 7.20.8
 
 This downloads the x86 packages from MikroTik and needs `unsquashfs`. It
 compares the number tables and the version ranges of the messages with the
-schema. It cannot find a message the schema lacks. With a second version it also prints the sentences that only one of the two has. Review
-those, then update `versions-read`, `to` and `from`.
+schema. A release that is not in `versions-read` is compared with the nearest
+one there: 7.24.9 with 7.24.8, and 7.22 with both 7.21.5 and 7.23.4. It cannot
+find a message the schema lacks. With a second version it also prints the
+sentences that only one of the two has. Review those, then update
+`versions-read`, `to` and `from`.
 
 ## Method
 
@@ -41,13 +44,19 @@ those, then update `versions-read`, `to` and `from`.
    terminal reply, and every other terminal reply was read. `exit` is the SSH
    exec exit status. The location that SSH exec adds is kept. `other` lists the
    lines that are no message.
-5. **Numbers in use.** [`errno-census.py`](errno-census.py) lists the constants
+5. **Exit status.** [`probe-exit-status.ts`](probe-exit-status.ts) ran 21
+   commands up to five times each on freshly installed CHRs of the same seven
+   versions, 15 of them again while a script loop kept the CPU busy. The runs are in
+   [`exit-status.jsonl`](../../fixtures/console-errors/exit-status.jsonl). The
+   same runs showed that a rejected value is printed as typed, with spaces and
+   line breaks.
+6. **Numbers in use.** [`errno-census.py`](errno-census.py) lists the constants
    near calls of `nv::errorMsg`, run over all of `/nova/bin` and `/lib` of
    7.20.8 and 7.25.3.
 
 ## Limits
 
-- 87 of the 149 messages were read from the program and not seen live.
+- 88 of the 150 messages were read from the program and not seen live.
 - The list can still lack messages. Texts written straight to the terminal,
   in command data or in other programs have no common mark to search for.
 - Texts behind `failure:` come from other programs and are not listed. Behind

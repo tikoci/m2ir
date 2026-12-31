@@ -357,7 +357,9 @@ function buildValueEntries(
 				value,
 				hex: toHex(value),
 				name:
-					rawEntry["canonical-name"] ?? rawEntry.name ?? `value_${rawValue}`,
+					rawEntry["canonical-name"] ??
+					rawEntry.name ??
+					`value_${toHex(value)}`,
 				confidence: rawEntry.confidence,
 				notes: rawEntry.notes,
 			};

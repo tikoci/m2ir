@@ -6,11 +6,19 @@
 
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { buildWinboxDissectorShape } from "../../../src/tooling/winbox-dissector-shape";
+import {
+	expected,
+	hasMessage,
+	neighbors,
+} from "../../../work/2026-12-console-errors/read-console-errors";
 import { loadYamlDoc, repoPath } from "./m2-replay";
 
 interface Message {
 	text: string;
-	errno?: number;
+	errno?: number[];
+	"errno-above"?: number;
+	number?: "always";
 	from?: string;
 	to?: string;
 	"absent-in"?: string[];
@@ -39,18 +47,18 @@ interface Rule {
 const schema = loadYamlDoc<{
 	"reply-to-text": { "default-errno": number; rules: Rule[] };
 	"versions-read": { versions: string[]; "tested-live": string[] };
+	output: Record<"parser-errors" | "location", { pattern: string }>;
 	messages: Record<string, Message[]>;
 }>("profiles/winbox-ipc/console-errors.yaml");
 
 const { versions, "tested-live": testedLive } = schema["versions-read"];
 const messages = Object.values(schema.messages).flat();
-const rejections = readFileSync(
-	repoPath("fixtures/console-errors/rejections.jsonl"),
-	"utf8",
-)
-	.trim()
-	.split("\n")
-	.map((line) => JSON.parse(line) as Rejection);
+const readRows = <T>(file: string) =>
+	readFileSync(repoPath(`fixtures/console-errors/${file}`), "utf8")
+		.trim()
+		.split("\n")
+		.map((line) => JSON.parse(line) as T);
+const rejections = readRows<Rejection>("rejections.jsonl");
 /** Both tables as read from the program, not from the schema. */
 const program = JSON.parse(
 	readFileSync(repoPath("fixtures/console-errors/number-texts.json"), "utf8"),
@@ -63,23 +71,37 @@ const pattern = (text: string) =>
 	text
 		.replace(/[\\^$.*+?()[\]|]/g, "\\$&")
 		.replaceAll("{name}", "\\S+")
-		.replaceAll("{text}", ".+");
-const patterns = messages.map(({ text, errno }) => {
-	const number = errno === undefined ? "" : `(?: \\(${errno & 0xffff}\\))?`;
-	return new RegExp(`^${pattern(text)}${number}$`);
+		.replaceAll("{text}", ".+")
+		.replaceAll("{value}", "[^]*");
+const patterns = messages.map((message) => {
+	const text = pattern(message.text);
+	const plain = new RegExp(`^${text}$`);
+	const numbered = new RegExp(`^${text} \\((\\d+)\\)$`);
+	const above = message["errno-above"] ?? Number.POSITIVE_INFINITY;
+	return (line: string) => {
+		const errno = 0xfe0000 + Number(line.match(numbered)?.[1]);
+		if (message.errno?.includes(errno) || errno > above) return true;
+		return message.number !== "always" && plain.test(line);
+	};
 });
-const PARSER =
-	/^(?:syntax error|(?:bad|expected|missing) .+) \(line \d+ column \d+\)$/;
-const LOCATION = / ?\([/:][^()]*(?:\([^)]*\)[^()]*)?\)$/;
+const PARSER = new RegExp(schema.output["parser-errors"].pattern);
+const LOCATION = new RegExp(schema.output.location.pattern);
 
-const lines = ({ reply }: Rejection) =>
-	reply.split("\n").map((raw) => {
-		let line = raw.trim();
-		while (LOCATION.test(line)) line = line.replace(LOCATION, "");
-		return line;
-	});
+const stripLocations = (line: string) => {
+	let text = line.trim();
+	while (LOCATION.test(text)) text = text.replace(LOCATION, "");
+	return text;
+};
 const matches = (line: string) =>
-	patterns.flatMap((regex, i) => (regex.test(line) ? [i] : []));
+	patterns.flatMap((test, i) => (test(line) ? [i] : []));
+/** An echoed `{value}` can have line breaks, so the whole reply comes first. */
+const lines = ({ reply }: Rejection) => {
+	const whole = stripLocations(reply);
+	const echoes = matches(whole).some((i) =>
+		messages[i]?.text.includes("{value}"),
+	);
+	return echoes ? [whole] : reply.split("\n").map(stripLocations);
+};
 const range = ({ from, to, "absent-in": absent = [] }: Message) =>
 	versions
 		.slice(
@@ -132,12 +154,39 @@ describe("error numbers", () => {
 	});
 
 	test("a message with an errno has that number's text", () => {
-		for (const { text, errno } of messages) {
-			if (errno === undefined) continue;
-			expect(consoleText[errno & 0xffff]).toMatch(
-				new RegExp(`^${pattern(text)}$`),
-			);
+		for (const { text, errno = [] } of messages) {
+			for (const number of errno) {
+				expect(consoleText[number & 0xffff]).toMatch(
+					new RegExp(`^${pattern(text)}$`),
+				);
+			}
 		}
+	});
+
+	test("every text that reply-to-text gives is a message", () => {
+		const numbers = [...consoleText.keys(), 15, 19, 0xffff];
+		const texts = [
+			...numbers.map((number) => render(0xfe0000 + number)),
+			...[render(), render(0xfd0001), render(0x020001), render(0xfe0006, "x")],
+		];
+		for (const text of texts) {
+			expect([text, matches(text ?? "")]).not.toEqual([text, []]);
+		}
+		// A text that always has a number is not a message without it.
+		expect(matches("error")).toBeEmpty();
+		expect(matches("no such item")).not.toBeEmpty();
+		expect(matches("no such item (5)")).toBeEmpty();
+	});
+
+	test("numbers without a RouterOS name are labelled in the dissector", () => {
+		const names = new Map(
+			buildWinboxDissectorShape().valueTables.std_errors.map((e) => [
+				e.value,
+				e.name,
+			]),
+		);
+		expect(names.get(0xfd0001)).toBe("interrupted");
+		expect(names.get(0xfe0008)).toBe("value_0xfe0008");
 	});
 
 	test("numbers in live replies follow the table", () => {
@@ -201,17 +250,159 @@ describe("messages", () => {
 	});
 });
 
-test("versions that returned 0 for a failed command", () => {
-	const wrong = (rows: Rejection[]) =>
-		testedLive.filter((version) => rows.some((r) => r.exit?.[version] === 0));
-	const backup = rejections.filter((r) => r.command.includes("backup"));
-	const others = rejections.filter((r) => !r.command.includes("backup"));
-	const affected = ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3"];
-	expect(wrong(others)).toEqual(affected);
-	expect(wrong(backup)).toEqual(["6.49.24", ...affected]);
-	for (const { exit = {} } of backup) {
-		for (const version of ["6.49.24", "7.20.8"]) {
-			expect(exit[version] ?? 0).toBe(0);
+describe("locations", () => {
+	const strip = (reply: string) => reply.split("\n").map(stripLocations);
+
+	test("can add up, follow a parser error or name an item", () => {
+		expect(
+			strip(
+				"    input does not match any value of id (/a/b (id); line 1) (/a/b (router-id); line 1)",
+			),
+		).toEqual(["input does not match any value of id"]);
+		expect(
+			strip(
+				"Script Error: expected message value (line 3 column 1) (:import; line 1)",
+			),
+		).toEqual(["Script Error: expected message value (line 3 column 1)"]);
+		expect(strip("interrupted (/system/script/job/remove *0 = *0)")).toEqual([
+			"interrupted",
+		]);
+	});
+
+	test("leave the text of a message alone", () => {
+		for (const text of [
+			"value of netmask out of range (0..32)",
+			"no such item (4)",
+			"syntax error (line 1 column 2)",
+			"cannot open (/x)",
+		]) {
+			expect(strip(text)).toEqual([text]);
 		}
+	});
+});
+
+test("an echoed value can have spaces, be empty or have line breaks", () => {
+	const mtu = rejections.filter((row) => /mtu="/.test(row.command));
+	const texts = new Set(mtu.flatMap(lines));
+	expect([...texts].sort()).toEqual(
+		["", "15\nx", "15 x"].map(
+			(value) => `invalid value ${value} for mtu, an integer required`,
+		),
+	);
+});
+
+describe("SSH exec exit status", () => {
+	interface Run {
+		command: string;
+		fails: boolean;
+		busy: boolean;
+		reply: string;
+		exit: Record<string, (number | null)[]>;
 	}
+	const runs = readRows<Run>("exit-status.jsonl");
+	const isCrash = ({ command }: Run) => command.startsWith(":put before;");
+	const isBackup = ({ command }: { command: string }) =>
+		command.includes("backup");
+	const affected = ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3"];
+	/** How many runs returned 0, of how many. */
+	const zeros = (rows: Run[], names: string[]) => {
+		const all = rows.flatMap(({ exit }) => names.flatMap((v) => exit[v] ?? []));
+		return [all.filter((status) => status === 0).length, all.length];
+	};
+	const failed = runs.filter((r) => r.fails && !isBackup(r) && !isCrash(r));
+
+	test("a command that succeeded returned 0", () => {
+		const good = runs.filter((r) => !r.fails);
+		const [zero, total] = zeros(good, testedLive);
+		expect(good).not.toBeEmpty();
+		expect(zero).toBe(total);
+	});
+
+	test("7.20.8 to 7.25.3 return 0 for most failures while busy", () => {
+		const busy = failed.filter((r) => r.busy);
+		const idle = failed.filter((r) => !r.busy);
+		expect(zeros(busy, affected)).toEqual([161, 175]);
+		expect(zeros(idle, affected)).toEqual([17, 300]);
+		for (const version of affected) {
+			expect(zeros(busy, [version])[0]).toBeGreaterThan(25);
+		}
+		expect(zeros(failed, ["6.49.24", "7.26rc4"])[0]).toBe(0);
+		expect(idle.some((r) => r.exit["7.21.5"]?.join() === "0,0,0,0,0")).toBe(
+			true,
+		);
+	});
+
+	test("6.49.24 and 7.20.8 return 0 for each failed backup", () => {
+		const [zero, total] = zeros(runs.filter(isBackup), ["6.49.24", "7.20.8"]);
+		expect(total).toBe(40);
+		expect(zero).toBe(total);
+		expect(zeros(runs.filter(isBackup), ["7.26rc4"])[0]).toBe(0);
+		for (const { exit = {} } of rejections.filter(isBackup)) {
+			for (const version of ["6.49.24", "7.20.8"]) {
+				expect(exit[version] ?? 0).toBe(0);
+			}
+		}
+	});
+
+	test("a console crash leaves no text", () => {
+		const [first, third] = runs.filter(isCrash);
+		expect(first?.reply).toBe("before");
+		expect(first?.exit["6.49.24"]).toEqual([126, 126, 126, 126, 126]);
+		for (const version of affected) {
+			expect(first?.exit[version]).toEqual([0, 0]);
+			expect(third?.exit[version]).toEqual([null]);
+		}
+		expect(first?.exit["7.26rc4"]).toEqual([null]);
+	});
+
+	test("versions with a 0 among single attempts", () => {
+		const wrong = testedLive.filter((version) =>
+			rejections.some((r) => !isBackup(r) && r.exit?.[version] === 0),
+		);
+		expect(wrong).toEqual(affected);
+	});
+});
+
+describe("read-console-errors", () => {
+	test("compares an unread release with its nearest neighbors", () => {
+		const near = (version: string) => neighbors(version, versions);
+		expect(near("7.24.7")).toEqual(["7.24.7"]);
+		expect(near("7.24.9")).toEqual(["7.24.8"]);
+		expect(near("6.49.25")).toEqual(["6.49.24"]);
+		expect(near("7.26")).toEqual(["7.26rc4"]);
+		expect(near("7.27beta1")).toEqual(["7.26rc4"]);
+		expect(near("7.22.1")).toEqual(["7.21.5", "7.23.4"]);
+	});
+
+	test("does not expect later messages in an older branch", () => {
+		const expects = (text: string, version: string) => {
+			const message = messages.find((m) => m.text === text);
+			if (!message) throw new Error(`No message "${text}".`);
+			return expected(message, version, versions);
+		};
+		expect(expects("invalid array index", "7.24.9")).toBe(false);
+		expect(expects("too many parallel jobs", "7.24.9")).toBe(false);
+		expect(expects("too many parallel jobs", "7.25.4")).toBe(true);
+		expect(expects("not an array", "6.49.25")).toBe(false);
+		expect(expects("incomplete input: {text}", "6.49.25")).toBe(true);
+		expect(expects(":break is not in a loop", "7.22.1")).toBeNull();
+	});
+
+	test("a text that only ends another one is not a message", () => {
+		const program = (pointsTo: number) => {
+			const pointer = Buffer.alloc(4);
+			pointer.writeUInt32LE(0x8000000 + pointsTo);
+			const bytes = Buffer.concat([
+				Buffer.from("\0input not an array\0"),
+				pointer,
+			]);
+			return {
+				bytes,
+				segments: [[0x8000000, 0, bytes.length]] as [number, number, number][],
+			};
+		};
+		expect(hasMessage(program(1), "input not an array")).toBe(true);
+		expect(hasMessage(program(1), "not an array")).toBe(false);
+		expect(hasMessage(program(7), "not an array")).toBe(true);
+	});
 });

@@ -74,6 +74,16 @@ error-text:
       ref: "4, 9 and 11 seen as `(4)`, `(9)`, `(11)` on CHR — fixtures/console-errors/rejections.jsonl"
 
 errors:
+  0xfd0001:
+    canonical-name: null
+    name: interrupted
+    confidence: documented
+    notes: "Outside the 0xfe0000 class, and neither text table has it: the console prints `interrupted` for it, without a number (reply-to-text in console-errors.yaml). `interrupted` is that text, not a name RouterOS has. Programs pass it to nv::errorMsg, twice in 7.20.8 and twice in 7.25.3. No live sample of the number."
+    evidence:
+      - source: code
+        ref: "7.25.3 /nova/bin/parser 0x80a6dc8 compares SYS_ERRNO with 0xfd0001; same branch in 6.49.24 and 7.26rc4"
+      - source: code
+        ref: "constant arguments of nv::errorMsg calls in 7.20.8 and 7.25.3; see work/2026-12-console-errors/README.md"
   0xfe0001: { canonical-name: ERROR_UNKNOWN,        confidence: documented }
   0xfe0002:
     canonical-name: ERROR_BRKPATH

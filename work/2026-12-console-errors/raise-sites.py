@@ -38,7 +38,7 @@ def string(address):
 
 dump = subprocess.run(
     ["objdump", "-d", "-M", "intel", "--no-show-raw-insn", path],
-    capture_output=True, text=True, errors="replace",
+    stdout=subprocess.PIPE, text=True, errors="replace", check=True,
 ).stdout
 code = []
 for line in dump.splitlines():

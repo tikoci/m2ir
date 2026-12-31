@@ -7,8 +7,9 @@
  * Prints the two number tables if they differ from std-errors.yaml, the
  * messages whose version range in console-errors.yaml disagrees with the
  * release, and, with a base version, the sentences that only one of the two
- * has. A fixed text is compared up to its end. For a template, finding each of
- * its parts somewhere is only a hint. Needs unsquashfs. Downloads go to a
+ * has. A release that is not in versions-read is compared with its nearest
+ * neighbor there, see `expected`. For a template, finding each of its parts
+ * somewhere is only a hint. Needs unsquashfs. Downloads go to a
  * temporary folder that is removed; a package listed in packages.sha256 must
  * have that hash.
  */
@@ -26,13 +27,13 @@ const DOWNLOAD = "https://download.mikrotik.com/routeros";
 
 type Side = "console" | "library";
 
-interface Program {
+export interface Program {
 	bytes: Buffer;
 	/** Load segments as [virtual address, file offset, size]. */
 	segments: [number, number, number][];
 }
 
-function parseElf(bytes: Buffer): Program {
+export function parseElf(bytes: Buffer): Program {
 	if (bytes.readUInt32BE(0) !== 0x7f454c46 || bytes[4] !== 1) {
 		throw new Error("Expected a 32-bit ELF program; use the x86 package.");
 	}
@@ -120,17 +121,35 @@ async function readRelease(version: string) {
 }
 
 /**
- * Whether the program has a message: a fixed text up to its end, or every
- * literal part of a template. The start is not checked, because the linker
- * stores a text that ends another one only once.
+ * Whether the program has a fixed text of its own. The linker stores a text
+ * that ends another one, such as `not an array` in `input not an array`, only
+ * once. Such a text counts if something points to its start.
  */
-function hasMessage({ bytes }: Program, text: string) {
-	if (!text.includes("{")) return bytes.includes(`${text}\0`, 0, "latin1");
+function hasText({ bytes, segments }: Program, text: string) {
+	const pointer = Buffer.alloc(4);
+	const wanted = `${text}\0`;
+	for (
+		let at = bytes.indexOf(wanted, 0, "latin1");
+		at >= 0;
+		at = bytes.indexOf(wanted, at + 1, "latin1")
+	) {
+		if (bytes[at - 1] === 0) return true;
+		const segment = segments.find(([, o, n]) => at >= o && at < o + n);
+		if (!segment) continue;
+		pointer.writeUInt32LE(at - segment[1] + segment[0]);
+		if (bytes.includes(pointer)) return true;
+	}
+	return false;
+}
+
+/** Whether the program has a fixed text, or all literal parts of a template. */
+export function hasMessage(program: Program, text: string) {
+	if (!text.includes("{")) return hasText(program, text);
 	return text
-		.split(/\{(?:name|text)\}/)
+		.split(/\{(?:name|text|value)\}/)
 		.map((part) => part.replace(/ \($|^\)$/g, "").trimEnd())
 		.filter((part) => part.trim().length > 2)
-		.every((part) => bytes.includes(part, 0, "latin1"));
+		.every((part) => program.bytes.includes(part, 0, "latin1"));
 }
 
 /** NUL-terminated strings with a space, which leaves out symbol names. */
@@ -139,12 +158,62 @@ function sentences({ bytes }: Program) {
 	return new Set((found ?? []).filter((text) => /[a-z]{2} [a-z%]/i.test(text)));
 }
 
-interface Message {
+export interface Message {
 	text: string;
 	from?: string;
 	to?: string;
 	"absent-in"?: string[];
 	program?: string;
+}
+
+/** `7.26rc4` as numbers in release order: beta, rc, release. */
+function parseVersion(version: string) {
+	const match = version.match(/^(\d+)\.(\d+)(?:\.(\d+)|(beta|rc)(\d+))?$/);
+	if (!match) throw new Error(`"${version}" is not a RouterOS version.`);
+	const [, major, minor, patch, stage, build] = match;
+	const step = stage ? (stage === "beta" ? -2 : -1) : Number(patch ?? 0);
+	return [Number(major), Number(minor), step, Number(build ?? 0)] as const;
+}
+
+function compareVersions(a: string, b: string) {
+	const [left, right] = [parseVersion(a), parseVersion(b)];
+	for (const [i, part] of left.entries()) {
+		if (part !== right[i]) return part - (right[i] ?? 0);
+	}
+	return 0;
+}
+
+/**
+ * The versions that were read and tell what to expect of `version`: itself,
+ * else the nearest one of its branch (7.24.8 for 7.24.9), else the nearest
+ * older and newer one of its major version.
+ */
+export function neighbors(version: string, read: string[]) {
+	if (read.includes(version)) return [version];
+	const [major, minor] = parseVersion(version);
+	const nearest = (names: string[]) => {
+		const sorted = names.toSorted(compareVersions);
+		const older = sorted.findLast((name) => compareVersions(name, version) < 0);
+		const newer = sorted.find((name) => compareVersions(name, version) > 0);
+		return [older, newer].filter((name) => name !== undefined);
+	};
+	const same = read.filter((name) => parseVersion(name)[0] === major);
+	const branch = same.filter((name) => parseVersion(name)[1] === minor);
+	const found = branch.length ? nearest(branch).slice(0, 1) : nearest(same);
+	if (!found.length) throw new Error(`No RouterOS ${major} release was read.`);
+	return found;
+}
+
+/** Whether the schema expects the message; null if the neighbors disagree. */
+export function expected(message: Message, version: string, read: string[]) {
+	const at = (name: string) => read.indexOf(name);
+	const listed = neighbors(version, read).map(
+		(name) =>
+			(!message.from || at(name) >= at(message.from)) &&
+			(!message.to || at(name) <= at(message.to)) &&
+			!message["absent-in"]?.includes(name),
+	);
+	return listed.every((value) => value === listed[0]) ? !!listed[0] : null;
 }
 
 function load<T>(file: string) {
@@ -179,20 +248,26 @@ if (import.meta.main) {
 		"versions-read": { versions: string[] };
 		messages: Record<string, Message[]>;
 	}>("console-errors.yaml");
-	// A release that was not read yet is compared as if it came last.
-	const at = (name?: string) => read.versions.indexOf(name ?? "");
-	const here = at(version) < 0 ? read.versions.length : at(version);
-	console.log(`\nDifferent in ${version} than console-errors.yaml says:`);
+	const near = neighbors(version, read.versions);
+	console.log(
+		`\nDifferent in ${version} than console-errors.yaml says for ${near.join(" and ")}:`,
+	);
+	const open: string[] = [];
 	for (const message of Object.values(messages).flat()) {
 		if (message.program) continue;
-		const listed =
-			here >= at(message.from) &&
-			(!message.to || here <= at(message.to)) &&
-			!message["absent-in"]?.includes(version);
+		const listed = expected(message, version, read.versions);
 		const found = hasMessage(release.console, message.text);
+		if (listed === null) {
+			open.push(`  ${found ? "present" : "missing"}: ${message.text}`);
+			continue;
+		}
 		// Parts of a template can come from other messages.
 		if (found === listed || (found && message.text.includes("{"))) continue;
 		console.log(`  ${found ? "present" : "missing"}: ${message.text}`);
+	}
+	if (open.length) {
+		console.log(`\nOnly one of ${near.join(" and ")} has these:`);
+		for (const line of open) console.log(line);
 	}
 	if (other) {
 		const [now, before] = [

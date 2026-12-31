@@ -43,7 +43,7 @@ reply-to-text:
   notes: |
     default-errno stands in for a missing SYS_ERRNO. {number} is the low 16
     bits of SYS_ERRNO and {console-text} its text in the error-text table of
-    std-errors.yaml; a number above 14 has the text of 14. So
+    std-errors.yaml; a number above 14 has the text of 14, `error`. So
     `no such item (4)` is 0xfe0004 without a string, and `no such item`
     without a number is a check the console made itself. SYS_ERRSTR hides
     the number: `failure: already have such address` does not show it.
@@ -56,47 +56,99 @@ reply-to-text:
       ref: "7.25.3 libumsg.so nv::isError 0x3539f: SYS_ERRNO read with default 0xfe0001"
 
 # Where the text of a failure ends up.
+#
+# To find the messages in a reply, take the locations off the end of each
+# line, repeatedly, and leave out the indent. Match what is left against
+# `messages`, or against `parser-errors` if it has a line and column.
 output:
   parser-errors:
     form: "{message} (line {n} column {n})"
+    pattern: '^(?:syntax error|(?:bad|expected|missing) .+) \(line \d+ column \d+\)$'
     messages: "`syntax error`, or a text that starts with `bad`, `expected` or `missing`"
     notes: "The wording changed: an unknown argument is `expected end of command` up to 7.21.5 and, for most commands, `bad parameter {name}` from 7.23.4 (live from 7.23.8)."
   location:
     form: "{message} ({command path}; line {n})"
-    notes: "SSH exec adds it on v7; an interactive terminal does not. v6 adds none. An argument error names the argument: `(/ip/address/add (address); line 1)`. An interrupted command names the item instead of the line: `(/system/script/job/remove *0)`."
+    pattern: ' ?\([/:][^()]*(?:\([^()]*\))?; line \d+\)$| ?\([/:][^()]* \*[0-9A-F]+(?: = \*[0-9A-F]+)?\)$'
+    notes: |
+      Optional: it does not tell an error from output. v6 adds none. On v7
+      most errors over SSH exec have one, and an interactive terminal shows
+      none of its own. An argument error names the argument:
+      `(/ip/address/add (address); line 1)`. An interrupted command names the
+      item instead of the line: `(/system/script/job/remove *0)`, or
+      `*0 = *0` on 7.23.8 and 7.24.8.
+
+      Seen over SSH exec without one:
+      - 7.20.8 and 7.21.5: errors in an expression, such as `division by zero`
+        and most `Script Error:` texts, `no such item (4)`, `interrupted` and
+        a few others. These have one from 7.23.8.
+      - all v7 versions: parser errors, `cannot make shallow copy`,
+        `maximum execution depth reached in '{text}' script`, wrong columns
+        of print (`input does not match any value of value-name`), errors of
+        `/import verbose=yes`, and some argument errors, such as `leds` of
+        `/system/leds/add`.
+
+      Locations add up at the end of the reply. The last line of a nested
+      error has its own and then that of the outer error, whose own line has
+      none: `... value of id (/routing/ospf/instance/add (id); line 1)
+      (/routing/ospf/instance/add (router-id); line 1)`. `/import` passes on
+      the location inside the file, on a terminal too, and SSH exec adds that
+      of the import: `(/ip/address/add (interface); line 2) (:import; line 1)`.
+      It can also follow a parser error:
+      `Script Error: expected message value (line 3 column 1) (:import; line 1)`.
   nested:
     form: "invalid value for argument {name}:"
-    notes: "When every accepted form of a value fails, the reason for each follows on its own line, indented four spaces."
+    notes: "When every accepted form of a value fails, the reason for each follows on its own line, indented four spaces. A reason can be nested itself, with its reasons indented eight."
   other-lines:
     notes: "Some commands print more before the message: `Saving system configuration`, the fields `status: failed` and `downloaded: 0KiB` of `/tool/fetch`, or `SSH error` and `telnet error`. `/system/telnet` and `/system/ssh` run another program on a terminal. If it cannot connect, only its own text shows, such as `telnet: connect() failed: Connection refused`, and then `Welcome back!`."
   terminal-only:
     notes: "`/file/edit` prints why it refused a directory or a large file only on a terminal. SSH exec returns the location without a message."
   script-error-command:
-    notes: "`:error \"text\"` prints only its own text on a terminal, so nothing marks it as an error. SSH exec adds a location on v7 and the exit status, which can be 0."
+    notes: "`:error \"text\"` prints only its own text on a terminal, so nothing marks it as an error. SSH exec adds a location on v7 and the exit status, which can be 0 (see ssh-exec-exit-status)."
   console-crash:
-    notes: "A command that crashes the console, such as endless recursion of a function, ends with `Console has crashed, attempting to reconnect... success`. If that fails, the line ends in `failure` and `Could not reconnect to the console` follows. The texts come from /nova/bin/login."
+    notes: |
+      A command that crashes the console, such as endless recursion of a
+      function, ends on a terminal with `Console has crashed, attempting to
+      reconnect... success`. If that fails, the line ends in `failure` and
+      `Could not reconnect to the console` follows. The texts come from
+      /nova/bin/login. SSH exec shows none of them: the reply just stops. The
+      exit status is then 126 on 6.49.24 but 0 on 7.20.8 to 7.25.3, so nothing
+      tells it from success. 7.26rc4 did not end the command within 10 seconds,
+      nor did the others when it was run a third time in a row.
 
 ssh-exec-exit-status:
   role: "1 when the command failed, 0 when it succeeded"
   confidence: observed-only
   notes: |
-    A failed command can return 0, so check the text as well. No command
-    that succeeded returned 1. Two cases were seen:
+    Before 7.26 a failed command can return 0, so check the text as well. No
+    command that succeeded returned 1.
+    - 7.20.8 to 7.25.3 return 0 for most failed commands while the CPU of the
+      router is busy: 161 of 175 runs, against 17 of 300 on an idle router
+      (backup commands and console crashes not counted). Running the command
+      again does not help: even on an idle router, one returned 0 five times
+      in a row.
     - 6.49.24 and 7.20.8 return 0 each time `/system/backup/save` or
-      `/system/backup/load` fails. Only the text tells.
-    - 7.20.8 to 7.25.3 can return 0 for any failed command, mostly the first
-      time it runs. Repeated soon after, it returned 1. That is an
-      observation, not a rule, and the cause is unknown.
-    7.26rc4 returned 1 for every failed command. A command that crashed the
-    6.49.24 console returned 126.
+      `/system/backup/load` fails, busy or not. Only the text tells.
+    - 7.26rc4 returned 1 for every failed command, busy or not. The changelog
+      of 7.26beta3 has "ssh - fix a failed command returning a successful exit
+      status".
+    A command that crashes the console is a separate case, see console-crash.
   evidence:
     - source: sample
+      ref: "fixtures/console-errors/exit-status.jsonl: up to five runs of each command per version, on an idle and on a busy CHR"
+    - source: sample
       ref: "fixtures/console-errors/rejections.jsonl: `exit` holds the status of one attempt per version"
+    - source: doc
+      ref: "RouterOS changelog 7.26beta3, ssh"
 
 # `{name}` is one word, usually the argument (`%n` in the program). `{text}`
-# is any text. `errno` marks the texts that also stand for an error number,
-# which then follows as `(4)`. `seen-live` lists the tested-live versions
-# whose replies had the message.
+# is any text. `{value}` is what the user typed: any text, which can be empty
+# or have line breaks, so match it against the whole reply and not by line.
+#
+# `errno` lists the error numbers a text stands for; the low 16 bits then
+# follow as `(4)`. `errno-above` adds every higher number. Only the texts with
+# `number: always` never come without the number: in all versions-read the
+# program has them as messages only in the number table. `seen-live` lists the tested-live
+# versions whose replies had the message.
 #
 # Left out: prompts, native API replies (`missing =name=`), background-task
 # and safe-mode notices, and internal messages. Also the errors about
@@ -115,18 +167,18 @@ messages:
     - { text: "Cannot read import file", from: "7.20.7" }
     - { text: "Cannot read import file, {text}", from: "7.20.7" }
     - { text: "cannot open import file, {text}", from: "6.49.24", to: "6.49.24", seen-live: ["6.49.24"] }
-    - { text: "no such item", errno: 0xfe0004, seen-live: all }
-    - { text: "item already exists", errno: 0xfe0007 }
+    - { text: "no such item", errno: [0xfe0004], seen-live: all }
+    - { text: "item already exists", errno: [0xfe0007], number: always }
     - { text: "item with this name already exists" }
     - { text: "item with such name already exists" }
-    - { text: "item referred by 'place-before' does not exist", errno: 0xfe000b, seen-live: all }
+    - { text: "item referred by 'place-before' does not exist", errno: [0xfe000b], number: always, seen-live: all }
     - { text: "destination item in source list" }
     - { text: "invalid internal item number", seen-live: all }
-    - { text: "not enough permissions", errno: 0xfe0009, seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
-    - { text: "action failed", errno: 0xfe0006 }
-    - { text: "action timed out - try again, {text}", errno: 0xfe000d }
+    - { text: "not enough permissions", errno: [0xfe0009], seen-live: ["7.20.8", "7.21.5", "7.23.8", "7.24.8", "7.25.3", "7.26rc4"] }
+    - { text: "action failed", errno: [0xfe0006], number: always }
+    - { text: "action timed out - try again, {text}", errno: [0xfe000d], number: always }
     - { text: "request timed out", from: "7.20.7" }
-    - { text: "system is busy", errno: 0xfe000c }
+    - { text: "system is busy", errno: [0xfe000c], number: always }
     - { text: "internal error", from: "7.20.7" }
     - { text: "out of memory", from: "7.24.6" }
     - { text: "runtime limit exceeded" }
@@ -139,7 +191,8 @@ messages:
     - { text: "ambiguous input ({text})" }
     - { text: "no such command or directory ({text})" }
     - { text: "unknown parameter {name}", from: "7.20.7" }
-    - { text: "error - contact MikroTik support and send a supout file" }
+    - { text: "error", errno: [0xfe0000, 0xfe0001, 0xfe0008, 0xfe000e], errno-above: 0xfe000e, number: always }
+    - { text: "error - contact MikroTik support and send a supout file", errno: [0xfe0002, 0xfe0003, 0xfe000a], number: always }
     - { text: "cannot open file", from: "7.23.6" }
     - { text: "cannot open output file" }
     - { text: "cannot write file", from: "7.23.6" }
@@ -166,7 +219,7 @@ messages:
     - { text: "unexpected route distinguisher value", from: "7.20.7" }
     - { text: "invalid value of {name}, {text}", seen-live: all }
     - { text: "invalid value of \"counter\"" }
-    - { text: "invalid value {name} for {name}, {text}", seen-live: all }
+    - { text: "invalid value {value} for {name}, {text}", seen-live: all }
     - { text: "invalid netmask value {name} for {name}", seen-live: all }
     - { text: "incorrectly formed hexadecimal value of {name}", from: "7.20.7" }
     - { text: "incorrectly formed value of {name}", from: "6.49.24", to: "6.49.24" }
@@ -186,7 +239,7 @@ messages:
     - { text: "while resolving {name}: name does not exist", seen-live: ["6.49.24", "7.20.8"] }
     - { text: "missing value of argument {name}", seen-live: all }
     - { text: "missing value(s) of argument(s) {text}", seen-live: all }
-    - { text: "missing values", errno: 0xfe0005 }
+    - { text: "missing values", errno: [0xfe0005], number: always }
     - { text: "invalid date", seen-live: all }
     - { text: "invalid time", seen-live: all }
     - { text: "invalid file name", seen-live: all }
