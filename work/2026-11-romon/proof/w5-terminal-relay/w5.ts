@@ -498,16 +498,18 @@ async function flood(report: Report): Promise<void> {
 			if (!end && !p.s.error)
 				for (const t of all) {
 					const [at, t2] = [t.output.length, now()];
-					let fresh: number | null = null;
+					let [fresh, until, last]: [number | null, number, boolean] = [null, t2 + 4000, false];
 					await t.type("\x03", count(t));
-					// With the same window, or the rest comes as a flood too. A new
-					// prompt is followed for 50 ms more.
-					// What has come by the deadline is read once more after it.
-					for (let last = false; !last && !ended(); ) {
-						last = now() >= (fresh === null ? t2 + 4000 : t2 + fresh + 50);
+					// With the same window, or the rest comes as a flood too. One read
+					// more after the 4 s, for what came just before; the time given is
+					// that of the read. A new prompt is followed for 50 ms more.
+					while (!last && !ended()) {
+						last = now() >= until;
 						const n = await t.poll({ answerProbes: false });
-						if (fresh === null && NEW_PROMPT.test(t.output.slice(at)))
+						if (fresh === null && NEW_PROMPT.test(t.output.slice(at))) {
 							fresh = now() - t2;
+							[until, last] = [now() + 50, false];
+						}
 						if (n > 0) await t.acknowledge(count(t));
 						await Bun.sleep(3);
 					}
