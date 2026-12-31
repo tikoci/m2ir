@@ -1,0 +1,155 @@
+{
+	"cases": [
+		{
+			"case": "from the router, lines of 3010 to 3130 bytes",
+			"messages over 3400 bytes, by size": {
+				"3522": 1,
+				"3538": 2,
+				"3554": 2,
+				"3570": 2,
+				"3586": 2,
+				"3602": 2,
+				"3618": 2,
+				"3634": 2,
+				"3650": 1
+			},
+			"of full chunks only": 2,
+			"an empty chunk after any": false,
+			"chunks of one": [
+				255,
+				255,
+				255,
+				255,
+				255,
+				255,
+				255,
+				255,
+				255,
+				255,
+				255,
+				255,
+				255,
+				255
+			],
+			"state": "prompt",
+			"session": "open"
+		},
+		{
+			"case": "to the router, with an empty chunk after full ones",
+			"answers by size": {
+				"3538 bytes, nothing after it": [
+					"0xfe0004"
+				],
+				"3554 bytes, nothing after it": [
+					"0xfe0004",
+					"0xfe0004",
+					"0xfe0004",
+					"0xfe0004"
+				],
+				"3570 bytes, an empty chunk after it": [
+					"0xfe0004",
+					"0xfe0004",
+					"0xfe0004",
+					"0xfe0004"
+				],
+				"3586 bytes, nothing after it": [
+					"0xfe0004",
+					"0xfe0004",
+					"0xfe0004",
+					"0xfe0004"
+				],
+				"3602 bytes, nothing after it": [
+					"0xfe0004",
+					"0xfe0004",
+					"0xfe0004",
+					"0xfe0004"
+				],
+				"3618 bytes, nothing after it": [
+					"0xfe0004",
+					"0xfe0004",
+					"0xfe0004",
+					"0xfe0004"
+				]
+			},
+			"session": "open"
+		},
+		{
+			"case": "to the router, without an empty chunk after full ones",
+			"answers by size": {
+				"3538 bytes, nothing after it": [
+					"0xfe0004"
+				],
+				"3554 bytes, nothing after it": [
+					"0xfe0004",
+					"0xfe0004",
+					"0xfe0004",
+					"0xfe0004"
+				],
+				"3570 bytes, nothing after it": [
+					"0xfe0004",
+					"0xfe0004",
+					"0xfe0004",
+					"0xfe0004"
+				],
+				"3586 bytes, nothing after it": [
+					"0xfe0004",
+					"0xfe0004",
+					"0xfe0004",
+					"0xfe0004"
+				],
+				"3602 bytes, nothing after it": [
+					"0xfe0004",
+					"0xfe0004",
+					"0xfe0004",
+					"0xfe0004"
+				],
+				"3618 bytes, nothing after it": [
+					"0xfe0004",
+					"0xfe0004",
+					"0xfe0004",
+					"0xfe0004"
+				]
+			},
+			"session": "open"
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		],
+		"romon": [
+			"true",
+			"true"
+		],
+		"link port disabled": "false"
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		],
+		"romon": [
+			"true",
+			"true"
+		],
+		"link port disabled": "false"
+	},
+	"writes": 2
+}

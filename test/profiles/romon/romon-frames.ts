@@ -73,7 +73,7 @@ export const profile = readYaml<{
 	"records-not-seen": { tags: number[] };
 	layouts: Scoped & { rows: Layout[] };
 	ports: Record<string, Scoped & { name: string; payload: string }>;
-	"segment-types": Record<string, Scoped & { name: string }>;
+	"segment-types": Record<string, Scoped & { name: string; data?: string }>;
 	authentication: Scoped & { rules: Record<string, string> };
 	stream: Scoped & {
 		"lost-peer": {
@@ -81,6 +81,7 @@ export const profile = readYaml<{
 			"unacknowledged-data-ms": number;
 		};
 		"port-gone": { "source-port-offset": number; payload: string };
+		"ack-ranges": { "most-seen": number };
 	};
 }>("profiles/romon/profile.yaml");
 

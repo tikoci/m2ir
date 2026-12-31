@@ -1,8 +1,8 @@
 // How RoMON streams end, and what a router with a list of secrets answers.
 //
 // Schema under test: profiles/romon/profile.yaml, `stream` (lost-peer, reset,
-// port-gone) and `authentication` rules. Both fixtures come from the W3 lab on
-// 7.25.3; the answers of the lists are predicted from the rules alone.
+// port-gone, ack-ranges) and `authentication` rules. Two fixtures come from the
+// W3 lab on 7.25.3, the one with acks from W5; the answers of the lists are predicted from the rules alone.
 
 import { describe, expect, test } from "bun:test";
 import {
@@ -113,6 +113,66 @@ describe("romon stream ends", () => {
 		const tags = scene("low byte").map((f) => f.data.slice(2, 4));
 		expect(tags).toEqual(["06", "06", "06", "01", "05"]);
 		expect(new Set(scene("low byte").map((f) => f.link)).size).toBe(1);
+	});
+});
+
+describe("romon streams under fast output", () => {
+	const rows = readFixture<{ scene: string; from: string; frameHex: string }>(
+		"fixtures/romon/7.25.3-stream-acks.jsonl",
+	).records.map((r) => {
+		const { body } = decodeFrame(r.frameHex);
+		const s = decodeWhole(
+			"segment",
+			new Uint8Array(Buffer.from(body["payload"] as string, "hex")),
+		);
+		const type = profile["segment-types"][String(s["type"])];
+		const data = Buffer.from(s["data"] as string, "hex");
+		return {
+			...r,
+			type,
+			sequence: s["sequence"] as number,
+			acknowledgement: s["acknowledgement"] as number,
+			data,
+		};
+	});
+	const distance = (from: number, to: number) => (to - from) >>> 0;
+	const ranges = (r: (typeof rows)[number]) =>
+		decodeWhole(r.type?.data ?? "none", new Uint8Array(r.data))[
+			"ranges"
+		] as Struct[];
+
+	test("an ack names data past the acknowledged byte in ranges", () => {
+		const most = profile.stream["ack-ranges"]["most-seen"];
+		const acks = rows.filter((r) => r.type?.name === "ack" && r.data.length);
+		const counts = acks.map((r) => ranges(r).length);
+		expect(counts).toEqual(acks.map((r) => r.data.length / 8));
+		const empty = rows.filter((r) => r.type?.name === "ack" && !r.data.length);
+		expect(empty.map(ranges)).toEqual([[], []]);
+		expect(counts.slice(0, 3)).toEqual([1, 2, 3]);
+		expect(Math.max(...counts)).toBe(most);
+		for (const r of acks)
+			for (const { start, end } of ranges(r)) {
+				const [from, to] = [start, end].map((n) =>
+					distance(r.acknowledgement, n as number),
+				) as [number, number];
+				expect(from).toBeGreaterThan(0);
+				expect(to).toBeGreaterThan(from);
+				// Far less than a turn of the counter: both are near the ack.
+				expect(to).toBeLessThan(0x20000);
+			}
+	});
+
+	test("a target that gave up answers the next ack with a reset", () => {
+		for (const scene of ["reset 1", "reset 2"]) {
+			const [asked, reset] = rows.filter((r) => r.scene === scene).slice(-2);
+			expect([asked?.from, asked?.type?.name]).toEqual(["agent", "ack"]);
+			expect([reset?.from, reset?.type?.name]).toEqual(["target", "reset"]);
+			expect([reset?.sequence, reset?.acknowledgement]).toEqual([
+				asked?.sequence,
+				asked?.acknowledgement,
+			]);
+			expect(reset?.data.length).toBe(0);
+		}
 	});
 });
 

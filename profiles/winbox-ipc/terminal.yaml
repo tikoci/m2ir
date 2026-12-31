@@ -13,7 +13,8 @@ maturity: exploratory
 process: { path: /nova/bin/mepty, sys-to: [76] }
 versions-seen: ["7.25.3"]
 scope: |
-  Everything here was seen on direct sessions to 7.25.3 x86_64 CHRs unless it
+  Everything here was seen on direct sessions to 7.25.3 x86_64 CHRs, and what
+  differs through a RoMON link is in `romon-link`, unless it
   says `by the code`, which is the mepty or login program of that package.
   6.49.23 was read and not run, see `versions-read`. Of strings, sizes and the
   nested message only the short encodings were seen (0x21, 0x09, 0x29); the
@@ -25,6 +26,10 @@ evidence:
     ref: "fixtures/winbox-ipc/7.25.3-terminal.jsonl"
   - source: sample
     ref: "work/2026-11-romon/proof/t1-terminal/report.yaml, reviewed blind in proof/t1-reviewer"
+  - source: sample
+    ref: "work/2026-11-romon/proof/w5-terminal-relay/report.yaml, reviewed blind in proof/w5-reviewer: romon-link, Ctrl-C and output lost at the end"
+  - source: sample
+    ref: "fixtures/winbox-ipc/7.25.3-romon-terminal.jsonl"
   - source: code
     ref: "RouterOS 7.25.3 and 6.49.23 x86 nova/bin/mepty and 7.25.3 nova/bin/login; addresses in work/2026-11-romon/proof/t1-terminal/report.yaml"
   - source: code
@@ -140,9 +145,10 @@ policies:
   by-connection-type: { 0: telnet, 1: test, 2: test, 3: test }
   notes: |
     Tried for types 0 and 1, each with the 16 policies other than winbox left
-    out one at a time. Types 2 and 3 are by the code. The policy named local is
-    not the one. By the code the policy is tested again on every later command,
-    where a miss gives 0xfe0004.
+    out one at a time. Types 2 and 3 are by the code. By the code the policy is
+    tested again on every later command, where a miss gives 0xfe0004.
+    On a direct session telnet and winbox are enough for a prompt. Through a
+    RoMON link they are not, see `romon-link`.
 
 refused-login: |
   For connection type 0. A wrong or missing password is answered `ok` with an
@@ -186,7 +192,7 @@ window:
 
 closing:
   # `pushed`: the router sends the close message. `rows-left`: what
-  # /user/active then has of the client. One try each.
+  # /user/active then has of the client. One try each, on a direct session.
   ways:
     - { way: client-close, pushed: false, rows-left: [session] }
     - { way: quit-command, pushed: true, rows-left: [session] }
@@ -199,13 +205,17 @@ closing:
     before a log line was closed 50 or 400 ms after it was typed: the line was
     in the log in 13 of 24, and on a second lab, with the ways taken in turn, in
     19 of 36 closed with a request id and 18 of 36 without. After Ctrl-C it
-    was in none of 36; in the 12 of these with a transcript the terminal had
-    printed `interrupted` and a new prompt before the close. So to stop such a
-    command, send Ctrl-C and wait for both. A prompt alone can be the old one,
-    or part of the command's echo.
+    was in none of 36. So to stop such a command, send Ctrl-C and wait for a new
+    prompt, see `new-prompt`. `interrupted` is no sign to wait for: scripts and
+    loops print it, a single command such as `:delay`, `/ping` or a pager does
+    not. A loop that prints without a pause can go on for more than 4 s after
+    Ctrl-C, so keep reading.
   notes: |
-    By the code output still held back by the window may be lost when the
-    program ends. Not tried.
+    Output still held back by the window is lost when the program ends: after
+    600 lines and `/quit` with nothing acknowledged 295 came, then the close,
+    without an error. With every read acknowledged lines were missing too, 57 of
+    450 on a direct session and 38 of 400 through a link. Wait for the prompt
+    before `/quit`.
 
 several-terminals: |
   Each login opens one more terminal, with a row of its own in /user/active.
@@ -219,7 +229,8 @@ limit:
     25 terminals got a prompt at the same time, of two users together. The next
     login is answered `ok` and the terminal shows only `Login: `, without a
     reason, and stays so when others close. It holds a place too, so close it.
-    A place is free again at once: right after all 25 were ended a new terminal
+    Terminals of direct sessions and of RoMON links count together. A place is
+    free again at once: right after all 25 were ended a new terminal
     got a prompt. By the code the number follows from login
     taking the password only from file descriptors 3 to 32, not from a limit
     that someone set, so another build may have another one.
@@ -232,11 +243,86 @@ prompts:
   - { ends-with: "new password> ", state: change-password, answer: "Ctrl-C leads to the prompt. Never type text: it would set a password" }
   - { ends-with: "do you want to trust this host key? <y/n>\r\n", state: host-key, answer: "for a person to decide" }
   - { ends-with: "\x1b[6n", state: cursor-question, raw: true, answer: "the position of the cursor, as `ESC [ row ; column R`" }
+# What the raw output has right before the `[` of a prompt. It holds for all 933
+# prompts of T1 and W5; with a prompt that does not begin with `[` it was not
+# tried. The echo draws the old prompt without `ESC [ 9999 B`.
+new-prompt:
+  new: "\r\r\r\x1b[9999B\x1b[K"
+  new-without-color: "\r\r\r\x1b[9999B"
+  drawn-again: "\r\n\r\x1b[9999B" # the old one, after a console message
 console-messages: |
-  A message for the console, here a failed login elsewhere, was printed into an
-  open terminal while a command was being typed: the line is cleared,
-  `<time> echo: <topics> <text>` printed, and the prompt with the typed text drawn
-  again. New critical log lines also come with the banner.
+  A message for the console, such as a failed login elsewhere or a warning about a
+  value, is printed into an open terminal, also while a command is being typed: the
+  line is cleared, `<time> echo: <topics> <text>` or the warning printed, and the old
+  prompt with the typed text drawn again, see `new-prompt`. New critical log lines also come with the banner.
+
+# Through a RoMON link of mproxy.yaml romon-relay. What is not here is as on a
+# direct session: messages, answers, output and window were compared.
+romon-link:
+  sys-to: "[2, link, 76]"
+  added-keys: "as in every reply through a link, see mproxy.yaml routing"
+  agent-user-needs: [winbox, romon]
+  # What the target's user needs, by connection type of the login. Only type 0
+  # was tried through a link. `without`: what a login gets that lacks one.
+  target-user-needs:
+    0:
+      policies: [winbox, telnet, local]
+      without:
+        telnet: { errno: 0xfe0009 }
+        local: { state: login }
+  policy-notes: |
+    Without telnet the login is refused as on a direct session. Without local
+    it is answered `ok` and the terminal ends at `Login: `, as after a wrong
+    password. Of 15 policies added one at a time to winbox and telnet only
+    local helped, in a run that was not kept. Why is open. A failed login was
+    logged `via local`, and `via winbox` on a direct session, one try each. The
+    agent's user had winbox and romon, one try, and was refused a terminal on
+    the agent itself.
+  ids: |
+    A terminal id is the count of the router the terminal runs on: the agent's
+    own and one on the target were both 78. So tell terminals by path and id. An
+    id opened over another link or a direct session gives 0xfe0004.
+  # `pushed`: the close message of the terminal. `logout`: that of the link.
+  # `rows-left`: what the target's /user/active has 4 s later. One try each.
+  ends:
+    - { way: client-close, pushed: false, logout: false, rows-left: [link] }
+    - { way: terminal-row-removed, pushed: true, logout: false, rows-left: [link] }
+    - { way: link-removed-by-client, pushed: false, logout: true, rows-left: [] }
+    - { way: link-row-removed, pushed: false, logout: true, rows-left: [] }
+    - { way: socket-closed, pushed: false, logout: false, rows-left: [link, terminal] }
+    - { way: session-row-removed-on-agent, pushed: false, logout: false, rows-left: [link, terminal] }
+    - { way: agent-romon-off, pushed: false, logout: true, rows-left: [link, terminal] }
+  ends-notes: |
+    In the last three the command that ran went on to its end. What is left
+    keeps its places of the 25. A quiet terminal goes when the agent sweeps its
+    link, after 148 s here; one that printed every 50 s stayed. So close the
+    terminal and remove the link's row before closing the session.
+  keep-alive: |
+    A quiet terminal keeps its link with a request every 50 s, such as an
+    acknowledgement with a request id. The sweep goes by data from the target,
+    see mproxy.yaml by-agent, so under 120 s should do. Without a request id
+    the same acknowledgement does not count.
+  fast-output: |
+    Output printed without a pause can end the whole link, with every terminal
+    on it. On a lab link that drops bursts of frames at least 9 of 20 links
+    ended, after 0.3 to 10 s, 8 and 9 or more in two later runs, and none of 24
+    direct sessions. By the code the target's mproxy keeps no queue and closes a
+    session when a write would block, and gives direct sessions a larger send
+    buffer than links; the error itself was not seen. Two of the 9 ended with a reset
+    instead, why is open, see `reset` in profiles/romon. How often it happens on real links is open.
+    The window does not prevent it, since it counts bytes of output and each
+    short line is a message of its own.
+  small-window: |
+    A client that acknowledges 8192 less than it got gets one piece at a time,
+    and the router gathers short lines into larger pieces. No link was seen to
+    end in 48 such runs. Lines of 2 and 7 bytes then came faster, longer ones did not.
+  evidence:
+    - source: sample
+      ref: "fixtures/winbox-ipc/7.25.3-romon-terminal.jsonl, kinds same, policy, not-mine and end"
+    - source: sample
+      ref: "work/2026-11-romon/proof/w5-terminal-relay: control-rights.json, control-ends.json, control-limit.json, control-idle.json, control-flood.json, control-streams.json, control-rerun.json"
+    - source: code
+      ref: "RouterOS 7.25.3 x86 nova/bin/mproxy: 0x804fefe (send), 0x804fc7e (close), 0x8051cc8 (send buffer of a direct session), 0x80525b9 (a link, without it)"
 
 connection-types:
   0: { name: local, opens: "a login on the router itself" }
@@ -252,6 +338,12 @@ versions-read:
     different: "an id is not compared with the session that opened it; login key 11 is not read; connection type 4"
 
 revision-history:
+  - date: 2026-12-31
+    belief: "Ctrl-C has worked when `interrupted` and a new prompt came"
+    outcome: refuted
+    evidence:
+      - source: sample
+        ref: "work/2026-11-romon/proof/w5-terminal-relay/control-stop.json: a new prompt in 27 of 27, `interrupted` for scripts and loops only"
   - date: 2026-12-30
     belief: "terminal type, columns and rows are at keys 2, 3 and 4 of the login"
     outcome: refuted
@@ -269,6 +361,8 @@ open-questions:
   - "Do 6.49.23 and 7.26 act the same, and does 6.49.23 take input for a terminal of another session? Next: t1.ts login, flow, close and sessions on both."
   - "Why do the commands begin with 0x0a while the path is 0x4c? The program compares the whole number."
   - "What decides whether a running command goes on after a close?"
+  - "Why does the login program want the policy local through a RoMON link?"
+  - "How often does fast output end a link that loses no frames? Next: two routers on hardware."
   - "Do terminals of connection types 1 to 3 take from the 25?"
   - "What do the numbers inside login key 11 mean? Next: open type 1 and 2 with one of them at a time."
   - "Other questions the login program has a text for were not met: the software license, a console session that does not respond, a locked session."

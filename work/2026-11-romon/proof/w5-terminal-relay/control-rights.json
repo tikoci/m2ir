@@ -1,0 +1,211 @@
+{
+	"cases": [
+		{
+			"case": "agent user with winbox and romon, a terminal on the agent",
+			"login": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0009",
+				"errstr": null
+			}
+		},
+		{
+			"case": "direct, the target user has only winbox and telnet",
+			"login": "ok",
+			"errno": null,
+			"state": "prompt",
+			"/system/identity/print": [
+				"\r\r"
+			]
+		},
+		{
+			"case": "relayed, the target user has only winbox and telnet",
+			"login": "ok",
+			"errno": null,
+			"state": "login",
+			"rows on the target": [
+				{
+					"by-romon": "true",
+					"group": "w5-rights",
+					"name": "w5-rights",
+					"radius": "false",
+					"via": "winbox"
+				}
+			]
+		},
+		{
+			"case": "direct, the target user has only winbox, telnet and read",
+			"login": "ok",
+			"errno": null,
+			"state": "prompt",
+			"/system/identity/print": [
+				"\r  name: romon-target\r"
+			]
+		},
+		{
+			"case": "relayed, the target user has only winbox, telnet and read",
+			"login": "ok",
+			"errno": null,
+			"state": "login",
+			"rows on the target": [
+				{
+					"by-romon": "true",
+					"group": "w5-rights",
+					"name": "w5-rights",
+					"radius": "false",
+					"via": "winbox"
+				}
+			]
+		},
+		{
+			"case": "direct, the target user has only winbox, telnet and local",
+			"login": "ok",
+			"errno": null,
+			"state": "prompt",
+			"/system/identity/print": [
+				"\r\r"
+			]
+		},
+		{
+			"case": "relayed, the target user has only winbox, telnet and local",
+			"login": "ok",
+			"errno": null,
+			"state": "prompt",
+			"rows on the target": [
+				{
+					"by-romon": "true",
+					"group": "w5-rights",
+					"name": "w5-rights",
+					"radius": "false",
+					"via": "winbox"
+				},
+				{
+					"address": "10.0.2.2",
+					"group": "w5-rights",
+					"name": "w5-rights",
+					"radius": "false",
+					"via": "console"
+				}
+			],
+			"/system/identity/print": [
+				"\r\r"
+			]
+		},
+		{
+			"case": "direct, the target user has all but local",
+			"login": "ok",
+			"errno": null,
+			"state": "prompt",
+			"/system/identity/print": [
+				"\r  name: romon-target\r"
+			]
+		},
+		{
+			"case": "relayed, the target user has all but local",
+			"login": "ok",
+			"errno": null,
+			"state": "login",
+			"rows on the target": [
+				{
+					"by-romon": "true",
+					"group": "w5-rights",
+					"name": "w5-rights",
+					"radius": "false",
+					"via": "winbox"
+				}
+			]
+		},
+		{
+			"case": "direct, the target user has all but telnet",
+			"login": "router-error",
+			"errno": "0xfe0009"
+		},
+		{
+			"case": "relayed, the target user has all but telnet",
+			"login": "router-error",
+			"errno": "0xfe0009"
+		},
+		{
+			"case": "direct, the target user has all",
+			"login": "ok",
+			"errno": null,
+			"state": "prompt",
+			"/system/identity/print": [
+				"\r  name: romon-target\r"
+			]
+		},
+		{
+			"case": "relayed, the target user has all",
+			"login": "ok",
+			"errno": null,
+			"state": "prompt",
+			"rows on the target": [
+				{
+					"by-romon": "true",
+					"group": "w5-rights",
+					"name": "w5-rights",
+					"radius": "false",
+					"via": "winbox"
+				},
+				{
+					"address": "10.0.2.2",
+					"group": "w5-rights",
+					"name": "w5-rights",
+					"radius": "false",
+					"via": "console"
+				}
+			],
+			"/system/identity/print": [
+				"\r  name: romon-target\r"
+			]
+		},
+		{
+			"case": "the target's log of these logins",
+			"messages": [
+				"system,info,account: user w5-rights logged in from 10.0.2.2 via winbox",
+				"system,info,account: user w5-rights logged in by romon 02:46:80:1E:64:E3 via winbox",
+				"system,error,critical: login failure for user w5-rights from 10.0.2.2 via local",
+				"system,info,account: user w5-rights logged in from 10.0.2.2 via local"
+			]
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		],
+		"romon": [
+			"true",
+			"true"
+		],
+		"link port disabled": "false"
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		],
+		"romon": [
+			"true",
+			"true"
+		],
+		"link port disabled": "false"
+	},
+	"writes": 26
+}

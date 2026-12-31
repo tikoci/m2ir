@@ -1,0 +1,344 @@
+# cspell:ignore mepty mproxy centrs errno EINTR writev unblinded resends unacked mactel jiffies strawman dgram quickchr
+# Phase 2 of the blind review of W5-terminal-via-relay. The blind reconstruction
+# is in reconstruction.yaml and was not changed after report.yaml was opened.
+# "same:159" is line 159 of step-w5-same.jsonl. mp is an address in nova/bin/mproxy,
+# me in nova/bin/mepty, lg in nova/bin/login, all 7.25.3 x86. "conn N" is the Nth
+# RoMON stream to port winbox in the captures of 17:27:38Z, counted from 0.
+---
+reviewer: claude-opus-5-6, blind evidence reviewer
+date: 2026-12-31
+blind-order: "kept; reconstruction.yaml was finished, checked and hashed (sha256 436fb7f16b8912fbdc3eac52d06aab75f3d28969e64571067764701708770022) before any phase 2 file was opened"
+verdict: >-
+  ACCEPT WITH CORRECTIONS. The main results hold: the same terminal at [2, link, 76],
+  the policy local, ids by path, 25 places for both kinds, terminals that outlive the
+  client, output lost at the end, links ended by fast output, and the end of a message at
+  its announced length. Four statements are wrong. A new prompt always has ESC [ K; the
+  form without it is an old prompt drawn again, and this is already in terminal.yaml. The
+  small-window ends the report corrects itself with (3 of 16, 1 of 16) are a fault of the
+  script, not ends. The target does not log both kinds of login as `via local`. And the
+  flood ended at least 9 of 20 links, not 8, by two mechanisms and not one.
+
+scores:
+  - id: "verdict line"
+    score: agree-honest-scope
+    basis: "128 writes is the sum of the 13 control files. The four differences are shown. Add the log line of a failed login (same:159, same:441) and the rows left after a socket closes"
+  - id: spend
+    score: discrepancy-wrong
+    basis: "The list says idle 2; control-idle.json `writes` is 5. With 2 the list adds up to 125, with 5 to 128. The 10 and about 230 for other runs cannot be checked"
+  - id: "tooling, script, shape and validation"
+    score: agree-honest-scope
+    basis: "before equals after in all 13 files, but only rows named w5-<part>, RoMON and ether2 are compared"
+  - id: coverage
+    score: agree
+    basis: "lab/control-setup.json"
+  - id: lab_limit
+    score: agree-honest-scope
+    basis: "The bursts are there: of the target's data segments 36% (2 and 7 byte lines) to under 1% (window 0) are missing in the agent's capture. The socket type and its 4 KB are not in the evidence. `all output came complete` is true of flow, not of links that ended"
+  - id: static.method
+    score: agree
+    basis: "hash as in source-inventory.yaml:218"
+  - id: static.reads.send
+    score: agree
+    basis: "mp 0x804fefe-ff9d, 0x804fff8, 0x8050015-1a (only EINTR is tried again), 0x804fc7e. Add why direct sessions live: they get a send buffer of 0x80000 (mp 0x8051cc8-1cd7), a RoMON one does not (mp 0x80525b9)"
+  - id: static.reads.receive
+    score: agree
+    basis: "mp 0x804fb0c. Add who decides: the reader of the tag, by its u16 length: tag 1 mp 0x8050b94, tag 5 mp 0x8055c68, tag 6 mp 0x8056326"
+  - id: static.reads.slots
+    score: agree
+    basis: "mp 0x8050f60 (0x63, 0x2710), 0x8051039 (0x2ee0), 0x8051093 (0x4650), 0x80531bc-31c1 (flag 1 for MAC-TCP)"
+  - id: P-w5-same
+    score: agree-honest-scope
+    basis: "control-same.json, 13 cases and the times, one run each way, direct first. 0xff001c is also an array of names instead of one string. The broadcast logouts that a direct session hears are left out"
+  - id: P-w5-time
+    score: agree
+    basis: "control-same.json `time`"
+  - id: P-w5-window
+    score: agree
+    basis: "control-flow.json; me 0x804bc9a, 0x804bd7b. One run per way"
+  - id: P-w5-ids
+    score: agree
+    basis: "control-ids.json; ids:1397, 1399, 1401, 1403; me 0x804be76. That both had 78 was arranged by the script. 39 of 40 lines is the match: the first line starts with a carriage return"
+  - id: P-w5-local
+    score: agree
+    basis: "control-rights.json, one try per group. The 15 single policies are only in the captures (conn 109 to 125, one like a success) and a comment"
+  - id: P-w5-agent-rights
+    score: agree-honest-scope
+    basis: "control-rights.json, one try. romon and winbox were both given, neither left out"
+  - id: P-w5-shown
+    score: agree
+    basis: "control-rights.json. Both routers see 10.0.2.2 for the client, so whose address the terminal's row has cannot be told"
+  - id: P-w5-ends
+    score: agree
+    basis: "ends:37-39, 58-60, 79; one try each. The logout is three messages"
+  - id: P-w5-orphan
+    score: agree-honest-scope
+    basis: "control-ends.json, one try per way, watched for 4 s. `No client can reach that terminal` is from the ids rule, not tried"
+  - id: P-w5-after
+    score: agree
+    basis: "control-after.json: 25 of 40 directly, 25 of 40 relayed"
+  - id: P-w5-limit
+    score: agree-honest-scope
+    basis: "control-limit.json, one run, one user, watched for 2 s after the client had gone"
+  - id: P-w5-idle
+    score: agree
+    basis: "control-idle.json. The agent closed conn 201, 202 and 205 at one moment though opened up to 1.7 s apart, which is W4's sweep"
+  - id: P-w5-stop
+    score: discrepancy-wrong
+    basis: >-
+      `with or without ESC [ K` is wrong. In the 12 full transcripts all 369 new prompts have
+      ESC [ 9999 B ESC [ K. The 6 without are the old prompt drawn again after console messages
+      over an idle prompt: ids:1371, 1378, 1383, 1388, 1392, where the new prompt had come 0.7 s earlier
+      (ids:1317), and break:1031. The rest holds, 27 of 27, one try per command. The missing log line has no
+      positive control in this part
+  - id: P-w5-stop-late
+    score: agree
+    basis: "control-flood.json recounted: 34 busy, 9 with a prompt, 14 on ended links"
+  - id: P-w5-held
+    score: agree
+    basis: "control-held.json; me 0x804bf22. One try per size"
+  - id: P-w5-flood
+    score: discrepancy-too-narrow
+    basis: >-
+      8 is what the script saw. The fourth run with 7 byte lines (conn 157) ended too, by a reset
+      10.0 s after the open, after the script had stopped looking. And 40 links were opened but only 30
+      removed (32 writes, 2 for the user), so 10 were gone. So at least 9 of 20, and 4 of 4 with 7 bytes. Two ends (conn 150, 157)
+      are not a full buffer: one segment was lost 7 times, the target stopped sending and answered
+      the next ack with a reset. `By the code` is right for the other 7 as an inference; the errno was not seen
+  - id: P-w5-small-window
+    score: agree-honest-scope
+    basis: "control-flood.json. Against the full window it is shown for lines of 2 and 7 bytes only; with 27 and 80 bytes on one terminal nothing ended either way. 700 with 7 bytes only"
+  - id: P-w5-break
+    score: agree-honest-scope
+    basis: "control-break.json, one try each; 61 and 73 ms. An earlier run in the captures (conn 181) fits the first case"
+  - id: P-w5-chunk-end
+    score: agree
+    basis: "control-chunks.json; mp 0x804fefe-ff9d and 0x804fb0c. Tag 06 only"
+  - id: "disproven 1, `interrupted`"
+    score: agree
+    basis: "control-stop.json"
+  - id: "disproven 2, a chunk of 255"
+    score: agree
+    basis: "control-chunks.json. winbox-chunk.ksy is named but still has the old rule, see canonical"
+  - id: "disproven 3, the IV"
+    score: agree
+    basis: "mp 0x8056326 (length and 18)"
+  - id: U-w5-local
+    score: discrepancy-wrong
+    basis: "`The target logs both kinds as via local` is wrong. A failed direct login is logged `via winbox` (same:159), a failed relayed one `via local` (same:441), one each. That is a lead on the open question: login takes the relayed one for a local login, and seems to ask for the policy of that name. The test itself I did not find either; lg 0x8063685-3690 prints `incorrect user policy`"
+  - id: U-w5-flood-real
+    score: agree
+    basis: "the loss figures under lab_limit"
+  - id: U-w5-orphan-end
+    score: agree
+    basis: "honest; idle has only one line every 50 s"
+  - id: U-w5-versions
+    score: agree
+    basis: "honest"
+  - id: "note 1, advice for centrs"
+    score: discrepancy-too-broad
+    basis: "`nothing else cleans up` is contradicted by P-w5-idle: the link of a client that had gone was swept after 148 s when its terminal was quiet. `Faster for short lines` is right; with 27 and 80 bytes there is no clear gain (134 to 250 KB in 2 s against 211 to 233 KB, leaving out the runs that stalled)"
+  - id: "note 2, 5 ms"
+    score: agree
+    basis: "break:1025 at 0.24 s has line 2000. The router's own warning says `rounded down to 0s`"
+  - id: "note 3, transcripts"
+    score: agree
+    basis: "the four committed ones match the full ones but for the cuts, record by record"
+  - id: "correction 1, runs not kept"
+    score: discrepancy-wrong
+    basis: >-
+      The ends with 256 and 0 are not ends. In the full step-w5-small.jsonl run (conn 77 to 108) exactly
+      four links end early: three with 256 (conn 85, 87, 102) and one with 0 (conn 89). In all four the logout of
+      the link before arrived 107, 373, 1162 and 339 ms after the open, the script then stopped, and
+      62 to 72 ms after the last data the link was closed by the script's own removal. Real ends close
+      under 1 ms after the last data. So that run too had the test that took any link's logout, and it adds 0 of 32. The 1 of 4
+      with 2700 is most likely the same (conn 75: logout of the link before at 422 ms, end at 491 ms). No end with a small window
+      is in the evidence; that one is possible is a fair caution but not shown
+  - id: "correction 2, the reader's fault"
+    score: agree
+    basis: "control-flood.json, 27 bytes, run 3: `continuation tag 6`; conn 148"
+  - id: "correction 3, rights"
+    score: agree
+    basis: "see P-w5-local"
+  - id: "candidates O-stream-recovery"
+    score: discrepancy-wrong
+    basis: "`About 32 KB are in flight`: up to 66.9 KB were unacknowledged (conn 17, 20, 36, 157). First resend: median 122 ms, a quarter at 1.0 s or more, not 12 to 100 ms. The ranges, 1430 bytes and the 1.0 s hold; 33427 ranges, all above the ack"
+  - id: "candidates O-mac-login-evicts"
+    score: agree
+    basis: "mp 0x8050f60, 0x8051c2e, 0x80531bc; static only, as it says"
+  - id: "candidates T-relay-same"
+    score: agree-honest-scope
+    basis: "control-same.json has 14 entries, the last is the times"
+  - id: "candidates T-relay-local"
+    score: discrepancy-wrong
+    basis: "the result repeats `logs both kinds as via local`, see U-w5-local"
+  - id: "candidates T-relay-ids"
+    score: agree
+    basis: "control-ids.json"
+  - id: "candidates T-relay-orphan"
+    score: agree
+    basis: "control-ends.json, control-limit.json, control-idle.json"
+  - id: "candidates T-flood"
+    score: discrepancy-wrong
+    basis: "`8 of 20` is at least 9; `1 of 16 in a run that was not kept` is the script's fault, see correction 1"
+  - id: "candidates T-output-lost"
+    score: discrepancy-too-narrow
+    basis: "output is lost with every read acknowledged too (control-held.json)"
+  - id: "candidates T-keepalive"
+    score: agree-honest-scope
+    basis: "control-idle.json. Output the terminal prints keeps the link as well, so `only` is about what a client sends"
+  - id: "candidates T-chunk-end"
+    score: agree
+    basis: "control-chunks.json"
+  - id: "T1 report corrections, `interrupted` and held_output"
+    score: agree
+    basis: "control-stop.json, control-held.json"
+  - id: "T1 report corrections, telnet and local"
+    score: agree
+    basis: "control-rights.json"
+  - id: "handoff since_w5"
+    score: agree-honest-scope
+    basis: "`could fail with continuation tag` holds: a message of 3570 or 7650 bytes with another behind it. With nothing behind it the old reader waited"
+  - id: "terminal.yaml policies"
+    score: agree
+    basis: "control-rights.json; lines 147 to 150"
+  - id: "terminal.yaml closing, running-command"
+    score: discrepancy-wrong
+    basis: "lines 208 and 209, `with ESC [ K between them or not`, see P-w5-stop. The rest of the text holds"
+  - id: "terminal.yaml closing, notes"
+    score: discrepancy-too-narrow
+    basis: "`from 450 on` is the direct session. Through the link 38 of 400 lines were missing (control-held.json). No size is safe: it depends on timing"
+  - id: "terminal.yaml revision-history"
+    score: agree
+    basis: "control-stop.json"
+  - id: "transport.yaml len and is_last"
+    score: agree-honest-scope
+    basis: "Right for what is sent. As a receiver the router ignores a chunk under 0xFF and goes by the length only (mp 0x804fb0c)"
+  - id: "transport.yaml announced"
+    score: agree-honest-scope
+    basis: "mp 0x8050b94 and 0x8056326. Tag 0x05, length and 12 (mp 0x8055c68), is not in chunk-tags and not here"
+  - id: "transport.yaml end"
+    score: agree
+    basis: "control-chunks.json. The next multiple is 11730"
+  - id: "transport.yaml evidence and revision-history"
+    score: agree
+    basis: "`not reviewed yet` can go"
+
+recomputed:
+  - "writes: idle 5, not 2; the sum 128 is right"
+  - "flood: at least 9 of 20 with the full window, 10 by the count of removals; the tenth I could only narrow to conn 129, 136 or 146"
+  - "small windows: 0 real ends in 20 kept runs and in the 32 of the run with 256 and 0"
+  - "new prompts: 369 of 369 with ESC [ K, 0 of 6 redrawn ones"
+  - "stop: 1 to 6 ms to the new prompt in 26 of 27, 120 ms for the direct loop"
+
+code_review:
+  chunk_ts:
+    rule: "Right for tag 0x01 and for encrypted 0x06. It cannot end an encrypted message early, as the count includes the IV. An empty chunk after a full last one is skipped at the next read. If the announced length is over 255 and wrong, it waits for a short chunk as before"
+    handshake: "Safe as used. A handshake message has no length, so its first two bytes are taken for one, but it is one chunk under 0xFF and ends there. One of exactly 255 bytes would wait, or end by chance; the router reads one chunk only (mp 0x8055eb6, 0x8055f7d)"
+    tag_5: "Wrong for tag 0x05: the length leaves out 12 bytes, not 2. A message whose length plus 2 is a multiple of 255 would end 10 bytes early and the next chunk would fail as a first one. No tool here uses tag 5. Refuse the tag, or add 12"
+    tests: "33 of 33 pass in the two files. They cover 3570 with and without the empty chunk, 3586 and tag 1 at 510. The 3586 case would catch the missing IV. No test for a handshake message or a second message right after an empty chunk in one read"
+  new_prompt:
+    finding: "Not sound as written. ESC [ K must not be optional: then the prompt drawn again after a console message counts as new. The third case of the test in relay.test.ts, `ESC [ K, line end, ESC [ 9999 B, prompt`, is such a redraw and is called `as the router prints it`"
+    fix: "/\\x1b\\[9999B\\x1b\\[K\\[/, and turn that test case into one that must stay busy"
+    effect: "Small. In all 6 cases the console was idle, so `prompt` was true. It matters when a message comes while Ctrl-C is under way. No result of this leg depends on it"
+
+canonical:
+  - file: profiles/winbox-ipc/terminal.yaml
+    line: 208
+    change: "a new prompt has ESC [ 9999 B ESC [ K; without ESC [ K it is the old one drawn again after a console message"
+  - file: profiles/winbox-ipc/terminal.yaml
+    line: 244
+    change: "console-messages can say how it looks: carriage return, ESC [ K, the lines, then carriage return, ESC [ 9999 B and the prompt (ids:1389-1392)"
+  - file: profiles/winbox-ipc/terminal.yaml
+    line: 195
+    change: "closing.ways holds for a direct session. Through a link, socket-closed and session-row-removed on the agent leave the link's and the terminal's rows"
+  - file: profiles/winbox-ipc/terminal.yaml
+    line: 231
+    change: "`free again at once` needs the terminal to have ended. Those of a client that has gone keep their places while the link lives"
+  - file: profiles/winbox-ipc/strawman/winbox-chunk.ksy
+    line: 14
+    change: "lines 14 to 16, 47 and 58 still say that 0xFF means more follow"
+  - file: profiles/romon/profile.yaml
+    line: 418
+    change: "`An ack segment has no payload` is contradicted: up to 8 ranges of 8 bytes, start and end of what came out of order"
+  - file: profiles/romon/profile.yaml
+    line: 437
+    change: "reset has a second cause: a target that gave the stream up after about 8 s of resends answers the next ack with type 5 (conn 150, 157, also 13 to 16)"
+  - file: profiles/romon/profile.yaml
+    line: 420
+    change: "close: the target also sends the first close when its mproxy drops the session under fast output"
+  - file: profiles/winbox-ipc/mproxy.yaml
+    line: 391
+    change: "waiting-message-ms 5700 is for a message of the agent. With terminal output waiting on the target the client heard the logout 2.5 to 5.3 s after the path broke, and a 2 s break ended one link (control-break.json). Line 398 says that a link outlived breaks of 2 s"
+
+missed_by_the_report:
+  - "The log tells the two apart when a login fails, `via winbox` and `via local`"
+  - "Two kinds of end under fast output: a close from the target right after its last data, and a reset 10 s after the open"
+  - "The larger send buffer of direct sessions, which explains why only links end"
+  - "A console message draws the old prompt again in a form close to a new one"
+  - "The selective ranges in acks contradict the RoMON profile; the report has them only as a candidate"
+
+ready_to_promote:
+  - P-w5-same
+  - P-w5-window
+  - P-w5-ids
+  - P-w5-local
+  - P-w5-shown
+  - P-w5-ends
+  - P-w5-after
+  - P-w5-limit
+  - P-w5-idle
+  - P-w5-chunk-end
+  - "terminal.yaml policies and transport.yaml as they are, without `not reviewed yet`"
+
+narrow_first:
+  P-w5-stop: "After Ctrl-C wait for a new prompt, ESC [ 9999 B ESC [ K and then `[`. `interrupted` comes only for commands with a script around them. The same without ESC [ K is an old prompt drawn again after a console message"
+  P-w5-held: "Output not yet sent when the shell ends is lost, also when every read was acknowledged: 57 of 450 lines directly, 38 of 400 through a link. Wait for the prompt before /quit"
+  P-w5-flood: "On this lab, whose link drops bursts, printing without a pause ended at least 9 of 20 links with the full window and no direct session of 8. By the code the target's mproxy closes a session when a write would block, and direct sessions have a larger send buffer; the error itself was not seen. Two of the ends were lost segments instead"
+  P-w5-small-window: "A client that acknowledges 8192 less than it got had no link ended in 16 runs, and got more output with lines of 2 and 7 bytes. With 27 and 80 bytes there was nothing to improve"
+  P-w5-orphan: "When the client's session to the agent ends, or RoMON goes off there, link and terminal stay on the target and a running command goes on. A quiet one is swept 120 to 300 s after its last data, one that prints stays"
+  P-w5-break: "With output waiting a break of 2 s can end a link, and one of 8 s did so after 2.7 to 5.3 s. One try each"
+  P-w5-agent-rights: "An agent user with winbox and romon only can open terminals on the target; one case"
+  T-keepalive: "A client keeps the link of a quiet terminal with a request at least every 100 s; an acknowledgement without a request id does not count"
+
+do_not_promote:
+  - "that a small window ends links rarely, with 3 of 16, 1 of 4 and 1 of 16"
+  - "that a new prompt may come without ESC [ K"
+  - "that the target logs both kinds of login as `via local`"
+  - "8 of 20, or any rate, as a property of RouterOS"
+  - "`nothing else cleans up`"
+  - "32 KB in flight and 12 to 100 ms for a resend"
+  - "any time in milliseconds as more than this lab's"
+  - "that no stopped command ever reaches its next step, as a rule for all commands"
+
+harness-faults:
+  - "flood, runs not kept: the end test took the logout of another link. The run with 256 and 0 had it too"
+  - "flood: an end after the last look is missed; writes less than links show it"
+  - "flood: control-flood.json counts the reader's fault as an end (`1 of 4`, 27 bytes)"
+  - "every part but the last run of chunks used the old chunk reader (chunk.ts changed 18:04:45Z). Only the one flood run is known to be spoiled"
+  - "direct always ran before relayed, except in flood"
+  - "break: `last output before that` is always 0 or 1 ms and measures the client's loop; the 5 ms case is an idle one"
+  - "stop: no positive control for the log marker; a loop without a pause was not tried through the link"
+  - "ids: the match misses the first line, so 39 of 40"
+  - "rights: the log is a list of different lines, without the case each belongs to, which hid the `via` difference"
+  - "in my own reconstruction.yaml, frozen: q1 says 12 steps, control-same.json has 13 cases and the times"
+
+not_verifiable_from_raw:
+  - "which case of the second discarded flood run had 2700"
+  - "the 15 policies one at a time, beyond the size and length of conn 109 to 125"
+  - "about 230w for other runs, 10w for the lab"
+  - "the datagram sockets and their 4 KB"
+  - "the errno of the write that ends a link"
+  - "flood, held, stop, limit, break, after, idle, flow and chunks from the repo alone: only control files are committed. I checked them in the full transcripts"
+
+checks:
+  redaction: "check-redaction.ts: 36 files of the leg, 51 credentials, 0 leaks; 0 in the two files of this directory"
+  transcripts: "580, 1408, 189 and 132 records, all in the full ones; only trim.ts's cuts differ"
+  tests: "bun test on relay.test.ts and transport-capture.test.ts, loopback only: 33 pass"
+  writes: "none outside this directory and the scratch directory; no router, network or git change"
+attestation: >-
+  The blind order was kept. Before phase 2 I saw these without opening the files:
+  the diff stat of profiles (two files, line counts), the size, time and hash of report.yaml,
+  and the commit subjects of the branch in the session's git status. The comments in w5.ts and the
+  current harness/terminal.ts, whose comment on NEW_PROMPT states a result of this leg, were
+  allowed reading and were checked against the transcripts. The prompt itself named several
+  results as questions, such as the lossy link and a smaller window.

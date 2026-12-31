@@ -1,6 +1,8 @@
 // cspell:ignore nnew madmin
 import { describe, expect, spyOn, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { Socket } from "node:net";
+import { parse } from "yaml";
 import {
 	ChunkConn,
 	frameMessage,
@@ -28,7 +30,7 @@ import {
 	parseRomonId,
 	type TranscriptRecord,
 } from "../relay.ts";
-import { CursorProbe, plainText, Terminal } from "../terminal.ts";
+import { CursorProbe, NEW_PROMPT, plainText, Terminal } from "../terminal.ts";
 
 const PASS = "Lab-target-password";
 const TARGET = { romonId: "02:bb:00:00:00:02", user: "bob", pass: PASS };
@@ -241,24 +243,59 @@ describe("terminal", () => {
 		expect([0xfe0001, 5, 6].map((k) => value(resize, k))).toEqual([3, 120, 40]);
 	});
 
-	test("interrupt waits for `interrupted` and the prompt after it", async () => {
+	test("NEW_PROMPT tells the forms of terminal.yaml apart", () => {
+		const url = new URL(
+			"../../../../profiles/winbox-ipc/terminal.yaml",
+			import.meta.url,
+		);
+		const forms = parse(readFileSync(url, "utf8"))["new-prompt"] as Record<
+			string,
+			string
+		>;
+		expect(
+			Object.entries(forms).map(([k, s]) => [k, NEW_PROMPT.test(`x${s}[`)]),
+		).toEqual([
+			["new", true],
+			["new-without-color", true],
+			["drawn-again", false],
+		]);
+	});
+
+	test("interrupt waits for a prompt that is new", async () => {
 		const prompt = "[lab@romon] > ";
+		const fresh = `\r\r\r\x1b[9999B\x1b[K${prompt}`;
 		const router = new FakeRouter(login);
 		const { t } = await open(router);
-		router.push(output(3, prompt));
+		router.push(output(3, fresh));
 		expect(await t.readUntil((x) => x === "prompt", 500)).toBe("prompt");
 		await t.type(":delay 9s\r");
-		// The old prompt, and one drawn again with the echo, are not enough.
+		// Not enough: the old prompt, with a line end, or drawn again by the echo
+		// of a long command.
 		expect(await t.interrupt(60)).toBe("busy");
-		// A long command is echoed over two lines, each drawn again.
-		router.push(output(3, `\r${prompt}:delay\r\n\r${prompt}`));
-		expect(await t.interrupt(60)).toBe("busy");
-		setTimeout(() => router.push(output(3, `\rinterrupted\r\n${prompt}`)), 30);
-		expect(await t.interrupt(500)).toBe("prompt");
-		// Nor is the old prompt with a new line end, or `interrupted` alone.
 		router.push(output(3, "\r\n"));
 		expect(await t.interrupt(60)).toBe("busy");
+		router.push(output(3, `\r${prompt}:delay\r\n\r${prompt}`));
+		expect(await t.interrupt(60)).toBe("busy");
+		// Drawn again after a message for the console, as the router does it.
+		router.push(output(3, `\r\x1b[K a line\x1b[K\r\n\r\x1b[9999B${prompt}`));
+		expect(await t.interrupt(60)).toBe("busy");
+		// As the router prints it, with and without `interrupted`, and as it does
+		// for a login without color.
+		for (const s of [
+			`\r${fresh}`,
+			`\rinterrupted\r\n${fresh}`,
+			`\r\n\r\r\r\x1b[9999B${prompt}`,
+		]) {
+			router.push(output(3, ":delay 9s\r\n"));
+			setTimeout(() => router.push(output(3, s)), 30);
+			expect(await t.interrupt(500)).toBe("prompt");
+		}
 		router.push(output(3, "\rinterrupted\r\n"));
+		expect(await t.interrupt(60)).toBe("busy");
+		// New, but of an earlier command, and not read yet.
+		router.push(output(3, fresh));
+		await Bun.sleep(20);
+		await t.type(":delay 9s\r");
 		expect(await t.interrupt(60)).toBe("busy");
 	});
 

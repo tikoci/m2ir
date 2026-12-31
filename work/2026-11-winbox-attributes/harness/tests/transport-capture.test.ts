@@ -97,6 +97,57 @@ describe("chunk framing", () => {
 		);
 	});
 
+	// As a 7.25.3 router sends it, and as frameMessage does (RoMON W5). The
+	// third is not at its end after 14 full chunks, the IV is not counted.
+	for (const [tag, size, announced, trailing] of [
+		[0x06, 3570, 3552, false],
+		[0x06, 3570, 3552, true],
+		[0x06, 3586, 3568, false],
+		[0x01, 510, 508, false],
+		[0x05, 510, 498, false],
+		[0x05, 522, 510, false],
+	] as Array<[number, number, number, boolean]>)
+		test(`tag ${tag}, ${size} bytes, ${trailing ? "with" : "without"} an empty chunk after a full one`, async () => {
+			const a = new Uint8Array(size).fill(0xab);
+			[a[0], a[1]] = [announced >> 8, announced & 0xff];
+			const next = bx("4d32" + "0600ff09" + "03");
+			const framed = frameMessage(tag, a);
+			const cut = size % 255 === 0 && !trailing ? 2 : 0;
+			await withServer(
+				(sock) => {
+					sock.write(framed.subarray(0, framed.length - cut));
+					sock.write(frameMessage(0x06, next));
+				},
+				async (port) => {
+					const conn = await ChunkConn.open("127.0.0.1", port, 5000);
+					const m1 = await conn.readMessage();
+					const m2 = await conn.readMessage();
+					conn.close();
+					expect(m1).toEqual({ tag, payload: a });
+					expect(m2).toEqual({ tag: 0x06, payload: next });
+				},
+			);
+		});
+
+	test("a handshake message, which announces no length, is one short chunk", async () => {
+		// Its first two bytes are a user name here: "ad", 24932 as a length.
+		const hello = new Uint8Array([...Buffer.from("admin\0"), 0xee, 0x01]);
+		const next = bx("4d32" + "0600ff09" + "03");
+		await withServer(
+			(sock) => {
+				sock.write(
+					Buffer.concat([frameMessage(0x06, hello), frameMessage(0x06, next)]),
+				);
+			},
+			async (port) => {
+				const conn = await ChunkConn.open("127.0.0.1", port, 5000);
+				const got = [await conn.readMessage(), await conn.readMessage()];
+				conn.close();
+				expect(got.map((m) => m.payload)).toEqual([hello, next]);
+			},
+		);
+	});
+
 	test("bad continuation tag fails explicitly", async () => {
 		await withServer(
 			(sock) => {

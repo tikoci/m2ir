@@ -1,0 +1,264 @@
+{
+	"cases": [
+		{
+			"case": "terminal closed, as a request",
+			"new rows for the terminal": 1,
+			"answer": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			},
+			"without a request id, to this session": [],
+			"state": "busy",
+			"session": "open",
+			"rows after 0.7 s": [
+				"link"
+			],
+			"input after that": {
+				"status": "router-error",
+				"ms": 3,
+				"errno": "0xfe0004",
+				"errstr": null
+			},
+			"rows after 4 s": [
+				"link"
+			],
+			"the running command went on": false
+		},
+		{
+			"case": "link removed by the client",
+			"new rows for the terminal": 1,
+			"answer": {
+				"status": "timeout",
+				"ms": 1000
+			},
+			"without a request id, to this session": [
+				{
+					"ms": 4,
+					"from": [
+						2,
+						"link"
+					],
+					"cmd": 16646164
+				},
+				{
+					"ms": 5,
+					"from": [
+						16711683,
+						"link"
+					],
+					"cmd": 16646164
+				},
+				{
+					"ms": 6,
+					"from": [
+						2,
+						"link"
+					],
+					"cmd": 16646164
+				}
+			],
+			"state": "busy",
+			"session": "open",
+			"rows after 0.7 s": [],
+			"input after that": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0002",
+				"errstr": null
+			},
+			"rows after 4 s": [],
+			"the running command went on": false
+		},
+		{
+			"case": "the link's row removed on the target",
+			"new rows for the terminal": 1,
+			"without a request id, to this session": [
+				{
+					"ms": 81,
+					"from": [
+						2,
+						"link"
+					],
+					"cmd": 16646164
+				},
+				{
+					"ms": 82,
+					"from": [
+						16711683,
+						"link"
+					],
+					"cmd": 16646164
+				},
+				{
+					"ms": 83,
+					"from": [
+						2,
+						"link"
+					],
+					"cmd": 16646164
+				}
+			],
+			"state": "busy",
+			"session": "open",
+			"rows after 0.7 s": [],
+			"input after that": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0002",
+				"errstr": null
+			},
+			"rows after 4 s": [],
+			"the running command went on": false
+		},
+		{
+			"case": "the terminal's row removed on the target",
+			"new rows for the terminal": 1,
+			"without a request id, to this session": [
+				{
+					"ms": 85,
+					"from": [
+						2,
+						"link",
+						76
+					],
+					"cmd": 655462
+				}
+			],
+			"state": "closed",
+			"session": "open",
+			"rows after 0.7 s": [
+				"link"
+			],
+			"input after that": {
+				"status": "router-error",
+				"ms": 2,
+				"errno": "0xfe0004",
+				"errstr": null
+			},
+			"rows after 4 s": [
+				"link"
+			],
+			"the running command went on": false
+		},
+		{
+			"case": "the client's socket closed",
+			"new rows for the terminal": 1,
+			"without a request id, to this session": [],
+			"state": "busy",
+			"session": "open",
+			"rows after 0.7 s": [
+				"link",
+				"terminal"
+			],
+			"rows after 4 s": [
+				"link",
+				"terminal"
+			],
+			"the running command went on": true
+		},
+		{
+			"case": "the client's row removed on the agent",
+			"new rows for the terminal": 1,
+			"without a request id, to this session": [],
+			"state": "busy",
+			"session": "ws3c: socket closed",
+			"rows after 0.7 s": [
+				"link",
+				"terminal"
+			],
+			"rows after 4 s": [
+				"link",
+				"terminal"
+			],
+			"the running command went on": true
+		},
+		{
+			"case": "RoMON off on the agent",
+			"new rows for the terminal": 1,
+			"without a request id, to this session": [
+				{
+					"ms": 86,
+					"from": [
+						2,
+						"link"
+					],
+					"cmd": 16646164
+				},
+				{
+					"ms": 86,
+					"from": [
+						16711683,
+						"link"
+					],
+					"cmd": 16646164
+				},
+				{
+					"ms": 87,
+					"from": [
+						2,
+						"link"
+					],
+					"cmd": 16646164
+				}
+			],
+			"state": "busy",
+			"session": "open",
+			"rows after 0.7 s": [
+				"link",
+				"terminal"
+			],
+			"input after that": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0002",
+				"errstr": null
+			},
+			"rows after 4 s": [
+				"link",
+				"terminal"
+			],
+			"the running command went on": true
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		],
+		"romon": [
+			"true",
+			"true"
+		],
+		"link port disabled": "false"
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		],
+		"romon": [
+			"true",
+			"true"
+		],
+		"link port disabled": "false"
+	},
+	"writes": 14
+}

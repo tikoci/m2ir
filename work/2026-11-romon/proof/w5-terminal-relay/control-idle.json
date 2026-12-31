@@ -1,0 +1,150 @@
+{
+	"cases": [
+		{
+			"case": "at its prompt, nothing sent",
+			"link gone after, s": 148,
+			"logout heard after, s": 148,
+			"output meanwhile": "",
+			"state": "prompt",
+			"last input": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0002",
+				"errstr": null
+			}
+		},
+		{
+			"case": "acknowledged every 50 s, no answer asked for",
+			"link gone after, s": 148,
+			"logout heard after, s": 148,
+			"output meanwhile": "",
+			"state": "prompt",
+			"last input": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0002",
+				"errstr": null
+			}
+		},
+		{
+			"case": "acknowledged every 50 s, as a request",
+			"link gone after, s": null,
+			"logout heard after, s": null,
+			"output meanwhile": "",
+			"state": "prompt",
+			"last input": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			}
+		},
+		{
+			"case": "printing every 50 s, nothing sent",
+			"link gone after, s": null,
+			"logout heard after, s": null,
+			"output meanwhile": "\rtick\r\ntick\r\ntick\r\ntick\r\ntick\r\ntick\r\n",
+			"state": "busy",
+			"last input": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			}
+		},
+		{
+			"case": "client gone, at its prompt",
+			"link gone after, s": 148,
+			"logout heard after, s": null,
+			"output meanwhile": "",
+			"state": "prompt",
+			"last input": null
+		},
+		{
+			"case": "client gone, printing every 50 s",
+			"link gone after, s": null,
+			"logout heard after, s": null,
+			"output meanwhile": "",
+			"state": "busy",
+			"last input": null
+		},
+		{
+			"case": "in the end",
+			"s watched": 331,
+			"s to set up": 2,
+			"answers to the requests": [
+				"ok",
+				"ok",
+				"ok",
+				"ok",
+				"ok",
+				"ok"
+			],
+			"rows left": [
+				[
+					"winbox",
+					"acknowledged every 50 s, as a request"
+				],
+				[
+					"console",
+					"a terminal"
+				],
+				[
+					"winbox",
+					"printing every 50 s, nothing sent"
+				],
+				[
+					"console",
+					"a terminal"
+				],
+				[
+					"winbox",
+					"client gone, printing every 50 s"
+				],
+				[
+					"console",
+					"a terminal"
+				]
+			]
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		],
+		"romon": [
+			"true",
+			"true"
+		],
+		"link port disabled": "false"
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		],
+		"romon": [
+			"true",
+			"true"
+		],
+		"link port disabled": "false"
+	},
+	"writes": 5
+}

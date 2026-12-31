@@ -1,0 +1,148 @@
+{
+	"cases": [
+		{
+			"case": "a line every 10 ms, off for 2 s",
+			"port on again after, ms": 2091,
+			"last output before that, ms": 0,
+			"output again, ms after it": null,
+			"logout at the client after, ms": 2519,
+			"link gone from the target after, ms": 2600,
+			"lines before, in the end, in order, printed": [
+				90,
+				99,
+				true,
+				400
+			],
+			"the command went on to its end": false
+		},
+		{
+			"case": "a line every 40 ms, off for 2 s",
+			"port on again after, ms": 2093,
+			"last output before that, ms": 0,
+			"output again, ms after it": 61,
+			"logout at the client after, ms": null,
+			"link gone from the target after, ms": null,
+			"lines before, in the end, in order, printed": [
+				25,
+				100,
+				true,
+				100
+			],
+			"the command went on to its end": true
+		},
+		{
+			"case": "a line every 500 ms, off for 2 s",
+			"port on again after, ms": 2091,
+			"last output before that, ms": 0,
+			"output again, ms after it": 73,
+			"logout at the client after, ms": null,
+			"link gone from the target after, ms": null,
+			"lines before, in the end, in order, printed": [
+				2,
+				8,
+				true,
+				8
+			],
+			"the command went on to its end": true
+		},
+		{
+			"case": "a line every 5 ms, off for 8 s",
+			"port on again after, ms": 8087,
+			"last output before that, ms": 0,
+			"output again, ms after it": null,
+			"logout at the client after, ms": null,
+			"link gone from the target after, ms": null,
+			"lines before, in the end, in order, printed": [
+				2000,
+				2000,
+				true,
+				2000
+			],
+			"the command went on to its end": true
+		},
+		{
+			"case": "a line every 10 ms, off for 8 s",
+			"port on again after, ms": 8086,
+			"last output before that, ms": 1,
+			"output again, ms after it": null,
+			"logout at the client after, ms": 2746,
+			"link gone from the target after, ms": 3774,
+			"lines before, in the end, in order, printed": [
+				88,
+				96,
+				true,
+				1000
+			],
+			"the command went on to its end": false
+		},
+		{
+			"case": "a line every 40 ms, off for 8 s",
+			"port on again after, ms": 8086,
+			"last output before that, ms": 1,
+			"output again, ms after it": null,
+			"logout at the client after, ms": 3879,
+			"link gone from the target after, ms": 3556,
+			"lines before, in the end, in order, printed": [
+				25,
+				27,
+				true,
+				250
+			],
+			"the command went on to its end": false
+		},
+		{
+			"case": "a line every 500 ms, off for 8 s",
+			"port on again after, ms": 8093,
+			"last output before that, ms": 0,
+			"output again, ms after it": null,
+			"logout at the client after, ms": 5343,
+			"link gone from the target after, ms": 5206,
+			"lines before, in the end, in order, printed": [
+				2,
+				3,
+				true,
+				20
+			],
+			"the command went on to its end": false
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		],
+		"romon": [
+			"true",
+			"true"
+		],
+		"link port disabled": "false"
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		],
+		"romon": [
+			"true",
+			"true"
+		],
+		"link port disabled": "false"
+	},
+	"writes": 19
+}

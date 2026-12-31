@@ -1,7 +1,10 @@
 // WS-3C: WinBox chunked transport framing + streaming TCP reader.
 // See profiles/winbox-ipc/transport.yaml: each chunk is
-// [len:u1][tag:u1][payload:len], len==0xFF means more follow, first
-// chunk carries the message tag (0x01/0x06), continuations use 0xFF.
+// [len:u1][tag:u1][payload:len], first chunk carries the message tag
+// (0x01/0x06), continuations use 0xFF. A message ends with a chunk under
+// 0xFF, or at the length its first two bytes announce: the router sends no
+// empty chunk after a last one that is full. NOT_ANNOUNCED is what that length
+// leaves out: the two bytes, and what stands between them and the body.
 import { connect, type Socket } from "node:net";
 
 /** Split an assembled payload into wire chunks under the given first tag. */
@@ -15,8 +18,8 @@ export function frameMessage(tag: number, payload: Uint8Array): Uint8Array {
 		pieces.push(head, payload.subarray(off, off + take));
 		off += take;
 		first = false;
-		// A 0xFF-length chunk MUST be followed by another chunk, so an
-		// exact multiple of 255 needs a trailing empty chunk.
+		// An exact multiple of 255 gets a trailing empty chunk here. The
+		// router sends none itself, and takes a message with or without.
 		if (off >= payload.length && take < 0xff) break;
 	}
 	const total = pieces.reduce((n, p) => n + p.length, 0);
@@ -28,6 +31,9 @@ export function frameMessage(tag: number, payload: Uint8Array): Uint8Array {
 	}
 	return out;
 }
+
+/** By tag. 0x06 has an IV of 16; 0x05 is from the router's code, not seen. */
+const NOT_ANNOUNCED: Record<number, number> = { 1: 2, 5: 12, 6: 18 };
 
 export interface ChunkedMessage {
 	tag: number;
@@ -124,23 +130,34 @@ export class ChunkConn {
 		return out;
 	}
 
-	/** Read one reassembled message (follows 0xFF continuation chunks). */
+	/** Read one reassembled message, see the rule at the top. */
 	async readMessage(): Promise<ChunkedMessage> {
 		const parts: Uint8Array[] = [];
 		let tag = 0;
 		let first = true;
+		let got = 0;
+		let announced = Number.POSITIVE_INFINITY;
 		for (;;) {
 			const head = await this.readExactly(2);
 			const len = head[0] ?? 0;
 			const t = head[1] ?? 0;
 			if (first) {
+				// The trailing empty chunk of the message before.
+				if (len === 0 && t === 0xff) continue;
 				tag = t;
-				first = false;
 			} else if (t !== 0xff) {
 				throw new Error(`ws3c: continuation tag ${t}, want 0xff`);
 			}
-			if (len > 0) parts.push(await this.readExactly(len));
-			if (len < 0xff) break;
+			const part = await this.readExactly(len);
+			// A handshake message has no length in front, but is one short chunk.
+			if (first)
+				announced =
+					(NOT_ANNOUNCED[tag] ?? Number.POSITIVE_INFINITY) +
+					(((part[0] ?? 0) << 8) | (part[1] ?? 0));
+			first = false;
+			parts.push(part);
+			got += len;
+			if (len < 0xff || got === announced) break;
 		}
 		const total = parts.reduce((n, p) => n + p.length, 0);
 		const payload = new Uint8Array(total);

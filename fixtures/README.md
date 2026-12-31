@@ -117,6 +117,9 @@ CHRs, made by
 [`make-fixtures.ts`](../work/2026-11-romon/make-fixtures.ts).
 [`terminal.test.ts`](../test/profiles/winbox-ipc/terminal.test.ts) replays it
 against [`terminal.yaml`](../profiles/winbox-ipc/terminal.yaml).
+[`winbox-ipc/7.25.3-romon-terminal.jsonl`](winbox-ipc/7.25.3-romon-terminal.jsonl)
+has the same through a RoMON link, next to a direct session, for
+[`romon-terminal.test.ts`](../test/profiles/winbox-ipc/romon-terminal.test.ts).
 
 ## Console errors
 

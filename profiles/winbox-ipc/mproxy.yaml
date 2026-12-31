@@ -396,8 +396,11 @@ romon-relay:
         others, so a link can end sooner after a client's request. Acks go
         out every 10 s, so an idle client learns of a dead path after 30 to
         40 s. A link outlived breaks of 2 s with a request waiting, which was
-        then answered, and of 24 s without one. A link that has ended does
+        then answered, and of 24 s without one. With terminal output waiting on
+        the target the logout came sooner, 2.5 to 5.3 s after the break began,
+        and a break of 2 s ended one of three links. A link that has ended does
         not come back with the path; connect again.
+    # The target ends a link too: see `romon-link` fast-output in terminal.yaml.
     agent-romon-off: "ends every link at once"
     link-in-message: |
       A refused login is ended by its full link id, which no reply ever gave;

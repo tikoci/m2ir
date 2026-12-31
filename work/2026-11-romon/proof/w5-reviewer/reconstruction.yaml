@@ -1,0 +1,227 @@
+# cspell:ignore mepty mproxy writev setsockopt errno EAGAIN EINTR waitpid sigchld unacked resends w5ids qemu
+# Phase 1, written before report.yaml, candidates.yaml, handoff.yaml, the plan,
+# the log messages and this branch's edits of the YAML and of chunk.ts were read.
+leg: w5
+reviewer: blind evidence reviewer
+written: "2026-12-31"
+blind: true
+paths:
+  leg: work/2026-11-romon/proof/w5-terminal-relay
+  full: "the full transcripts outside the repo, transcripts/w5; line numbers of step-w5-* below are the same in the committed and the full file"
+  captures: "romon-{agent,target}-ether2-20261231T172738Z.pcap; conn N is the Nth RoMON stream to port winbox, counted from 0, 207 in each capture"
+  code: "addresses in mproxy and mepty 7.25.3 x86 (sha256 bbcf8d53..., c9492998..., both as in source-inventory.yaml lines 218 and 220) and login 7.25.3 x86 (52b6d1e9..., not in the inventory)"
+
+soundness:
+  restored: >-
+    Every control file has equal before and after, and none has a failure. The
+    snapshot covers only users, groups and sessions with the part's name, RoMON on,
+    and the state of ether2. Writes counted from the script agree with the files
+    (same 3, flow 5, held 3, ids 7, stop 3, rights 26, ends 14, break 19, after 6,
+    limit 3, idle 5, chunks 2, flood 32).
+  old_reader: >-
+    chunk.ts was last changed at 18:04:45Z. Only the last run of chunks (18:04:57Z)
+    is later. Every other part ran with the reader that waited for more after a full
+    last chunk. It spoiled one flood run for certain (see flood). A message that only
+    waits there is late, not lost, as long as another one follows.
+  order: >-
+    Direct always ran before relayed, never the other way round or in turn, except
+    in flood, where the cases took turns. Effects of order are not excluded.
+  numbers: "Most answers rest on one try per case and way. Exceptions are named below."
+  clock: "Times are the client's, read in a loop of about 3 ms, on the same host as both routers."
+  transcripts: >-
+    The four committed transcripts have the same number of records as the full ones
+    (580, 1408, 189, 132) and differ only in value 2 of terminal data: 33, 187, 17
+    and 21 values cut, and one of the same length (a host key fingerprint made x).
+  secrets: "check-redaction.ts over 36 files of the leg: 51 credentials, 0 leaks. No fingerprint, key or raw value of 16 bytes or more found by my own search."
+
+q1_same:
+  answer: >-
+    The same four commands, login keys, answers, errors and output, with [2, link]
+    before 76 in the path. All 12 steps of the comparison are equal. Replies and
+    pushes through the link have more header keys: 0xff000b (0), 0xff0013 (an empty
+    address), 0xff001b (1) and 0xff001c as an array of names.
+  differs:
+    - "The four header keys above."
+    - "A direct session on the target hears a broadcast logout (0xfe0014 to []) when consoles end; the relayed one does not. That is why a key 0xff000b of type 0x8 shows up only directly."
+    - "A failed login is logged `via winbox` directly and `via local` through the link (step-w5-same.jsonl:159 and :441). One each."
+    - "Policies: see q7."
+    - "Time per key echo: median 0.6 ms and 1.2 ms, longest 1.5 and 3.2, 60 keys each. The prompt came after 11 and 10 ms."
+  left_out: "Sizes and borders of messages, connection types 1 to 3, a forced password change, loss, two clients at once."
+  observations: "one run each way"
+
+q2_flow:
+  answer: >-
+    The window is the same: 8192 bytes, checked before a read of 4096, so 8199 came
+    and then nothing; with 8193 left unacknowledged 0 more, with 8192 left 4095 more.
+    A count that is one too high or zero stops or frees it in the same way.
+    1500 lines (41268 bytes) and 20000 lines (569271 bytes) were complete and in order
+    both ways; 91 and 178 ms, 4453 and 6901 ms.
+  basis: "control-flow.json; mepty 0x804bc9a (read 0x1000), 0x804bd7b (more than 0x2000 stops)"
+  observations: "one per number and way; the code explains the bounds"
+
+q3_held:
+  answer: >-
+    Output still held when the shell ends is lost. The router sends its close message
+    0x0a0066 without reading the rest. With nothing acknowledged 250 lines came whole
+    and 350 to 600 lines stopped at 295 lines, 8203 bytes, both ways.
+    With everything acknowledged the end can be lost too: directly 393 of 450 and 529
+    of 600 (400 whole), through the link 362 of 400, 367 of 450 and 373 of 600.
+  basis: "control-held.json; mepty child exit 0x804bf22: waitpid, remove, send 0x0a0066, no read"
+  observations: "one try per size; the acknowledged cases depend on timing and give no threshold"
+
+q4_flood:
+  runs_by_case:
+    direct_2_bytes: "0 of 4"
+    direct_7_bytes: "0 of 4"
+    relayed_2_bytes_8192: "2 of 4 seen, conn 126 and 156"
+    relayed_7_bytes_8192: "3 of 4 seen, conn 127, 137, 147; the fourth, conn 157, ended by a reset after the script stopped looking, so 4 of 4"
+    relayed_27_bytes_8192: "0 of 4. The file says 1 of 4, but that run stopped with `ws3c: continuation tag 6, want 0xff`, a fault of the client's old chunk reader; the script then removed the link itself (conn 148)"
+    relayed_80_bytes_8192: "0 of 4"
+    relayed_4_terminals_27_bytes_8192: "3 of 4, conn 140, 150, 160"
+    window_700_7_bytes: "0 of 4"
+    window_0_2_7_27_80_bytes: "0 of 16"
+  hidden: >-
+    40 links were opened and only 30 removed by the script, so 10 were gone before.
+    8 of these are in the file. One more is conn 157. The tenth I can only narrow to
+    a run whose backlog drained late (conn 129, 136 or 146).
+  who_closes: >-
+    The target. In 7 ends it sends type 4 first, 0.6 to 0.8 ms after its last data and
+    with everything acknowledged, and the agent answers with type 4. In conn 150 and 157 one
+    segment was sent 7 times and never arrived; the target stopped sending after about 8 s,
+    and answered the agent's empty acknowledgement 10 s after the open with a reset, type 5.
+    So there are two kinds of end.
+  why: >-
+    By the code the target's mproxy writes to a stream socket that does not block
+    (0x804fe3a) with one writev (0x804fff8). Any error but EINTR, also EAGAIN, which means
+    that the buffer is full, closes the connection (0x804fc7e). A direct connection gets a send
+    buffer of 0x80000 (0x8051cc8 to 0x8051cd7); a RoMON one does not (0x80525b9). That fits
+    ends only through a link, and data unacknowledged on the stream of 63 to 67 KB at some time in 6 of the
+    9 runs that ended (24, 43 and 57 KB in conn 126, 156 and 160). The errno was not seen, so this is an inference. It does not explain
+    the two resets, which are loss.
+  loss: >-
+    The lab loses frames in bursts under this load. Data segments of the target that
+    never reached the agent's capture: 36% with 2 and with 7 byte lines at window 8192, 11%, 14%
+    and 29% with 27, 80 and 4 x 27, 6% at window 700, under 1% at window 0. More than half of the
+    segments with 2 and 7 byte lines were repeats. Loss keeps the backlog standing, so how often
+    and how soon a link ends is a number of this lab.
+  smaller_window: >-
+    A client can make the window smaller by acknowledging less than it got. With 0 left
+    each message must be acknowledged before the next, messages grow to 4095 bytes, more output
+    comes per second, and little is outstanding (at most about 4 KB, 14 KB once).
+    20 runs, 0 ends, against 8 to 10 of 20 with 8192. The effect is shown for lines of 2 and 7 bytes
+    only: 5 seen of 8 against 0 of 12. For 27 and 80 bytes on one terminal nothing ended with
+    8192 either. 700 was tried with 7 bytes only, and no small window with several terminals.
+  discarded_run: >-
+    step-w5-small.jsonl, conn 77 to 108, no control file: 32 links with windows 256 and 0.
+    Four look like early ends (conn 85, 87, 89, 102). In each the script stopped 60 to 80 ms
+    before, just when the logout of the link before it came (107, 373, 339 and 1162 ms after the
+    open), and then removed the link. So they are a fault of the script, and the run adds 0 ends
+    of 32, four of them cut short.
+  limits: "runs are watched for 2 s and up to 4 s after Ctrl-C; a later end is not excluded"
+
+q5_stop:
+  answer: >-
+    `interrupted` came for commands with a script around them (`;`, `:do`, `:while`), not for a
+    single :delay, /ping, /log/print follow, monitor-traffic, print detail or an unfinished line.
+    on-error did not catch it. Ctrl-C sent right after the line threw the line away (4 of 4).
+  new_prompt: >-
+    A new prompt comes right after ESC[9999B ESC[K and `[`. An old one drawn again for the
+    echo comes after a bare carriage return. But one more case exists: a message printed over an idle prompt
+    draws the same prompt again after ESC[9999B with no ESC[K (step-w5-ids.jsonl:1392, 1371, 1378,
+    1383, 1388 and once in break). All 369 new prompts in 12 transcripts have the ESC[K; none
+    of the 6 others is new. So ESC[K is what tells them apart.
+  time: >-
+    1 to 6 ms in 26 of 27 cases, 120 ms for a direct loop that prints without a pause. In the
+    direct floods 6 of 8 had no new prompt within 4 s, the others after 3542 and 4061 ms, as
+    output already made comes first. With window 0 and 2 byte lines 62 to 82 ms, 4 of 4, but with longer lines
+    11 of 12 had none in 4 s.
+  observations: "one try per command and way; a loop without a pause was not tried through the link in this part"
+  gap: "`no log line` has no positive control within this part"
+
+q6_ids:
+  answer: >-
+    Each router counts for itself, over all sessions and links: 78, 79, 80 through three links, 81
+    directly; the agent's own terminal also had 78. An id works only on the path that opened it. From
+    another link or a direct session the answer is 0xfe0004; through a link of another session
+    0xfe0002, without a request id. A client must key a terminal by session, link and id.
+  basis: "control-ids.json; step-w5-ids.jsonl:1397, 1399, 1401, 1403; mepty 0x804be76 compares id, policy bits and the opener's whole path"
+  notes: "The script opened terminals on the agent until it had the same number. 39 of 40 lines each is an artefact of the match; the first line starts with a carriage return."
+  observations: "one"
+
+q7_rights:
+  answer: >-
+    The target user's policies count. The agent user had winbox and romon only, got 0xfe0009
+    for a terminal on the agent and had terminals through the link. Directly: telnet beside winbox.
+    Through a link: telnet and also local. Without telnet the login answers 0xfe0009; without local it
+    answers ok, but the terminal shows `Login:` instead of a prompt. read only matters to the commands.
+  isolated: "telnet and local yes: all but one was tried for each. winbox was never left out here. The other policies were tried one at a time only in a run that was not kept (a comment in w5.ts; conn 109 to 125 fit it)."
+  why: "The log names a failed relayed login `via local` and a direct one `via winbox`. So login takes the relayed one for a local login and asks for the policy of that name. login 0x8063690 prints `incorrect user policy`. The link from log to policy is an inference."
+  lists: "One row by-romon true via winbox for the link, one row via console for the terminal with address 10.0.2.2. Both routers see 10.0.2.2 for the client, so whose address it is cannot be told here."
+  log: "The control file holds the different lines only. `by romon <agent id> via winbox` is the link, `from 10.0.2.2 via local` the relayed terminal."
+  observations: "one per combination"
+
+q8_ends:
+  answer:
+    closed: "answer ok, row gone, link stays, no message without a request id"
+    link_removed_by_client: "a request to the terminal's link gets no answer; three logouts 0xfe0014 after 4 to 6 ms (step-w5-ends.jsonl:37 to 39)"
+    link_row_removed_on_target: "three logouts, 81 to 83 ms after the request (:58 to 60)"
+    terminal_row_removed_on_target: "close message 0x0a0066 from [2, link, 76], link stays (:79)"
+    client_socket_closed: "link and terminal stay on the target, at least 4 s"
+    client_row_removed_on_agent: "same, and the client's socket is closed"
+    romon_off_on_agent: "three logouts (:128 to 130), both rows stay on the target at least 4 s"
+  no_close_message: "When the link ends, no 0x0a0066 comes for the terminal; the client gets only the logouts of the link."
+  running_command: >-
+    If the terminal ends, its command may go on to its end or not: 50 of 80 went on, 25 of 40
+    directly and 25 of 40 through the link, 6 or 7 of 10 in each of 8 cases, for a wait and for a loop that prints.
+    The single tries in `ends` (four false) say nothing. If the client only goes away, the terminal
+    stays and the command runs on. mepty kills the login process with signal 9 (0x804be50); it does not explain
+    why some go on.
+  observations: "ends one try each; after 10 terminals per case, one run"
+
+q9_limit:
+  answer: >-
+    25 terminals for all ways to the target together: 13 relayed and 12 direct, then the next, direct or
+    relayed, gets `Login:`; the same with 25 relayed. A client that closes its session to the agent frees
+    nothing within 2 s; removing the link's row on the target freed the places within 0.3 s.
+  observations: "one run, one user; when a place comes free without the removal follows from q11, not from this part"
+
+q10_break:
+  answer: >-
+    Off for 2 s: with a line every 10 ms the link ended at 2519 ms, after the path was back; with
+    40 and 500 ms it lived and every line came, in order. Off for 8 s: logouts after 2746, 3879 and 5343 ms for
+    10, 40 and 500 ms. The more is printed the sooner it ends. An idle terminal lived through 8 s.
+  caution: >-
+    One try each; a stopped earlier run in the captures (conn 181) fits the first case. The case `every 5 ms, off for 8 s`
+    had printed all 2000 lines before the break (`:delay 5ms` is rounded to 0) and shows only
+    that an idle terminal lives. `last output before that` measures the loop of the client. The command did not go on in
+    the four that ended.
+
+q11_idle:
+  answer: >-
+    Only data from the target keeps a link: a quiet terminal, one acknowledged every 50 s without a
+    request id and one whose client had gone all ended at 148 s, closed by the agent. An acknowledgement sent as a
+    request, output every 50 s, and output every 50 s with the client gone lived past 331 s.
+  sweep: "conn 201, 202 and 205 were closed by the agent (type 4) at the same moment although opened up to 1.7 s apart. That is the sweep of W4 (every 180 s, ends links without target data for 120 s), not a timer per link."
+  consequence: "A link whose client has gone and whose terminal prints now and then can stay for good. Shown for 331 s."
+  observations: "one per case, two sweeps"
+
+q12_chunks:
+  answer: >-
+    A message ends by its own length, not by a chunk shorter than 255. mproxy sends no empty
+    chunk after a full last one, and takes a message with or without one.
+  wire: "2 messages of 3570 bytes from the router as 14 chunks of 255 with nothing after; 4 to the router without and 4 with an empty chunk, all answered (control-chunks.json). Tag 06 only."
+  code: "send 0x804fefe to 0x804ff9d, the same for every tag; receive 0x804fb0c does not look for a short chunk and hands the bytes to the reader of the tag, which waits for its u16 length: tag 1 at 0x8050b94 (length and 2), tag 5 at 0x8055c68 (length and 12), tag 6 at 0x8056326 (length and 18)"
+  sizes: "tag 06 is 18 + 16n, so 3570, 7650, 11730 and so on; for other tags any multiple of 255"
+  handshake: "The tag 06 handshake states (0x8055eb6, 0x8055f7d) have no length and take what one chunk brought."
+  reader: "Take chunks until the length in the message is reached; accept and skip an empty chunk after it. Never wait for one."
+  contradicts: "transport.yaml at 3bfeb17: `len: 0xFF means more follow` and `is_last: len < 0xFF`"
+
+q13_scope:
+  general: "Nothing here was run on another version, another architecture or hardware. What the code shows holds for 7.25.3 x86."
+  code_and_wire: "window bounds, loss of held output, ids and who may use them, end of a message for tag 06"
+  this_version: "extra header keys, policies telnet and local, 25 places, three logouts, ESC[9999B ESC[K before a new prompt, sweep"
+  this_lab: "all times; how often and when a flood ends a link; break durations; one hop only; the client's address in lists and log"
+
+canonical_extra:
+  - "profiles/romon/profile.yaml says that an ack segment has no payload. Acks here carry up to 8 ranges of 8 bytes, start and end, each above the ack number: 33427 ranges in this capture, no exception, and also in two earlier captures."
+  - "A target that gave up a stream answers a later segment with type 5."
