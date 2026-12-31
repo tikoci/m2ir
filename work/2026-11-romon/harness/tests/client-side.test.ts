@@ -39,6 +39,25 @@ describe("clockOffset", () => {
 		const both = [...at(1000).slice(1), ...at(1500)];
 		expect(() => clockOffset(both, links)).toThrow("do not match");
 	});
+	test("compares with every other offset, however few votes each bin got", () => {
+		// The right offset fits all 100 and its rival 95. The jitter spreads the
+		// votes of the right one over three bins, and stray handshakes make 300
+		// offsets with more votes than any of these has.
+		const many = Array.from(
+			{ length: 100 },
+			(_, i) => i * 1009 + ((i * i) % 97),
+		);
+		const of = many.map((t) => ({ ...(links[0] as Link), asked: t }));
+		const right = many.map((t, i) => t + 1000 + ((i % 3) - 1) * 0.9);
+		const rival = many.slice(5).map((t) => t + 5e6);
+		const stray = Array.from({ length: 300 }, (_, k) =>
+			many.slice(0, 40).map((t) => t + 1e7 + k * 1e6),
+		).flat();
+		expect(() => clockOffset([...right, ...rival, ...stray], of)).toThrow(
+			"do not match",
+		);
+		expect(clockOffset([...right, ...stray], of)).toBeCloseTo(1000, 0);
+	});
 	test("refuses when too few requests have a handshake", () => {
 		expect(() => clockOffset(at(1000).slice(3), links)).toThrow("do not match");
 	});
@@ -75,20 +94,48 @@ describe("linksIn", () => {
 
 describe("requestsTo", () => {
 	const link = { ...(links[0] as Link), id: 0x305, answered: 0 };
-	const ask = (t: number, id: number) =>
-		message("tx", t, { "0xff0001": [2, 0x305, 24, 1], "0xff0006": id });
-	const refusal = (t: number) =>
-		message("rx", t, { "0xff0002": [2, 0x305, 24, 1], "0xff0008": 0xfe0002 });
-	const outcomes = (messages: Message[]) =>
+	const ask = (t: number, id: number, note?: string): Message => ({
+		...message("tx", t, { "0xff0001": [2, 0x305, 24, 1], "0xff0006": id }),
+		...(note ? { note } : {}),
+	});
+	const reply = (t: number, id = 1) => message("rx", t, { "0xff0006": id });
+	const refusal = (t: number, more = {}) =>
+		message("rx", t, {
+			"0xff0002": [2, 0x305, 24, 1],
+			"0xff0004": 2,
+			"0xff0008": 0xfe0002,
+			...more,
+		});
+	const outcomes = (...messages: Message[]) =>
 		requestsTo(messages, link).map((x) => [x.outcome, x["after ms"]]);
 
 	test("tells a reply, a late one and a refusal without an id apart", () => {
-		const reply = (t: number) => message("rx", t, { "0xff0006": 1 });
-		expect(outcomes([ask(0, 1), reply(5)])).toEqual([["ok", 5]]);
-		expect(outcomes([ask(0, 1), reply(4000)])).toEqual([["no answer", null]]);
-		expect(outcomes([ask(0, 1), refusal(5)])).toEqual([["refused", 5]]);
-		expect(
-			outcomes([ask(0, 1), ask(1, 2), refusal(5)]).map((x) => x[0]),
-		).toEqual(["unclear", "unclear"]);
+		expect(outcomes(ask(0, 1), reply(5))).toEqual([["ok", 5]]);
+		expect(outcomes(ask(0, 1), reply(4000))).toEqual([["no answer", null]]);
+		expect(outcomes(ask(0, 1), refusal(5))).toEqual([["refused", 5]]);
+	});
+	test("a refusal is unclear while two requests wait, whatever comes later", () => {
+		const both = [ask(10, 1), ask(260, 2), refusal(270)];
+		expect(outcomes(...both).map((x) => x[0])).toEqual(["unclear", "unclear"]);
+		expect(outcomes(...both, reply(300))).toEqual([
+			["ok", 290],
+			["unclear", null],
+		]);
+		// Once the first has its reply, only the second still waits.
+		expect(outcomes(ask(10, 1), ask(260, 2), reply(265), refusal(270))).toEqual(
+			[
+				["ok", 255],
+				["refused", 10],
+			],
+		);
+	});
+	test("an error with a command is not a refusal, as in relay.ts", () => {
+		const push = refusal(5, { "0xff0007": 0xfe000b });
+		expect(outcomes(ask(0, 1), push)).toEqual([["no answer", null]]);
+	});
+	test("a settling request waits 1 s, not 3", () => {
+		const settling = ask(0, 1, "early reply, settling");
+		expect(outcomes(settling, reply(1500))).toEqual([["no answer", null]]);
+		expect(outcomes(settling, reply(900))).toEqual([["ok", 900]]);
 	});
 });

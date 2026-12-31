@@ -547,23 +547,21 @@ const control = <T>(rel: string) =>
 	}));
 const REMOVEOBJ = 0xfe0006;
 const W4 = "w4-lifetime";
+const REPLY_MS = 1000;
 type Sourced = Message & { source: string };
 function linkEndRecords(): object[] {
 	const out: object[] = [];
-	/** The reply to `tx`, and the logouts of `link`, by default in the next second. */
+	/** The reply to `tx` in 1 s, as long as the scripts wait, and the logouts of `link`. */
 	const after = <T extends Sourced>(
 		all: T[],
 		tx: T,
 		link: number,
-		inTime = (m: T) => m.tMs < tx.tMs + 1000,
+		isWatched = (m: T) => m.tMs < tx.tMs + REPLY_MS,
 	) => {
-		const later = all.filter(
-			(m) =>
-				m.direction === "rx" &&
-				m.seq > tx.seq &&
-				inTime(m) &&
-				m.session === tx.session,
+		const own = all.filter(
+			(m) => m.direction === "rx" && m.seq > tx.seq && m.session === tx.session,
 		);
+		const later = own.filter((m) => m.tMs < tx.tMs + REPLY_MS);
 		return {
 			// By the id, if the request had one. A link id that has ended is
 			// refused without it, so an error from the same path counts too.
@@ -582,9 +580,10 @@ function linkEndRecords(): object[] {
 							same(path(m, SYS_FROM), path(tx, SYS_TO)),
 					),
 			),
-			logouts: later
+			logouts: own
 				.filter(
 					(m) =>
+						isWatched(m) &&
 						get(m, SYS_CMD) === CMD_DISCONNECTED &&
 						path(m, SYS_FROM)[1] === link,
 				)
@@ -665,7 +664,11 @@ function linkEndRecords(): object[] {
 	if (results.length !== removals.length)
 		throw new Error(`make-fixtures: ${removals.length} removals`);
 	for (const [i, tx] of removals.entries()) {
-		const script = results[i]?.["removed by the script at"] ?? Infinity;
+		// The script leaves the link alone until it removes the row itself or, when
+		// the link has ended, goes on to the next connect.
+		const next = policy.find((m) => m.direction === "tx" && m.seq > tx.seq);
+		const script =
+			results[i]?.["removed by the script at"] ?? next?.at ?? Infinity;
 		const link = path(tx, SYS_TO)[1] ?? 0;
 		const connect = policy.findLast(
 			(m) =>
@@ -673,10 +676,7 @@ function linkEndRecords(): object[] {
 				m.seq < tx.seq &&
 				get(m, SYS_CMD) === CMD_ROMON_CONNECT,
 		);
-		// Without a removal of its own the script watched for 1.5 s at most.
-		const done = after(policy, tx, link, (m) =>
-			script === Infinity ? m.at < tx.at + 1500 : m.at < script,
-		);
+		const done = after(policy, tx, link, (m) => m.at < script);
 		out.push({
 			kind: "policy",
 			policies: connect?.note,

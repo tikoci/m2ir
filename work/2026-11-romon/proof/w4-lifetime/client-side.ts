@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { isLinkRefusal } from "../../harness/refusal.ts";
 
 export const state = join(homedir(), ".local/state/m2ir-romon");
 export interface Message {
@@ -31,55 +32,58 @@ export const messagesOf = (transcript: string): Message[] =>
 		.trimEnd()
 		.split("\n")
 		.map((line) => JSON.parse(line));
-const [TO, FROM, ID, ERROR] = ["0xff0001", "0xff0002", "0xff0006", "0xff0008"];
-/** What the reads of w4.ts part late waited for. */
-const WAITED_MS = 3000;
+const [TO, ID, ERROR] = ["0xff0001", "0xff0006", "0xff0008"];
+/** What the reads of w4.ts part late waited for, and `settled` in leg.ts. */
+const [READ_MS, SETTLING_MS] = [3000, 1000];
+const SETTLING = "early reply, settling";
 /**
  * Each request sent to a link after its reply, under whichever low byte, and how
- * it went in the time the script waited.
+ * it went in the time the script waited. A link id nobody has is refused without
+ * the request id, so with two requests waiting on one path it is unclear whose
+ * refusal that was.
  */
 export function requestsTo(messages: readonly Message[], link: Link) {
-	const pathOf = (m: Message, key: string) => JSON.stringify(get(m, key));
-	const sent = messages.filter(
-		(m) =>
-			m.direction === "tx" &&
-			((get(m, TO) as number[])[1] ?? 0) >> 8 === link.id >> 8,
-	);
-	const inTime = (tx: Message, m: Message) =>
-		m.direction === "rx" &&
-		m.session === tx.session &&
-		m.at >= tx.at &&
-		m.at <= tx.at + WAITED_MS;
-	const byId = (tx: Message) =>
-		messages.find((m) => inTime(tx, m) && get(m, ID) === get(tx, ID));
-	return sent.map((tx) => {
-		// A link id nobody has is refused without the request id.
-		const noId = messages.find(
+	const asked = messages
+		.filter(
 			(m) =>
-				inTime(tx, m) &&
-				get(m, ID) === undefined &&
-				get(m, ERROR) !== undefined &&
-				pathOf(m, FROM) === pathOf(tx, TO),
-		);
-		const rivals = sent.filter(
-			(o) =>
-				o !== tx &&
-				noId &&
-				pathOf(o, TO) === pathOf(tx, TO) &&
-				inTime(o, noId) &&
-				!byId(o),
-		);
-		const reply = byId(tx) ?? noId;
-		let outcome = "no answer";
-		if (reply) outcome = get(reply, ERROR) === undefined ? "ok" : "refused";
-		if (reply === noId && rivals.length > 0) outcome = "unclear";
-		return {
-			id: `0x${((get(tx, TO) as number[])[1] ?? 0).toString(16)}`,
-			"sent, ms after the reply": tx.at - link.answered,
-			outcome,
-			"after ms": reply ? reply.at - tx.at : null,
-		};
-	});
+				m.direction === "tx" &&
+				((get(m, TO) as number[])[1] ?? 0) >> 8 === link.id >> 8,
+		)
+		.map((tx) => ({
+			tx,
+			to: get(tx, TO) as number[],
+			deadline: tx.at + (tx.note === SETTLING ? SETTLING_MS : READ_MS),
+			outcome: "no answer",
+			ms: null as number | null,
+		}));
+	const waiting = new Set<(typeof asked)[number]>();
+	// In transcript order: a refusal can only be for a request then waiting.
+	for (const m of messages) {
+		if (m.direction === "tx") {
+			const own = asked.find((r) => r.tx === m);
+			if (own) waiting.add(own);
+			continue;
+		}
+		for (const r of waiting) if (m.at > r.deadline) waiting.delete(r);
+		const here = [...waiting].filter((r) => r.tx.session === m.session);
+		const byId = here.find((r) => get(m, ID) === get(r.tx, ID));
+		const refused = here.filter((r) => isLinkRefusal(m.decode.entries, r.to));
+		for (const r of byId ? [byId] : refused) {
+			if (!byId && refused.length > 1) {
+				r.outcome = "unclear"; // unless its own reply comes yet
+				continue;
+			}
+			r.outcome = get(m, ERROR) === undefined ? "ok" : "refused";
+			r.ms = m.at - r.tx.at;
+			waiting.delete(r);
+		}
+	}
+	return asked.map((r) => ({
+		id: `0x${(r.to[1] ?? 0).toString(16)}`,
+		"sent, ms after the reply": r.tx.at - link.answered,
+		outcome: r.outcome,
+		"after ms": r.ms,
+	}));
 }
 export const linksOf = (transcript: string) => linksIn(messagesOf(transcript));
 /**
@@ -115,11 +119,14 @@ export function linksIn(messages: readonly Message[]): Link[] {
 	return [...links.values()];
 }
 /**
- * What to add to the client's clock to get the capture's, in ms. Every pair of
- * a request and a handshake votes for the offset between them; the offsets with
- * most votes are centered on the median and scored. The right one puts a
- * handshake within JITTER_MS of almost every request, any other only some by
- * chance. No order or count of links goes into it.
+ * What to add to the client's clock to get the capture's, in ms. The right offset
+ * puts a handshake within JITTER_MS of almost every request, any other only of
+ * some by chance. No order or count of links goes into it.
+ *
+ * No offset is left out. The best window for a set of pairs starts at one of
+ * them, so the gap of every pair of a request and a handshake is tried as the
+ * start. The pairs in a window are at least the requests it can serve, so once
+ * no window has more pairs than the runner-up has requests, none can beat it.
  */
 export function clockOffset(
 	handshakes: readonly number[],
@@ -141,32 +148,38 @@ export function clockOffset(
 		}
 		return found.sort((a, b) => a - b);
 	};
-	const votes = new Map<number, number>();
-	for (const t of opened)
-		for (const a of asked) {
-			const offset = Math.round(t - a);
-			votes.set(offset, (votes.get(offset) ?? 0) + 1);
+	// A little wider than the jitter, for the rounding of sums.
+	const REACH = JITTER_MS + 1e-6;
+	const starts = new Float64Array(opened.length * asked.length);
+	for (const [i, t] of opened.entries())
+		for (const [j, a] of asked.entries()) starts[i * asked.length + j] = t - a;
+	starts.sort();
+	let end = 0;
+	const windows = Array.from(starts, (start, i) => {
+		while ((starts[end] ?? Infinity) <= start + 2 * REACH) end++;
+		return { offset: start + REACH, pairs: end - i };
+	}).sort((a, b) => b.pairs - a.pairs);
+	/** The best offset, or the best one that is not next to `not`. */
+	const search = (not?: number) => {
+		let best = { offset: 0, n: 0 };
+		for (const { offset, pairs } of windows) {
+			if (pairs <= best.n) break;
+			if (not !== undefined && Math.abs(offset - not) <= 3 * JITTER_MS) continue;
+			const { length: n } = gaps(offset, REACH);
+			if (n > best.n) best = { offset, n };
 		}
-	const scored = [...votes]
-		.sort((a, b) => b[1] - a[1])
-		.slice(0, 200)
-		.map(([offset]) => offset)
-		.map((first) => {
-			const near = gaps(first, 3 * JITTER_MS);
-			const offset = first + (near[near.length >> 1] ?? 0);
-			return { offset, n: gaps(offset, JITTER_MS).length };
-		})
-		.sort((a, b) => b.n - a.n);
-	const best = scored[0] ?? { offset: 0, n: 0 };
-	const next = scored.find(
-		(x) => Math.abs(x.offset - best.offset) > 3 * JITTER_MS,
-	);
+		return best;
+	};
+	const found = search();
+	const near = gaps(found.offset, 3 * JITTER_MS);
+	const best = { ...found, offset: found.offset + (near[near.length >> 1] ?? 0) };
+	const next = search(best.offset);
 	console.log(
-		` clock: ${best.n} of ${links.length} requests have a handshake within ${JITTER_MS} ms, ${next?.n} with the next best offset`,
+		` clock: ${best.n} of ${links.length} requests have a handshake within ${JITTER_MS} ms, ${next.n} with the next best offset`,
 	);
 	// Next to the slot limit a few connects in 100 go out late or twice.
 	// Links opened at an even pace fit many offsets by chance, but only in part.
-	if (best.n < links.length * 0.9 || best.n - (next?.n ?? 0) < links.length * 0.15)
+	if (best.n < links.length * 0.9 || best.n - next.n < links.length * 0.15)
 		throw new Error("the clocks do not match");
 	return best.offset;
 }

@@ -633,7 +633,9 @@ async function full(report: (row: Json) => void): Promise<void> {
 			"last that worked": all.findLast((p) => isOpen(p) && p["links it ended"] === 0),
 			"first that failed": all.find(failed),
 			"logins that ended links": all.filter((p) => p["links it ended"] !== 0).length,
-			"none worked after a failure": all.findLastIndex(isOpen) < all.findIndex(failed),
+			"none worked after a failure": all.some(failed)
+				? all.findLastIndex(isOpen) < all.findIndex(failed)
+				: null,
 		});
 	await leave(counter);
 	if (process.argv[3] === "count") return reset();
