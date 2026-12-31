@@ -6,12 +6,14 @@
 // S1 and R5 lab on 7.25.3.
 
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import {
 	decodeFrame,
 	decodeWhole,
 	physical,
 	profile,
 	readFixture,
+	repoPath,
 	type Struct,
 } from "./romon-frames";
 
@@ -98,9 +100,9 @@ describe("romon ping", () => {
 
 	test("a large one goes in pieces that join to the whole", () => {
 		const rows = pingOf("size 3000");
-		const size = profile.datagrams["piece-bytes"];
+		const size = profile.datagrams.sent["piece-bytes"];
 		const total = 3000 + 4;
-		expect(total).toBeGreaterThan(profile.datagrams["whole-up-to"]);
+		expect(total).toBeGreaterThan(profile.datagrams.sent["whole-up-to"]);
 		for (const direction of ["tx", "rx"] as const) {
 			const of = rows.filter((r) => r.direction === direction);
 			expect(of.map((r) => [r.offset, r.bytes, r.isPiece, r.last])).toEqual([
@@ -117,12 +119,47 @@ describe("romon ping", () => {
 		}
 	});
 
-	test("the largest whole datagram fills an Ethernet frame", () => {
+	// The offsets of the fixture use few bits, so the masks are pinned here.
+	test("the piece word has three separate masks, and ports go by the offset", () => {
+		expect(bits).toEqual({ "is-piece": 0x0001, last: 0x0002, offset: 0xfff8 });
+		for (const name of ["source-port", "destination-port"]) {
+			const item = physical.structure["data"]?.seq.find((i) => i.name === name);
+			expect(item?.["present-when"]).toEqual({
+				field: "piece",
+				mask: bits.offset,
+				equals: 0,
+			});
+		}
+	});
+
+	test("a router cuts a ping that is one byte too long for a whole frame", () => {
+		interface Sent {
+			from: string;
+			bytes: number;
+			offset: number;
+			flags: number;
+		}
+		const { cases } = JSON.parse(
+			readFileSync(
+				repoPath("work/2026-11-romon/proof/r5-ping/control-ask.json"),
+				"utf8",
+			),
+		) as { cases: { case: string; frames: Sent[] }[] };
 		const head = (pings[0]?.frameHex.length ?? 0) / 2 - (32 + 4);
-		expect(head + profile.datagrams["whole-up-to"]).toBe(1514);
-		// Offsets are multiples of 8, so a piece is.
-		expect(profile.datagrams["piece-bytes"] % 8).toBe(0);
-		expect(bits["is-piece"] | bits.last | bits.offset).toBe(0xfffb);
+		const { "whole-up-to": whole, "piece-bytes": cut } = profile.datagrams.sent;
+		const sent = (bytes: number, from: string) =>
+			cases
+				.find((c) => c.case === `size ${bytes - 4}`)
+				?.frames.filter((f) => f.from === from)
+				.map((f) => [f.bytes - head, f.offset, f.flags]);
+		const flag = bits["is-piece"];
+		for (const from of ["agent", "target"]) {
+			expect(sent(whole, from)).toEqual([[whole, 0, 0]]);
+			expect(sent(whole + 1, from)).toEqual([
+				[cut, 0, flag],
+				[whole + 1 - cut, cut, flag | bits.last],
+			]);
+		}
 	});
 });
 

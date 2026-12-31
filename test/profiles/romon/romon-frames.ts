@@ -76,14 +76,16 @@ export const profile = readYaml<{
 	records: Record<string, RecordType>;
 	"records-not-seen": { tags: number[] };
 	layouts: Scoped & { rows: Layout[] };
-	datagrams: Scoped & { "whole-up-to": number; "piece-bytes": number };
+	datagrams: Scoped & {
+		sent: { "whole-up-to": number; "piece-bytes": number };
+	};
 	ports: Record<string, Scoped & { name: string; payload: string }>;
 	"segment-types": Record<string, Scoped & { name: string; data?: string }>;
 	authentication: Scoped & { rules: Record<string, string> };
 	stream: Scoped & {
 		"lost-peer": {
 			"unanswered-ack-ms": number;
-			"unacknowledged-data-ms": [number, number];
+			"unacknowledged-data": { port: number; "gave-up-after-ms": number }[];
 		};
 		"port-gone": { "source-port-offset": number; payload: string };
 		"ack-ranges": { "most-seen": number };

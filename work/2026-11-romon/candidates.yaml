@@ -116,7 +116,7 @@ overlay:
     status: promoted
     promoted_to: "physical/romon.yaml piece and datagram-id, profiles/romon/profile.yaml datagrams"
     tested_by: R1, R5
-    result: "as claimed, on pings of 1445 bytes and more with the ports (R5): pieces of 1440 bytes, the first with the ports; joined in any order. Both words are 0 in a whole datagram. No stream sent pieces"
+    result: "as claimed, on pings of 1445 bytes and more with the ports (R5): pieces of 1440 bytes, the first with the ports; joined in order, with the last first and with the middle last. A router sends both words as 0 in a whole datagram; it takes others with offset 0 as whole too. No stream sent pieces"
   - id: O-data-alignment
     claim: "a type 3 payload starts on a multiple of 4 from the ids, so an even hop count is followed by 2 bytes of padding. S4 only had 3-hop samples."
     sources: ["static: 0x8051ff4"]
@@ -184,7 +184,7 @@ overlay:
     status: promoted
     promoted_to: "profiles/romon/profile.yaml stream port-gone"
     tested_by: R5
-    result: "0x8001 echoes like 1. 33 bursts of port-gone had 10 to 13 frames, more when they took longer, which fits 10 and one more each 10 ms. That none is sent in answer to one is from the code only"
+    result: "0x8001 echoes like 1. 33 of the 34 bursts of port-gone had 10 to 13 frames, one a single frame, more when they took longer, which fits 10 and one more each 10 ms. That none is sent in answer to one is from the code only"
   - id: O-piece-limits
     claim: "a router keeps up to 257 unfinished datagrams of up to 1024 pieces and drops the oldest, without a timer; a piece that is not the last must have a multiple of 8 bytes"
     sources: ["static: 0x805215b, 0x805223f, 0x8052372"]

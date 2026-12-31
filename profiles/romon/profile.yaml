@@ -380,20 +380,32 @@ discovery:
 # What two ports send each other is a datagram: ports and payload. A large one
 # goes in several data frames, see `piece` in physical/romon.yaml.
 datagrams:
-  whole-up-to: 1444
-  piece-bytes: 1440
+  # What routers sent. Not a rule for what comes in.
+  sent:
+    whole-up-to: 1444
+    piece-bytes: 1440
+  receive:
+    whole: "offset 0, and not is-piece or last too. The datagram id does not matter"
+    key: [first-id, second-id, datagram-id]
+    complete: "a piece with `last` is there, and the pieces cover every byte from 0 to its end"
+    then: "read the ports and hand the payload to the port. A single piece is not a payload"
   confidence: observed-only
   versions-seen: ["7.25.3"]
   notes: |
     Both sizes count the ports. They are for one hop and an Ethernet MTU of
     1500, the only case tried. The first piece starts with the ports, the last
     one can be shorter. Each router counts its own ids, from 0 and for
-    datagrams in pieces only, and again from 0 after its RoMON was off. So tell
-    a piece by its bit, not by the id.
-    The target joined pieces in any order and those of two datagrams that came
-    mixed, with one piece twice too. With a piece missing it gave no answer. A
-    last piece 2.5 s after the others was still in time, the longest wait
-    tried. Datagrams of up to 65535 bytes came back whole.
+    datagrams in pieces only, and again from 0 after its RoMON was off. So both
+    ends can use the same id at one time.
+    The target also took pieces of 16, 16 and 8 bytes. It took as whole a frame
+    with offset 0 and one of these: both flags, `last` only, bit 0x0004, or an
+    id that was not 0. It joined three pieces in order, with the last one first
+    and with the middle one last, and with the first one sent twice. Six pieces
+    of two datagrams, sent mixed, got two answers; both had the same bytes, so
+    this does not show that none went to the wrong one. With the middle or the
+    last piece missing it gave no answer. A last piece 2.5 s after the others
+    was still in time, the longest wait tried. Datagrams of up to 65535 bytes
+    came back whole. That the sender is part of the key is from the code.
     Only pings were seen in pieces, and none with a digest. A stream's segments
     fit one frame.
   evidence:
@@ -412,12 +424,14 @@ ports:
     notes: |
       The target sends any payload back as it was, with the ports swapped.
       /tool/romon/ping sends from one port of its own a u32 that counts from 1
-      and then zeros, `size` bytes together. No answer, for whatever reason,
-      is `timeout` after 1 s.
+      and then zeros, `size` bytes together. Without `interval` a ping that got
+      no answer was `timeout` after 1 s, whatever the reason. What a short
+      `interval` does to that is open.
       Do not answer a datagram from port 1 to port 1. Two routers sent one back
       and forth for the 10 s it was watched, until RoMON was switched off at
       one of them. An answer to a port that is closed by then starts a short
-      exchange, see `stream` port-gone; a ping of the router itself did so once.
+      exchange, see `stream` port-gone. An ordinary ping from the agent to the
+      target did so once.
     evidence:
       - source: sample
         ref: "fixtures/romon/7.25.3-ping.jsonl"
@@ -493,19 +507,23 @@ stream:
   # Neither end is announced on the wire: the agent just stops.
   lost-peer:
     unanswered-ack-ms: 30000
-    unacknowledged-data-ms: [4500, 5700]
+    # One stream each, from the first sending of the segment that got no ack.
+    unacknowledged-data:
+      - { port: 4, trigger: "a request of a WinBox client", gave-up-after-ms: 5700, seen-as: "the logout of the link" }
+      - { port: 3, trigger: "a key typed into an SSH session", gave-up-after-ms: 4500, seen-as: "the agent's prompt" }
     notes: |
       The agent gave a stream up 30.0 s after the first bare ack that got no
       answer. With data waiting it resent it 10 times, at growing gaps of up to
-      1 s, and gave up 1 s after the last: over 4.7 s on port 4 and 3.5 s on
-      port 3.
+      1 s, over 4.7 s on port 4 and 3.5 s on port 3, and gave up 1 s after the
+      last. What sets the time is open.
   # A router that no longer has the stream answers in one of two ways.
   reset: |
     A target whose RoMON had been off answered data for its old streams with
     segment type 5. It has the sequence and acknowledgement of the segment it
-    answers. Twice under fast output a target reset a stream 10 s after its
-    open, the same way, as the answer to a bare ack of the agent. The segment
-    at that ack had been sent 7 times, the last time 2.3 and 2.8 s before.
+    answers. Under fast output a target reset a stream 10 s after its open, the
+    same way, as the answer to a bare ack of the agent: twice on port 4 and
+    once on port 3 in the kept runs. On port 4 the segment at that ack had been
+    sent 7 times, the last time 2.3 and 2.8 s before.
   port-gone:
     source-port-offset: 0x8000
     payload: none
@@ -513,12 +531,14 @@ stream:
       The agent answered a segment for a port it no longer had with a data
       frame that ends after the ports. Its source port is the missing port
       plus 0x8000, 221 of 221 times. The target went on sending.
-      A router says the same for any port without a service. In a destination
-      port it ignores that top bit: 0x8001 echoes like 1.
+      A router says the same for a datagram to a port without a service, but by
+      its code not if the source port of that datagram has the top bit.
+      To find the service, take a destination port without its top bit: 0x8001
+      echoes like 1. Keep both ports as they came for an answer: a datagram from
+      0x9234 was echoed to 0x9234.
       A router has a budget of 10 for these messages, one more for each 10 ms,
       and drops them when it is empty. That is from its code, and 33 bursts of
-      10 to 13 fit it. By its code it sends none in answer to one, but port 1
-      echoes one like any payload.
+      10 to 13 fit it. Port 1 echoes a port-gone like any other datagram.
   notes: |
     An acknowledged segment only means the other router's stream layer has it.
     On a link that never logged in the target acknowledged every byte and
@@ -531,7 +551,7 @@ stream:
     - source: sample
       ref: "fixtures/romon/7.25.3-stream-ends.jsonl, and the counts in work/2026-11-romon/proof/w3-failures/control-stream-ends.json"
     - source: sample
-      ref: "fixtures/romon/7.25.3-ssh-stream.jsonl (port 3); work/2026-11-romon/proof/r5-ping/control-answer.json (ports without a service); work/2026-11-romon/proof/r5-ping/control-captures.json (port-gone bursts, lost streams on port 3)"
+      ref: "fixtures/romon/7.25.3-ssh-stream.jsonl (port 3); work/2026-11-romon/proof/r5-ping/control-answer.json (ports without a service); work/2026-11-romon/proof/r5-ping/control-captures.json (port-gone bursts, lost streams on port 3); work/2026-11-romon/proof/s1-ssh/control-lost.json; work/2026-11-romon/proof/s1-ssh/control-stream.json (reset on port 3)"
     - source: sample
       ref: "fixtures/romon/7.25.3-stream-acks.jsonl, and the counts in work/2026-11-romon/proof/w5-terminal-relay/control-streams.json"
   revision-history:

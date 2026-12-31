@@ -55,6 +55,8 @@ revision-history:
 # `offset` is given where it is fixed. `kind` names another structure here,
 # repeated `repeat` times: a field name, or `eos` for up to the end of the
 # frame. `switch-on` picks one structure by the value of an earlier field.
+# `present-when` compares an earlier field, masked, with a value: if they
+# differ the item is absent and takes no bytes, so the next one starts there.
 # `size: eos` runs to the end of the frame. `supported` lists the values this
 # grammar was checked with: refuse another one, its layout is not known.
 structure:
@@ -86,8 +88,8 @@ structure:
       - { name: second-id, offset: 48, encoding: mac48, profile-naming: required }
       - { name: hop-count, offset: 54, encoding: u8, supported: [1] }
       - { name: unexplained-55, offset: 55, encoding: bytes, size: 1, unexplained: true }
-      - { name: datagram-id, offset: 56, encoding: u16be, role: "the same in all pieces of one datagram; 0 in a whole one, but also in the first one that a router sends in pieces" }
-      - { name: piece, offset: 58, encoding: u16be, role: "see `piece` below; 0 in a whole datagram" }
+      - { name: datagram-id, offset: 56, encoding: u16be, role: "the same in all pieces of one datagram. Routers send 0 in a whole one, but also in the first one they send in pieces" }
+      - { name: piece, offset: 58, encoding: u16be, role: "see `piece` below. Routers send 0 in a whole datagram" }
       - { name: hops, offset: 60, kind: hop, repeat: hop-count }
       # At 70 and 72 with one hop, the only count seen (2094 of 2094 frames).
       # Whether they follow an even number of hops directly is open. A later
@@ -151,12 +153,14 @@ piece:
   bits:
     is-piece: 0x0001
     last: 0x0002
-    offset: 0xfff8 # in bytes, from the source port of the datagram
+    # The masked value is the byte count itself, not to be shifted. It counts
+    # from the source port of the datagram.
+    offset: 0xfff8
   confidence: observed-only
   versions-seen: ["7.25.3"]
   notes: |
-    Pieces came from pings of more than 1444 bytes, ports included. Bit 0x0004
-    was never sent by a router; one frame of ours with it was taken as whole.
+    Routers sent pieces for pings of more than 1444 bytes, ports included. A
+    router never sent bit 0x0004.
   evidence:
     - source: sample
       ref: "fixtures/romon/7.25.3-ping.jsonl, case size 3000"
