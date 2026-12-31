@@ -1,0 +1,88 @@
+{
+	"cases": [
+		{
+			"case": "1, to this router's own telnet",
+			"login": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "login",
+			"output": "Connecting to <address>\r\nConnected to 127.0.0.1\r\nLogin: "
+		},
+		{
+			"case": "2, to this router's own ssh, with a user",
+			"login": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "busy",
+			"output": "host key not trusted: SHA256:<key>\r\ndo you want to trust this host key? <y/n>\r\n"
+		},
+		{
+			"case": "3, to the other router's ether2 by MAC",
+			"login": {
+				"status": "ok",
+				"ms": 5,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "login",
+			"output": "Login: "
+		},
+		{
+			"case": "1, without an address",
+			"login": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "closed",
+			"output": "telnet: No correct ip address provided\r\n"
+		},
+		{
+			"case": "4",
+			"login": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "closed",
+			"output": ""
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		]
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		]
+	},
+	"writes": 2
+}

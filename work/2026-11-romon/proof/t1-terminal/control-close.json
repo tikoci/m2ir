@@ -1,0 +1,218 @@
+{
+	"cases": [
+		{
+			"case": "close, as a request",
+			"active rows, session alone": 1,
+			"with a terminal": 2,
+			"answer": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"closed again": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0004",
+				"errstr": null
+			},
+			"from the terminal service": [],
+			"last output": "",
+			"state": "busy",
+			"session after 0.8 s": "ok",
+			"rows left": [
+				"session"
+			],
+			"the running command went on": false
+		},
+		{
+			"case": "close, no answer asked for",
+			"active rows, session alone": 1,
+			"with a terminal": 2,
+			"from the terminal service": [],
+			"last output": "",
+			"state": "busy",
+			"session after 0.8 s": "ok",
+			"rows left": [
+				"session"
+			],
+			"the running command went on": true
+		},
+		{
+			"case": "/quit",
+			"active rows, session alone": 1,
+			"with a terminal": 2,
+			"from the terminal service": [
+				{
+					"ms": 2,
+					"keys": [
+						"0xff0001 0x88",
+						"0xff0002 0x88",
+						"0xff001c 0xa0",
+						"0xfe0001 0x9",
+						"0xff0007 0x8",
+						"0x000002 0x31"
+					]
+				},
+				{
+					"ms": 24,
+					"keys": [
+						"0xff0001 0x88",
+						"0xff0002 0x88",
+						"0xff001c 0xa0",
+						"0xfe0001 0x9",
+						"0xff0007 0x8",
+						"0x000002 0x31"
+					]
+				},
+				{
+					"ms": 26,
+					"keys": [
+						"0xff0001 0x88",
+						"0xff0002 0x88",
+						"0xff001c 0xa0",
+						"0xfe0001 0x9",
+						"0xff0007 0x8",
+						"0x000002 0x31"
+					]
+				},
+				{
+					"ms": 30,
+					"keys": [
+						"0xff0001 0x88",
+						"0xff0002 0x88",
+						"0xff001c 0xa0",
+						"0xfe0001 0x9",
+						"0xff0007 0x8"
+					]
+				}
+			],
+			"last output": "/quit/quit\r\n\rinterrupted",
+			"state": "closed",
+			"session after 0.8 s": "ok",
+			"rows left": [
+				"session"
+			]
+		},
+		{
+			"case": "Ctrl-D",
+			"active rows, session alone": 1,
+			"with a terminal": 2,
+			"from the terminal service": [
+				{
+					"ms": 1,
+					"keys": [
+						"0xff0001 0x88",
+						"0xff0002 0x88",
+						"0xff001c 0xa0",
+						"0xfe0001 0x9",
+						"0xff0007 0x8",
+						"0x000002 0x31"
+					]
+				},
+				{
+					"ms": 2,
+					"keys": [
+						"0xff0001 0x88",
+						"0xff0002 0x88",
+						"0xff001c 0xa0",
+						"0xfe0001 0x9",
+						"0xff0007 0x8",
+						"0x000002 0x31"
+					]
+				},
+				{
+					"ms": 8,
+					"keys": [
+						"0xff0001 0x88",
+						"0xff0002 0x88",
+						"0xff001c 0xa0",
+						"0xfe0001 0x9",
+						"0xff0007 0x8"
+					]
+				}
+			],
+			"last output": "",
+			"state": "closed",
+			"session after 0.8 s": "ok",
+			"rows left": [
+				"session"
+			]
+		},
+		{
+			"case": "the terminal's row removed",
+			"active rows, session alone": 1,
+			"with a terminal": 2,
+			"from the terminal service": [
+				{
+					"ms": 98,
+					"keys": [
+						"0xff0001 0x88",
+						"0xff0002 0x88",
+						"0xff001c 0xa0",
+						"0xfe0001 0x9",
+						"0xff0007 0x8"
+					]
+				}
+			],
+			"last output": "",
+			"state": "closed",
+			"session after 0.8 s": "ok",
+			"rows left": [
+				"session"
+			],
+			"the running command went on": true
+		},
+		{
+			"case": "the session's row removed",
+			"active rows, session alone": 1,
+			"with a terminal": 2,
+			"from the terminal service": [],
+			"last output": "",
+			"state": "busy",
+			"session after 0.8 s": "ws3c: socket closed",
+			"rows left": [],
+			"the running command went on": true
+		},
+		{
+			"case": "the client's socket closed",
+			"active rows, session alone": 1,
+			"with a terminal": 2,
+			"from the terminal service": [],
+			"last output": "",
+			"state": "busy",
+			"session after 0.8 s": "ws3c: socket closed",
+			"rows left": [],
+			"the running command went on": true
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		]
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		]
+	},
+	"writes": 4
+}

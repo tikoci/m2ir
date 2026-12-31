@@ -1,0 +1,81 @@
+{
+	"cases": [
+		{
+			"case": "opened until one got no prompt in 1.5 s, one more by another user",
+			"with a prompt": 25,
+			"the others": [
+				{
+					"state": "login",
+					"output": "Login:"
+				},
+				{
+					"state": "login",
+					"output": "Login:"
+				}
+			],
+			"active rows": {
+				"winbox": 27,
+				"console": 1
+			}
+		},
+		{
+			"case": "one more WinBox login meanwhile",
+			"direct": "open"
+		},
+		{
+			"case": "1 closed",
+			"the others": [
+				"login",
+				"login"
+			]
+		},
+		{
+			"case": "2 closed",
+			"the others": [
+				"login",
+				"login"
+			]
+		},
+		{
+			"case": "a new one, with 23 at a prompt and 2 at `Login:`",
+			"state": "login"
+		},
+		{
+			"case": "three new ones, with 23 at a prompt and none at `Login:`",
+			"states": [
+				"prompt",
+				"prompt",
+				"login"
+			]
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		]
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		]
+	},
+	"writes": 4
+}

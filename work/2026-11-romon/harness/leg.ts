@@ -115,8 +115,10 @@ export async function open(
 	user: string,
 	loginTimeoutMs = 10_000,
 ): Promise<AgentSession> {
+	// The name may carry login options, `name+c`; the password is the user's.
+	const pass = labSecret(user.split("+")[0] ?? user);
 	const s = await AgentSession.open(
-		{ host: "127.0.0.1", port: m.winbox, user, pass: labSecret(user) },
+		{ host: "127.0.0.1", port: m.winbox, user, pass },
 		{
 			label,
 			secrets: Object.values(readSecrets()),

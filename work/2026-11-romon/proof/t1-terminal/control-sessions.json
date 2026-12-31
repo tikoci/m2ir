@@ -1,0 +1,95 @@
+{
+	"cases": [
+		{
+			"case": "three terminals, two of them on one connection",
+			"ids": [
+				147,
+				148,
+				149
+			],
+			"each has only its own output": [
+				true,
+				true,
+				true
+			],
+			"changes of id on one connection": 3
+		},
+		{
+			"case": "input from another connection",
+			"answer": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0004",
+				"errstr": null
+			},
+			"the terminal": "prompt"
+		},
+		{
+			"case": "resize from another connection",
+			"answer": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0004",
+				"errstr": null
+			},
+			"the terminal": "prompt"
+		},
+		{
+			"case": "close from another connection",
+			"answer": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0004",
+				"errstr": null
+			},
+			"the terminal": "prompt"
+		},
+		{
+			"case": "an id nobody has",
+			"answer": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0004",
+				"errstr": null
+			}
+		},
+		{
+			"case": "a command nobody has",
+			"answer": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0009",
+				"errstr": null
+			}
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		]
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		]
+	},
+	"writes": 2
+}

@@ -1,0 +1,129 @@
+{
+	"cases": [
+		{
+			"case": "first output with nothing sent after the login",
+			"chunks": [
+				[
+					6,
+					687
+				]
+			],
+			"state": "prompt",
+			"keys of the router's message": [
+				"0xff0001 0x88",
+				"0xff0002 0x88",
+				"0xff001c 0xa0",
+				"0xfe0001 0x9",
+				"0xff0007 0x8",
+				"0x000002 0x31"
+			]
+		},
+		{
+			"case": "raw input with the count",
+			"answer": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"keys of the answer": [
+				"0xff0001",
+				"0xff0002",
+				"0xff001c",
+				"0xff0003",
+				"0xff0006"
+			],
+			"it ran": true
+		},
+		{
+			"case": "raw input without key 3",
+			"answer": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"keys of the answer": [
+				"0xff0001",
+				"0xff0002",
+				"0xff001c",
+				"0xff0003",
+				"0xff0006"
+			],
+			"it ran": true
+		},
+		{
+			"case": "input as a string",
+			"answer": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"keys of the answer": [
+				"0xff0001",
+				"0xff0002",
+				"0xff001c",
+				"0xff0003",
+				"0xff0006"
+			],
+			"it ran": false
+		},
+		{
+			"case": "a long output, all acknowledged",
+			"bytes": 41268,
+			"messages": 18,
+			"state": "prompt"
+		},
+		{
+			"case": "bytes in one message",
+			"largest": 4095
+		},
+		{
+			"case": "input nobody reads",
+			"bytes sent": 294912,
+			"output": "Input buffer overflow, session terminated\n\u0000",
+			"from the terminal service": [
+				[
+					"0xff0001 0x88",
+					"0xff0002 0x88",
+					"0xff001c 0xa0",
+					"0xfe0001 0x9",
+					"0xff0007 0x8",
+					"0x000002 0x31"
+				]
+			],
+			"state": "busy",
+			"active rows": 2
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		]
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		]
+	},
+	"writes": 2
+}

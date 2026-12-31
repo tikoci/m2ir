@@ -226,6 +226,29 @@ describe("terminal", () => {
 	const login = (m: M2Message) =>
 		value(m, 0xff0007) === 0x0a0065 ? [[reqId(m), encU32(0xfe0001, 3)]] : [];
 
+	test("the size, the type and the password go where the router reads them", async () => {
+		const router = new FakeRouter(login);
+		const { t, records } = await open(router);
+		const sent = router.got[0] as M2Message;
+		expect([5, 6, 7].map((k) => value(sent, k))).toEqual([80, 25, "vt102"]);
+		expect(value(sent, 1)).toBe(PASS);
+		expect(JSON.stringify(records)).not.toContain(PASS);
+		// No ready signal: output comes without one.
+		expect(router.got.length).toBe(1);
+		await t.resize(120, 40);
+		const resize = router.got[1] as M2Message;
+		expect(value(resize, 0xff0007)).toBe(0x0a0068);
+		expect([0xfe0001, 5, 6].map((k) => value(resize, k))).toEqual([3, 120, 40]);
+	});
+
+	test("a login the router refused is not a prompt", async () => {
+		const router = new FakeRouter(login);
+		const { t } = await open(router);
+		router.push(output(3, "Login failed, incorrect username or password\r\n"));
+		router.push(output(3, "\r\nLogin: "));
+		expect(await t.readUntil((x) => x !== "busy", 500)).toBe("login");
+	});
+
 	test("login through a link; probes answered; acknowledgement is a byte total", async () => {
 		const router = new FakeRouter(login);
 		const { t, records } = await open(router);

@@ -1,0 +1,353 @@
+{
+	"cases": [
+		{
+			"case": "all",
+			"local login": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "prompt",
+			"telnet, type 1": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			}
+		},
+		{
+			"case": "all but local",
+			"local login": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "prompt",
+			"telnet, type 1": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			}
+		},
+		{
+			"case": "all but telnet",
+			"local login": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0009",
+				"errstr": null
+			},
+			"telnet, type 1": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			}
+		},
+		{
+			"case": "all but ssh",
+			"local login": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "prompt",
+			"telnet, type 1": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			}
+		},
+		{
+			"case": "all but ftp",
+			"local login": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "prompt",
+			"telnet, type 1": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			}
+		},
+		{
+			"case": "all but reboot",
+			"local login": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "prompt",
+			"telnet, type 1": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			}
+		},
+		{
+			"case": "all but read",
+			"local login": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "prompt",
+			"telnet, type 1": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			}
+		},
+		{
+			"case": "all but write",
+			"local login": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "prompt",
+			"telnet, type 1": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			}
+		},
+		{
+			"case": "all but policy",
+			"local login": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "prompt",
+			"telnet, type 1": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			}
+		},
+		{
+			"case": "all but test",
+			"local login": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "prompt",
+			"telnet, type 1": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0009",
+				"errstr": null
+			}
+		},
+		{
+			"case": "all but winbox",
+			"WinBox login": "server confirmation mismatch (bad user/pass/math?)"
+		},
+		{
+			"case": "all but password",
+			"local login": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "prompt",
+			"telnet, type 1": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			}
+		},
+		{
+			"case": "all but web",
+			"local login": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "prompt",
+			"telnet, type 1": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			}
+		},
+		{
+			"case": "all but sniff",
+			"local login": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "prompt",
+			"telnet, type 1": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			}
+		},
+		{
+			"case": "all but sensitive",
+			"local login": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "prompt",
+			"telnet, type 1": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			}
+		},
+		{
+			"case": "all but api",
+			"local login": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "prompt",
+			"telnet, type 1": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			}
+		},
+		{
+			"case": "all but romon",
+			"local login": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "prompt",
+			"telnet, type 1": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			}
+		},
+		{
+			"case": "all but rest-api",
+			"local login": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			},
+			"state": "prompt",
+			"telnet, type 1": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			}
+		},
+		{
+			"case": "winbox only",
+			"local login": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0009",
+				"errstr": null
+			},
+			"telnet, type 1": {
+				"status": "router-error",
+				"ms": 0,
+				"errno": "0xfe0009",
+				"errstr": null
+			}
+		},
+		{
+			"case": "winbox and local",
+			"local login": {
+				"status": "router-error",
+				"ms": 0,
+				"errno": "0xfe0009",
+				"errstr": null
+			},
+			"telnet, type 1": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0009",
+				"errstr": null
+			}
+		},
+		{
+			"case": "winbox and test",
+			"local login": {
+				"status": "router-error",
+				"ms": 1,
+				"errno": "0xfe0009",
+				"errstr": null
+			},
+			"telnet, type 1": {
+				"status": "ok",
+				"ms": 1,
+				"errno": null,
+				"errstr": null
+			}
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		]
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		]
+	},
+	"writes": 25
+}

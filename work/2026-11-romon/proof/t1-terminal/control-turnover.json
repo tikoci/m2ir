@@ -1,0 +1,111 @@
+{
+	"cases": [
+		{
+			"case": "one at a time, each ended by /quit",
+			"with a prompt": 60,
+			"active rows": 0,
+			"then a new one": {
+				"seconds, state, active rows": [
+					[
+						0,
+						"prompt",
+						1
+					],
+					[
+						0,
+						"prompt",
+						1
+					]
+				],
+				"tries": 1
+			}
+		},
+		{
+			"case": "all open at once, then all ended by /quit",
+			"with a prompt": 25,
+			"then a new one": {
+				"seconds, state, active rows": [
+					[
+						0,
+						"prompt",
+						1
+					],
+					[
+						0,
+						"prompt",
+						1
+					]
+				],
+				"tries": 1
+			}
+		},
+		{
+			"case": "one at a time, each ended by close",
+			"with a prompt": 60,
+			"active rows": 0,
+			"then a new one": {
+				"seconds, state, active rows": [
+					[
+						0,
+						"prompt",
+						1
+					],
+					[
+						0,
+						"prompt",
+						1
+					]
+				],
+				"tries": 1
+			}
+		},
+		{
+			"case": "all open at once, then all ended by close",
+			"with a prompt": 25,
+			"then a new one": {
+				"seconds, state, active rows": [
+					[
+						0,
+						"prompt",
+						1
+					],
+					[
+						0,
+						"prompt",
+						1
+					]
+				],
+				"tries": 1
+			}
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		]
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"groups": [
+			0,
+			0
+		],
+		"sessions": [
+			0,
+			0
+		]
+	},
+	"writes": 2
+}

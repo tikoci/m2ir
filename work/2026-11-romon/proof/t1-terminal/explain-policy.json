@@ -1,0 +1,17 @@
+[
+	{
+		"command": "/user/add name=t1-any group=full password=PLACEHOLDER",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/user/group/add name=t1-policy policy=read,winbox",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/user/group/set numbers=t1-policy policy=read,winbox,!local",
+		"ok": true,
+		"verdict": "pass"
+	}
+]
