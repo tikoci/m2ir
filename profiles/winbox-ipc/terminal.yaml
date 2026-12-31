@@ -314,13 +314,13 @@ romon-link:
     short line is a message of its own.
   small-window: |
     A client that acknowledges 8192 less than it got gets one piece at a time,
-    and the router gathers short lines into larger pieces. No link ended in 48
-    such runs. Lines of 2 and 7 bytes then came faster, longer ones did not.
+    and the router gathers short lines into larger pieces. No link was seen to
+    end in 48 such runs. Lines of 2 and 7 bytes then came faster, longer ones did not.
   evidence:
     - source: sample
       ref: "fixtures/winbox-ipc/7.25.3-romon-terminal.jsonl, kinds same, policy, not-mine and end"
     - source: sample
-      ref: "work/2026-11-romon/proof/w5-terminal-relay: control-rights.json, control-ends.json, control-limit.json, control-idle.json, control-flood.json, control-streams.json"
+      ref: "work/2026-11-romon/proof/w5-terminal-relay: control-rights.json, control-ends.json, control-limit.json, control-idle.json, control-flood.json, control-streams.json, control-rerun.json"
     - source: code
       ref: "RouterOS 7.25.3 x86 nova/bin/mproxy: 0x804fefe (send), 0x804fc7e (close), 0x8051cc8 (send buffer of a direct session), 0x80525b9 (a link, without it)"
 

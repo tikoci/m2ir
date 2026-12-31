@@ -417,7 +417,7 @@ terminal:
     tested_by: W5
     result: "3 of 3 ways, watched for 4 s (control-ends.json); a quiet one was swept after 148 s, one that prints stayed (control-idle.json)"
   - id: T-flood
-    claim: "output printed as fast as possible in short lines can end the whole link; none ended with a client that acknowledges 8192 less than it got, so that the router sends a piece at a time"
+    claim: "output printed as fast as possible in short lines can end the whole link; none was seen to end with a client that acknowledges 8192 less than it got, so that the router sends a piece at a time"
     sources: ["proof/w5-terminal-relay", "7.25.3 nova/bin/mproxy"]
     status: promoted
     promoted_to: "profiles/winbox-ipc/terminal.yaml romon-link fast-output and small-window, as what this lab showed"
