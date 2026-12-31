@@ -209,7 +209,7 @@ unexplained:
   versions-seen: ["7.25.3"]
   observed:
     hello.unexplained-42: "different in each of 242 hellos; zero in the committed frames because the value might derive from the secret"
-    unexplained-55: "in discovery the second byte (offset 56) equals the hop count, 0 or 1, and the rest up to offset 59 is zero; in data it is zero, also in pieces. What follows it there is datagram-id and piece"
+    unexplained-55: "in discovery the second byte (offset 56) equals the hop count, 0 or 1, and the rest up to offset 59 is zero. In data offset 55 is zero, also in pieces; offsets 56 to 59 are datagram-id and piece there"
     hop.unexplained-0: "00000005 in every hop, on both routers"
     route-entry.a-unexplained-6: "00000005 on a filled side, zero on an empty one; same at b"
     route-entry.a-unexplained-10: "1500 on a filled side; 0 on the target's side after its interface MTU changed, and still 0 after the MTU was restored. Same place at b, where it stayed 1500. Do not call it an MTU or L2MTU"

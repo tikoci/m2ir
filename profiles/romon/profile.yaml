@@ -385,7 +385,7 @@ datagrams:
     whole-up-to: 1444
     piece-bytes: 1440
   receive:
-    whole: "offset 0, and not is-piece or last too. The datagram id does not matter"
+    whole: "offset == 0 && (!is-piece || last), whatever the datagram id"
     key: [first-id, second-id, datagram-id]
     complete: "a piece with `last` is there, and the pieces cover every byte from 0 to its end"
     then: "read the ports and hand the payload to the port. A single piece is not a payload"
@@ -424,9 +424,10 @@ ports:
     notes: |
       The target sends any payload back as it was, with the ports swapped.
       /tool/romon/ping sends from one port of its own a u32 that counts from 1
-      and then zeros, `size` bytes together. Without `interval` a ping that got
-      no answer was `timeout` after 1 s, whatever the reason. What a short
-      `interval` does to that is open.
+      and then zeros, `size` bytes together. In the failures tried, all without
+      `interval`, the ping was `timeout` after 1 s: an unknown id, the agent's
+      own id, RoMON off on the target, the link down, a secret on the agent
+      only. What a short `interval` does to that is open.
       Do not answer a datagram from port 1 to port 1. Two routers sent one back
       and forth for the 10 s it was watched, until RoMON was switched off at
       one of them. An answer to a port that is closed by then starts a short
@@ -507,15 +508,16 @@ stream:
   # Neither end is announced on the wire: the agent just stops.
   lost-peer:
     unanswered-ack-ms: 30000
-    # One stream each, from the first sending of the segment that got no ack.
+    # One stream each, on different clocks: see `from` and `to`.
     unacknowledged-data:
-      - { port: 4, trigger: "a request of a WinBox client", gave-up-after-ms: 5700, seen-as: "the logout of the link" }
-      - { port: 3, trigger: "a key typed into an SSH session", gave-up-after-ms: 4500, seen-as: "the agent's prompt" }
+      - { port: 4, trigger: "a request of a WinBox client", gave-up-after-ms: 5700, from: "the first sending of the segment, on the wire", to: "the logout of the link, on the wire" }
+      - { port: 3, trigger: "a key typed into an SSH session", gave-up-after-ms: 4500, from: "the key typed into the console", to: "the agent's prompt on the console" }
     notes: |
       The agent gave a stream up 30.0 s after the first bare ack that got no
       answer. With data waiting it resent it 10 times, at growing gaps of up to
-      1 s, over 4.7 s on port 4 and 3.5 s on port 3, and gave up 1 s after the
-      last. What sets the time is open.
+      1 s, over 4.7 s on port 4 and 3.5 s on port 3, and gave up
+      about 1 s after the last; for port 3 that is an estimate from two clocks.
+      What sets the time is open.
   # A router that no longer has the stream answers in one of two ways.
   reset: |
     A target whose RoMON had been off answered data for its old streams with
