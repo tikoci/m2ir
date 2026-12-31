@@ -232,9 +232,12 @@ export class Terminal {
 	 * Stop a running command: Ctrl-C, then wait for a prompt that is new. Only a
 	 * new one comes right after `ESC [ 9999 B`; the echo of a long command draws
 	 * the old one again without it. `interrupted` is printed for some commands
-	 * only (W5 stop). "busy" means that no new prompt came in time.
+	 * only (W5 stop). "busy" means that no new prompt came in time. What has
+	 * arrived is read first, so the prompt of an earlier command does not count;
+	 * one still on its way when this is called does.
 	 */
 	async interrupt(timeoutMs: number): Promise<TerminalState> {
+		await this.poll();
 		const at = this.output.length;
 		await this.type("\x03");
 		const isNew = () => NEW_PROMPT.test(this.output.slice(at));

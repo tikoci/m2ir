@@ -10,7 +10,7 @@ tooling:
   shape: "each part has users of its own name, removed after it; before and after are equal in every kept file"
   validation: "the commands each part declares passed centrs explain (explain-*.json); what was typed into the terminals was not checked"
 coverage: "one agent and one target, x86 CHRs, RouterOS 7.25.3 both, on one Mac. `direct` is a session to the target itself"
-lab_limit: "quickchr links the two routers by Unix datagram sockets, whose buffer is 4 KB on macOS, so bursts of more than about three full frames lose some. RoMON sends them again, and all output came complete and in order, but how fast and how often a link ends under load is this lab's, not that of a real network"
+lab_limit: "quickchr links the two routers by Unix datagram sockets, whose buffer is 4 KB on macOS, so bursts of more than about three full frames lose some. RoMON sends them again: the 20000 lines of flow came complete and in order. Elsewhere output was lost, when a shell or a link ended (P-w5-held, P-w5-flood). How fast and how often a link ends under load is this lab's, not that of a real network"
 static:
   method: "objdump of nova/bin/mproxy, 7.25.3 x86 (sha256 bbcf8d53..., as in source-inventory.yaml)"
   reads:
@@ -57,6 +57,7 @@ corrections:
   - "Blind review (fresh-context subagent, user yes on 2026-12-31): ACCEPT WITH CORRECTIONS, proof/w5-reviewer, kept as written. Changed above: the count and the two kinds of end in P-w5-flood, the small-window ends, `via local`, the form of a new prompt, the cleaning up, the writes of idle"
   - "Where we differ from the review. It wants `ESC [ K` in every new prompt; sessions without color print new prompts without it (t1-terminal/step-t1-login.jsonl, the +c cases, which it did not have in view), so the carriage returns are the sign. It gives 122 ms as the median time to the first resend; control-streams.json has 27 % under 100 ms and 47 % at about 1 s"
   - "streams.ts was added after the review: how the links of the flood ended, the ranges in acks and segments sent again, which only the raw captures had shown"
+  - "CodeRabbit on PR 34: seven minor points, all valid and fixed. streams.ts takes an older state of the arrived data for 5 ms after the next one, not after its own start, which moved 10 of 34988 acks; and acknowledgements in data segments and a connect sent again, which changed nothing. `reads with output` in control-stop.json was called `messages`, but one read can hold several. Terminal.interrupt could take an unread prompt of an earlier command for a new one; every case here read on before Ctrl-C. break puts the port back also when a reply is lost; that was not run on a lab"
 evidence_paths:
   - work/2026-11-romon/proof/w5-terminal-relay/control-streams.json
   - work/2026-11-romon/proof/w5-terminal-relay/control-same.json

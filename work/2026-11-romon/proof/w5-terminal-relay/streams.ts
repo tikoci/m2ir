@@ -48,13 +48,15 @@ const read = (file: string): Segment[] =>
 			},
 		];
 	});
-/** Streams in the order they opened; a port can come twice. */
+/**
+ * Streams in the order they opened. A port can come twice, and a connect with
+ * the same first number is the same one sent again.
+ */
 function streams(all: Segment[]): Segment[][] {
 	const out: Segment[][] = [];
 	const open = new Map<number, Segment[]>();
 	for (const s of all) {
-		const last = open.get(s.port);
-		if (s.type === CONNECT && (!last || last.some((x) => x.type !== CONNECT))) {
+		if (s.type === CONNECT && open.get(s.port)?.[0]?.seq !== s.seq) {
 			const fresh: Segment[] = [];
 			open.set(s.port, fresh);
 			out.push(fresh);
@@ -72,7 +74,9 @@ const ahead = (a: number, b: number) => (a - b) | 0;
 // ── what an ack carries ───────────────────────────────────────────────────
 // The agent's acks, against what had arrived at the agent by then: the runs of
 // data past the acknowledged byte. An ack can be made just before the frame
-// that the capture has right before it, so the states of the last 5 ms count.
+// that the capture has right before it, so an older state counts for 5 ms after
+// the next one took its place.
+const LATE = 0.005;
 const acks = { "without ranges": 0, "with ranges": 0 };
 const shape = { "not a multiple of 8": 0, "most ranges": 0 };
 const match = { "the runs that had arrived": 0, "part of them": 0, neither: 0 };
@@ -80,7 +84,8 @@ type Run = [number, number];
 const picked: Segment[] = [];
 for (const all of atAgent) {
 	let runs: Run[] = [];
-	let states: Array<[number, Run[]]> = [];
+	/** Older states, and when the next one took the place of each. */
+	let older: Array<{ until: number; runs: Run[] }> = [];
 	for (const s of all) {
 		if (s.target && s.type === DATA && s.data.length > 0) {
 			const next: Run = [s.seq, (s.seq + s.data.length) >>> 0];
@@ -91,8 +96,8 @@ for (const all of atAgent) {
 					if (ahead(r[1], last[1]) > 0) last[1] = r[1];
 				} else merged.push([...r]);
 			}
+			older.push({ until: s.t, runs });
 			runs = merged;
-			states = [...states.filter(([t]) => s.t - t < 0.005), [s.t, runs]];
 		}
 		if (s.target || s.type !== ACK) continue;
 		if (s.data.length === 0) {
@@ -111,9 +116,8 @@ for (const all of atAgent) {
 		const past = (state: Run[]) =>
 			state.filter((r) => ahead(r[0], s.ack) > 0).map((r) => r.join());
 		const said = ranges.map((r) => r.join()).sort();
-		const known = (states.length ? states : [[0, runs] as [number, Run[]]]).map(
-			([, state]) => past(state),
-		);
+		older = older.filter((o) => s.t - o.until < LATE);
+		const known = [runs, ...older.map((o) => o.runs)].map(past);
 		if (known.some((k) => k.sort().join(" ") === said.join(" ")))
 			match["the runs that had arrived"]++;
 		else if (known.some((k) => said.every((r) => k.includes(r))))
@@ -142,7 +146,9 @@ for (const all of atTarget) {
 			const end = (s.seq + s.data.length) >>> 0;
 			if (high === null || high === undefined || ahead(end, high) > 0) high = end;
 		}
-		if (!s.target && s.type === ACK) acked = s.ack;
+		// Data carries an acknowledgement too; a close has another number there.
+		if (!s.target && (s.type === ACK || s.type === DATA))
+			if (typeof acked !== "number" || ahead(s.ack, acked) > 0) acked = s.ack;
 		if (typeof high === "number" && typeof acked === "number")
 			unacknowledged = Math.max(unacknowledged, ahead(high, acked));
 	}

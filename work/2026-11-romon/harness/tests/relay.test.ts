@@ -292,6 +292,11 @@ describe("terminal", () => {
 		}
 		router.push(output(3, "\rinterrupted\r\n"));
 		expect(await t.interrupt(60)).toBe("busy");
+		// New, but of an earlier command, and not read yet.
+		router.push(output(3, fresh));
+		await Bun.sleep(20);
+		await t.type(":delay 9s\r");
+		expect(await t.interrupt(60)).toBe("busy");
 	});
 
 	test("interrupt returns at once when the router closes the terminal", async () => {

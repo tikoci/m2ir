@@ -40,6 +40,7 @@ import {
 	type Machine,
 	mustOpen,
 	now,
+	onRestore,
 	open,
 	type Part,
 	records,
@@ -617,7 +618,7 @@ async function stop(report: Report): Promise<void> {
 					"echo before, its end": t.output.slice(typedAt, at).slice(-60),
 					"after Ctrl-C": out.slice(-250),
 					bytes: out.length,
-					messages: chunks.length,
+					"reads with output": chunks.length,
 					state: t.state,
 				},
 				key,
@@ -1032,6 +1033,13 @@ async function broken(report: Report): Promise<void> {
 	await addUser(target);
 	const port = (disabled: "yes" | "no") =>
 		write(target, "POST", "/interface/set", { ".id": "ether2", disabled });
+	// Also when the router took a request whose reply was lost.
+	onRestore(async () => {
+		const ether2 = (await target.rows("/interface")).find(
+			(r) => r["name"] === "ether2",
+		);
+		if (ether2?.["disabled"] !== "false") await port("no");
+	});
 	for (const [every, seconds] of [
 		[10, 2],
 		[40, 2],
