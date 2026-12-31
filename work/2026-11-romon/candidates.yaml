@@ -210,7 +210,7 @@ overlay:
     tested_by: R4
     result: "also after a plain reboot, with id never set: ether2 to ether1. A client that saved the old id then gets timeout (W2, control-foreign-link.json)"
   - id: O-stream-recovery
-    claim: "a lost segment is sent again, at first after a few ms up to about 1 s, and up to 10 times; segments hold up to 1430 bytes, and up to 66.9 KB were not acknowledged"
+    claim: "a lost segment is sent again, at first after a few ms up to about 1 s, and up to 10 times; segments hold up to 1430 bytes, and up to 66.9 KB were sent past the acknowledged byte, some of it named in ranges"
     sources: ["proof/w5-terminal-relay/control-streams.json, on a link that drops bursts of frames"]
     status: candidate
     tested_by: R6

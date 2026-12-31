@@ -190,6 +190,12 @@ test("a prompt through a link needs the policies of the schema", () => {
 			r.case,
 			refused ? errnoOf("ERROR_NOTALLOWED") : undefined,
 		]);
+		expect([r.case, typeof value(r.reply, STD_ID)]).toEqual([
+			r.case,
+			refused ? "undefined" : "number",
+		]);
+		// All of them left the connection type out, which is 0.
+		expect(value(r.request, 0x000008)).toBeUndefined();
 		if (!refused)
 			expect([r.case, r.state]).toEqual([
 				r.case,
@@ -203,10 +209,9 @@ test("a prompt through a link needs the policies of the schema", () => {
 test("a terminal is told by path and id", () => {
 	const [five] = of("ids");
 	expect(five?.ids["link 1"]).toBe(five?.ids["the agent's own"] as number);
-	for (const [n, own] of five?.["lines, and only its own"] ?? []) {
-		expect(n).toBeGreaterThan(30);
-		expect(own).toBe(true);
-	}
+	expect(five?.["lines, and only its own"]).toEqual(
+		Array.from({ length: 5 }, () => [40, true]),
+	);
 	const answers = of("not-mine").map((r) => value(r.reply, SYS_ERRNO));
 	const unknown = errnoOf("ERROR_UNKNOWNID");
 	expect(answers).toEqual([

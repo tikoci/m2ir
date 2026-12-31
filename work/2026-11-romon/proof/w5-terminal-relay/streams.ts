@@ -183,6 +183,16 @@ const ends = flood.map((all, i) => {
 	for (const s of all)
 		if (s.target && s.type === DATA)
 			tries.set(s.seq, (tries.get(s.seq) ?? 0) + 1);
+	/** For a reset: the segment at the byte that the ack it answers asks for. */
+	const waiting = all.filter(
+		(s) =>
+			end?.type === RESET &&
+			s.target &&
+			s.type === DATA &&
+			s.data.length > 0 &&
+			ahead(end.ack, s.seq) >= 0 &&
+			ahead((s.seq + s.data.length) >>> 0, end.ack) > 0,
+	);
 	return {
 		case: c?.case,
 		run: Math.floor(i / relayedCases.length),
@@ -194,7 +204,17 @@ const ends = flood.map((all, i) => {
 		"last data of the target before it, ms": Number(
 			(((end?.t ?? 0) - (last?.t ?? 0)) * 1000).toFixed(1),
 		),
-		"most sends of one segment": Math.max(...tries.values()),
+		"most sends of any segment": Math.max(...tries.values()),
+		...(waiting.length > 0
+			? {
+					"the segment not acknowledged at the reset": {
+						sends: waiting.length,
+						"last before it, ms": Math.round(
+							((end?.t ?? 0) - (waiting.at(-1)?.t ?? 0)) * 1000,
+						),
+					},
+				}
+			: {}),
 	};
 });
 
@@ -207,7 +227,7 @@ writeFileSync(
 			"bare acks of the agent": { ...acks, ...shape, "ranges are": match },
 			"data of the target": {
 				"longest segment": longest,
-				"most bytes not acknowledged": unacknowledged,
+				"most bytes sent past the acknowledged one": unacknowledged,
 				"segments sent again": again.length,
 				"first time again after": {
 					"under 100 ms": within(0, 100),

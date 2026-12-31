@@ -261,6 +261,7 @@ console-messages: |
 romon-link:
   sys-to: "[2, link, 76]"
   added-keys: "as in every reply through a link, see mproxy.yaml routing"
+  # For connection type 0, the only one tried through a link.
   target-user-needs: [winbox, telnet, local]
   agent-user-needs: [winbox, romon]
   policy-notes: |
@@ -297,16 +298,16 @@ romon-link:
   fast-output: |
     Output printed without a pause can end the whole link, with every terminal
     on it. On a lab link that drops bursts of frames at least 9 of 20 links
-    ended within 10 s, and none of 8 direct sessions. By the code the
-    target's mproxy keeps no queue and closes a session when a write would
-    block, and gives direct sessions a larger send buffer than links; the
-    error itself was not seen. Two of the 9 were lost segments instead, see
+    ended, after 0.3 to 10 s, 8 or more in a second run, and none of 16 direct
+    sessions. By the code the target's mproxy keeps no queue and closes a
+    session when a write would block, and gives direct sessions a larger send
+    buffer than links; the error itself was not seen. Two of the 9 were lost segments instead, see
     `reset` in profiles/romon. How often it happens on real links is open.
     The window does not prevent it, since it counts bytes of output and each
     short line is a message of its own.
   small-window: |
     A client that acknowledges 8192 less than it got gets one piece at a time,
-    and the router gathers short lines into larger pieces. No link ended in 16
+    and the router gathers short lines into larger pieces. No link ended in 32
     such runs. Lines of 2 and 7 bytes then came faster, longer ones did not.
   evidence:
     - source: sample

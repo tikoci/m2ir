@@ -8,7 +8,6 @@ import { describe, expect, test } from "bun:test";
 import {
 	decodeFrame,
 	decodeWhole,
-	physical,
 	profile,
 	readFixture,
 	type Struct,
@@ -137,22 +136,18 @@ describe("romon streams under fast output", () => {
 		};
 	});
 	const distance = (from: number, to: number) => (to - from) >>> 0;
-	const ranges = (r: (typeof rows)[number]) => {
-		const kind = r.type?.data ?? "none";
-		const size = physical.structure[kind]?.size ?? 0;
-		expect(r.data.length % size).toBe(0);
-		return Array.from({ length: r.data.length / size }, (_, i) =>
-			decodeWhole(
-				kind,
-				new Uint8Array(r.data.subarray(i * size, (i + 1) * size)),
-			),
-		);
-	};
+	const ranges = (r: (typeof rows)[number]) =>
+		decodeWhole(r.type?.data ?? "none", new Uint8Array(r.data))[
+			"ranges"
+		] as Struct[];
 
 	test("an ack names data past the acknowledged byte in ranges", () => {
 		const most = profile.stream["ack-ranges"]["most-seen"];
 		const acks = rows.filter((r) => r.type?.name === "ack" && r.data.length);
 		const counts = acks.map((r) => ranges(r).length);
+		expect(counts).toEqual(acks.map((r) => r.data.length / 8));
+		const empty = rows.filter((r) => r.type?.name === "ack" && !r.data.length);
+		expect(empty.map(ranges)).toEqual([[], []]);
 		expect(counts.slice(0, 3)).toEqual([1, 2, 3]);
 		expect(Math.max(...counts)).toBe(most);
 		for (const r of acks)

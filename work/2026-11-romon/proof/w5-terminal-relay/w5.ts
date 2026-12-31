@@ -497,23 +497,25 @@ async function flood(report: Report): Promise<void> {
 			if (!end && !p.s.error)
 				for (const t of all) {
 					const [at, t1] = [t.output.length, now()];
+					const isNew = () => NEW_PROMPT.test(t.output.slice(at));
 					await t.type("\x03", count(t));
 					// With the same window, or the rest comes as a flood too.
 					while (
 						now() - t1 < 4000 &&
 						!ended() &&
-						!NEW_PROMPT.test(t.output.slice(at))
+						!isNew()
 					) {
 						if ((await t.poll({ answerProbes: false })) > 0)
 							await t.acknowledge(count(t));
 						await Bun.sleep(3);
 					}
+					const after = isNew() ? now() - t1 : null;
 					await pump(t, 50);
 					stopped.push(
 						ended()
-							? "link ended"
-							: t.state === "prompt"
-								? now() - t1
+							? { "link ended": true, "new prompt before that": after }
+							: after !== null
+								? after
 								: { state: t.state, bytes: t.output.length - at, end: t.output.slice(-80) },
 					);
 					if (!ended()) await t.close();
@@ -534,7 +536,7 @@ async function flood(report: Report): Promise<void> {
 	for (const { runs, ...c } of cases)
 		report({
 			case: `${c.relay ? "relayed" : "direct"}, lines of ${c.line} bytes, ${c.terminals} terminal${c.terminals > 1 ? "s on one link" : ""}, window ${c.window}`,
-			ended: `${runs.filter((r) => r["link ended after, ms"] !== null || r["session"] || JSON.stringify(r).includes("link ended\"")).length} of ${RUNS}`,
+			ended: `${runs.filter((r) => r["link ended after, ms"] !== null || r["session"] || JSON.stringify(r["ms from Ctrl-C to a new prompt"]).includes("link ended")).length} of ${RUNS}`,
 			runs,
 		});
 }
@@ -678,7 +680,7 @@ async function ids(report: Report): Promise<void> {
 		"lines, and only its own": all.map(([, t], i) => {
 			const seen = plainText(t.output.slice(at[i]))
 				.split("\r\n")
-				.flatMap((l) => /^terminal \d/.exec(l) ?? []);
+				.flatMap((l) => /^\r?(terminal \d)/.exec(l)?.[1] ?? []);
 			return [seen.length, seen.every((x) => x === `terminal ${i}`)];
 		}),
 	});
@@ -1133,19 +1135,25 @@ class WireReader {
 	readonly messages: Wire[] = [];
 	private buf = Buffer.alloc(0);
 	private open: { need: number; got: number; chunks: number[] } | null = null;
-	add(data: Buffer): void {
+	/** Returns the whole chunks to pass on, without empty ones if `drop`. */
+	add(data: Buffer, drop = false): Buffer {
 		this.buf = Buffer.concat([this.buf, data]);
+		const passed: Buffer[] = [];
 		for (;;) {
 			const [len, tag] = [this.buf[0], this.buf[1]];
-			if (len === undefined || tag === undefined) return;
-			if (this.buf.length < 2 + len) return;
-			const body = this.buf.subarray(2, 2 + len);
+			if (len === undefined || tag === undefined || this.buf.length < 2 + len)
+				return Buffer.concat(passed);
+			const chunk = this.buf.subarray(0, 2 + len);
+			const body = chunk.subarray(2);
 			this.buf = this.buf.subarray(2 + len);
 			const last = this.messages.at(-1);
 			if (!this.open && len === 0 && tag === 0xff && last) {
+				if (drop) continue;
 				last.emptyAfter = true;
+				passed.push(chunk);
 				continue;
 			}
+			passed.push(chunk);
 			if (this.open ? tag !== 0xff : tag !== 0x06)
 				throw new Error(`w5: tag ${tag} in the stream`);
 			// The login's own messages have no length and are one short chunk.
@@ -1182,13 +1190,7 @@ async function chunks(report: Report): Promise<void> {
 			down.add(d);
 			client.write(d);
 		});
-		client.on("data", (d: Buffer) => {
-			const cut =
-				strip.on && d.length > 255 && d.at(-2) === 0 && d.at(-1) === 0xff;
-			const sent = cut ? d.subarray(0, -2) : d;
-			up.add(sent);
-			router.write(sent);
-		});
+		client.on("data", (d: Buffer) => router.write(up.add(d, strip.on)));
 		for (const [a, b] of [
 			[client, router],
 			[router, client],
@@ -1239,6 +1241,7 @@ async function chunks(report: Report): Promise<void> {
 			const answers: Json = {};
 			// An id no terminal has: the answer shows that it was read whole.
 			for (let n = 3440; n <= 3520; n += 4) {
+				const sent = up.messages.length;
 				const got = brief(
 					await ask(
 						p,
@@ -1248,6 +1251,8 @@ async function chunks(report: Report): Promise<void> {
 						"full chunks",
 					),
 				);
+				if (up.messages.length !== sent + 1)
+					throw new Error(`w5: ${up.messages.length - sent} messages for one`);
 				const m = up.messages.at(-1);
 				const key = `${m?.bytes} bytes, ${m?.emptyAfter ? "an empty chunk after it" : "nothing after it"}`;
 				answers[key] = [

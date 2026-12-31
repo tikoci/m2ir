@@ -85,6 +85,7 @@ budgets_approved_vs_spent:
   W5-lab: {approved: "none set, own CHRs", spent: "10w+0r", result: "same setup as L0; proof/w5-terminal-relay/lab"}
   W5-terminal-via-relay: {approved: "none set, own CHRs", spent: "about 360w+0r, 128w of them in the kept files", result: "the terminal through a link against a direct one, floods, ends, the sweep, breaks, and where a WinBox message ends; proof/w5-terminal-relay/report.yaml"}
   W5-review-and-promotion: {approved: "0w+0r", spent: "0w+0r", result: "accepted with corrections; proof/w5-reviewer. streams.ts reads the raw captures again"}
+  PR34-codex-rerun: {approved: "none set, own CHRs", spent: "74w+0r on a lab of its own, 10w of them the setup", result: "w5.ts chunks, ids, break and flood after the fixes, with the same answers, and break with a forced failure, which put the port back; proof/w5-terminal-relay/control-rerun.json"}
   PR29-coderabbit-order: {approved: "none set, own CHRs", spent: "14w+0r", result: "r3.ts and w2.ts, shortened, with and without a final read-back that fails: only failed-* files when it does"}
   TOTAL: {approved: "695w+1r", spent: "709w+2r", note: "up to R3, without the three reruns"}
 counts_now:
@@ -114,7 +115,8 @@ since_r0:
   - "jg-descriptors lists RoMON among write-has-effects / secret-bearing menus: keep the plan's secrets rule."
 since_w5:
   - "Blind review (fresh-context subagent, user yes on 2026-12-31): ACCEPT WITH CORRECTIONS, proof/w5-reviewer, kept as written. Main corrections: the small-window ends of the runs not kept were the script's own; at least 9 of 20 links ended, not 8, two of them by a lost segment; a failed login is logged `via local` only through a link. Checked in the captures and transcripts before the promotion. In two points we differ, see the report's corrections."
-  - "CodeRabbit on PR 34: seven minor points, all valid and fixed, see the report's corrections. The restore of the port in w5.ts break has not run on a lab since."
+  - "CodeRabbit on PR 34: seven minor points, all valid and fixed, see the report's corrections."
+  - "codex (gpt-6.2-sol, high) on PR 34: nine points, all valid and fixed; see the report. chunks, ids, break and flood ran again on a lab of their own, control-rerun.json."
   - "Promoted: romon-link, new-prompt and corrections in terminal.yaml, lost-target in mproxy.yaml, the end of a message in transport.yaml, ack-range in physical/romon.yaml, ack-ranges, close and reset in profiles/romon. Fixtures 7.25.3-romon-terminal.jsonl and 7.25.3-stream-acks.jsonl; tests romon-terminal.test.ts and romon-ends-and-lists.test.ts."
   - "work/2026-10-chr-extraction/ws3c/chunk.ts ends a message at its announced length now. Every script on ChunkConn could fail with `continuation tag` on a message of 3570 bytes before; centrs or another client with the same rule would too."
   - "Terminal.interrupt waits for a prompt that is new, by NEW_PROMPT in harness/terminal.ts: three carriage returns before `ESC [ 9999 B`, where the old one drawn again after a console message has one. It said busy for :delay, /ping and pagers before."

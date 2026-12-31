@@ -131,7 +131,11 @@ structure:
       - { name: sequence, encoding: u32be }
       - { name: acknowledgement, encoding: u32be }
       - { name: data, encoding: bytes, size: eos }
-  # The data of the segment type that profiles/romon lists with `data: ack-range`.
+  # The data of the segment type that profiles/romon lists with
+  # `data: ack-ranges`. It can be empty.
+  ack-ranges:
+    seq:
+      - { name: ranges, kind: ack-range, repeat: eos }
   ack-range:
     size: 8
     seq:

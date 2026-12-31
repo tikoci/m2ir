@@ -402,7 +402,7 @@ segment-types:
   0: { name: connect, confidence: observed-only, versions-seen: ["7.25.3"], evidence: [{ source: sample, ref: "fixtures/romon/7.25.3-streams.jsonl" }] }
   1: { name: accept, confidence: observed-only, versions-seen: ["7.25.3"], evidence: [{ source: sample, ref: "fixtures/romon/7.25.3-streams.jsonl" }] }
   2: { name: data, confidence: observed-only, versions-seen: ["7.25.3"], evidence: [{ source: sample, ref: "fixtures/romon/7.25.3-streams.jsonl" }] }
-  3: { name: ack, data: ack-range, confidence: observed-only, versions-seen: ["7.25.3"], evidence: [{ source: sample, ref: "fixtures/romon/7.25.3-streams.jsonl, fixtures/romon/7.25.3-stream-acks.jsonl" }] }
+  3: { name: ack, data: ack-ranges, confidence: observed-only, versions-seen: ["7.25.3"], evidence: [{ source: sample, ref: "fixtures/romon/7.25.3-streams.jsonl, fixtures/romon/7.25.3-stream-acks.jsonl" }] }
   4: { name: close, confidence: observed-only, versions-seen: ["7.25.3"], evidence: [{ source: sample, ref: "fixtures/romon/7.25.3-streams.jsonl" }] }
   5: { name: reset, confidence: observed-only, versions-seen: ["7.25.3"], evidence: [{ source: sample, ref: "fixtures/romon/7.25.3-stream-ends.jsonl" }] }
 
@@ -446,9 +446,9 @@ stream:
   reset: |
     A target whose RoMON had been off answered data for its old streams with
     segment type 5. It has the sequence and acknowledgement of the segment it
-    answers. A target that got no answer for one segment, sent 7 and 10 times,
-    stopped sending and answered the agent's next ack, 1.9 and 2.3 s after its
-    last data, the same way.
+    answers. Twice under fast output a target reset a stream 10 s after its
+    open, the same way, as the answer to a bare ack of the agent. The segment
+    at that ack had been sent 7 times, the last time 2.3 and 2.8 s before.
   port-gone:
     source-port-offset: 0x8000
     payload: none
