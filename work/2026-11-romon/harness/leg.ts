@@ -88,7 +88,8 @@ export async function write(
 const undo = new UndoStack();
 /** Run `step` in restore(), whatever happens in between. */
 export const onRestore = (step: () => Promise<unknown>) => undo.push(step);
-export const restore = () => undo.run();
+/** A router can miss one request, so a failed step is tried again. */
+export const restore = () => undo.runAgain(4, 2000);
 /** Set `on` now and `off`, what the router had before, in restore(). */
 export async function change(
 	m: Machine,
@@ -326,6 +327,11 @@ export interface Part {
 	commands: string[];
 	/** Read before and after; the two must be equal. */
 	snapshot: () => Promise<Json>;
+	/**
+	 * For a part that puts defaults back and not what it found: true when the
+	 * routers have them. Otherwise nothing is written.
+	 */
+	ready?: (before: Json) => boolean;
 	body: (report: (row: Json) => void) => Promise<void>;
 }
 export async function runPart(p: Part): Promise<void> {
@@ -336,6 +342,10 @@ export async function runPart(p: Part): Promise<void> {
 	if (explained.some((e) => e["ok"] !== true || e["verdict"] !== "pass"))
 		throw new Error(`centrs rejected a command; see explain-${p.name}.json`);
 	const before = await p.snapshot();
+	if (p.ready && !p.ready(before))
+		throw new Error(
+			`${p.leg}: not the lab's baseline, nothing was changed: ${JSON.stringify(before)}`,
+		);
 	const cases: Json[] = [];
 	let after: Json = {};
 	await withCleanup(

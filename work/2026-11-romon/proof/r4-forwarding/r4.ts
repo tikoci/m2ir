@@ -724,6 +724,18 @@ await runPart({
 		}
 		return of;
 	},
+	// As lab-setup.ts leaves the ring.
+	ready: (before) =>
+		Object.entries(before).every(([n, r]) =>
+			Bun.deepEquals(r, {
+				enabled: "true",
+				id: "00:00:00:00:00:00",
+				"without secrets": true,
+				ports: [["all", "100", true]],
+				"disabled links": n === "agent" ? ["ether3"] : [],
+				mtu: ["1500", "1500", "1500"],
+			}),
+		),
 	body: part.body,
 });
 if (kept.length > 0)

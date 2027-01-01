@@ -886,6 +886,15 @@ await runPart({
 	name,
 	transcripts,
 	snapshot,
+	ready: (before) =>
+		[before["agent"], before["target"]].every((r) =>
+			Bun.deepEquals((r as Json)["romon"], {
+				enabled: "true",
+				"without secrets": true,
+			}),
+		) &&
+		before["link port disabled"] === "false" &&
+		before["ssh service disabled"] === "false",
 	body: async (report) => {
 		// Trusted keys carry no name; there are none before a part.
 		if ((await known()).length > 0) throw new Error("s1: a trusted key is there");

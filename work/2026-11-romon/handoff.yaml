@@ -95,13 +95,14 @@ budgets_approved_vs_spent:
   R4-forwarding: {approved: "110w", spent: "about 250w+0r, 162w of them in the kept files", result: "two hops and a ring of three: header, hops, records, secrets, hello timeout, choice of ways, links that move; proof/r4-forwarding/report.yaml"}
   R4-review-and-promotion: {approved: "0w+0r", spent: "0w+0r", result: "accepted with corrections; proof/r4-reviewer"}
   PR37-coderabbit-cleanup: {approved: "none set, own CHRs", spent: "about 75w+0r on a lab of its own, 12w of them the setup", result: "r4.ts paths with a lost reply and with a ping that fails while a link is down, both restored; paths and secrets as before, 17w and 28w, not kept"}
+  PR37-codex-cleanup: {approved: "none set, own CHRs", spent: "about 60w+0r on a lab of its own, 12w of them the setup", result: "a part refused a lab off its baseline; three restore requests dropped on purpose were tried again and the ring was back; r4.ts avoid and s1.ts secrets restored, the latter over two hops, not kept"}
   PR29-coderabbit-order: {approved: "none set, own CHRs", spent: "14w+0r", result: "r3.ts and w2.ts, shortened, with and without a final read-back that fails: only failed-* files when it does"}
   TOTAL: {approved: "695w+1r", spent: "709w+2r", note: "up to R3, without the three reruns"}
 counts_now:
   profiles: "profiles/romon (new), physical/romon.yaml (new), romon-relay in profiles/winbox-ipc/mproxy.yaml, terminal.yaml beside it (new)"
   fields: "message types 5, discovery records 5, segment types 6, ports 3, datagrams in pieces, stream ends, authentication with rules; command 2001 with 4 arguments and 3 errors, failures, address lists, routing, link scope, link end, slots, forwarding and trace"
   evidence: "L0, W1, R1, R2, D-pilot, W2, R3, W3, R3-open, W4, T1, W5, S1, R5 and R4 under proof/; fixtures/romon/ and fixtures/winbox-ipc/7.25.3-romon-{connect,relay,failures,link-end,terminal}.jsonl and 7.25.3-terminal.jsonl"
-  tests: "940 pass / 0 fail, 96 files (bun run test), 94 of the tests in work/2026-11-romon/harness"
+  tests: "944 pass / 0 fail, 96 files (bun run test), 95 of the tests in work/2026-11-romon/harness"
   lint: "the parts of bun run lint:ci green after the R4 promotion"
 vm_state:
   all_stopped: true
@@ -123,12 +124,13 @@ since_r0:
   - "jg-descriptors README: WinBox 4 handler [13,4] f4 Via is a 13-value enum that includes romon; WinBox 4 login takes a RoMON agent; RoMON/MAC WinBox sessions were not run (jg-descriptors handoff not-run list). These are the first RoMON-adjacent leads from the winbox work and belong in the A-B-startup candidate ledger."
   - "jg-descriptors lists RoMON among write-has-effects / secret-bearing menus: keep the plan's secrets rule."
 since_r4:
-  - "Blind review (fresh-context subagent, user yes on 2027-01-01): ACCEPT WITH CORRECTIONS, proof/r4-reviewer, kept as written. Main corrections: a discovery reply goes back by the hop list, not by its route records; record 2 was tried only at the end of the hops; the 21 to 22 s of `paths` is the longest wait; `secrets` does not show what the middle router does with a frame it cannot pass. Checked in the code, the kept frames and the captures before the promotion."
+  - "Blind review (fresh-context subagent, user yes on 2027-01-01): ACCEPT WITH CORRECTIONS, proof/r4-reviewer, kept as written. Main corrections: a discovery reply goes back by the hop list, not by its route records; record 2 was tried only at the end of the hops; the 21 to 22 s of `paths` are for changes right after a refresh; `secrets` does not show what the middle router does with a frame it cannot pass. Checked in the code, the kept frames and the captures before the promotion."
   - "Promoted: hop-index, floods-left, interface ids, data padding and up to two hops in physical/romon.yaml; the choice of ways, flooding, hello-timeout, per-link secrets, record 2, sizes for two hops and a new lost-peer rule in profiles/romon. Fixture 7.25.3-two-hops.jsonl, test romon-two-hops.test.ts."
   - "The old lost-peer rule, 30 s after the first ack without an answer, was ours from W3 and S1, and both their streams fit it by chance. Their reports point to R4 now."
   - "An end asks for its ways about every 21.5 s, and discover makes it ask at once. A part that breaks a way must say where in that period it is, or its answer is luck (r4.ts overTheMiddle)."
   - "A dead link's logout is data on the others. For a silent link, end all others at the target first (r4.ts endLinks)."
-  - "CodeRabbit on PR 37: 7 minor findings, all valid and fixed. Four were about restore steps: one step for several routers or rows stops at the first that fails, and a row whose reply was lost was not removed. The same fault in `secrets` of r4.ts is fixed too. Two tests could pass without evidence, and the write total of S1 lacked the secrets part. s1.ts was not run again."
+  - "CodeRabbit on PR 37: 7 minor findings, all valid and fixed. Four were about restore steps: one step for several routers or rows stops at the first that fails, and a row whose reply was lost was not removed. The same fault in `secrets` of r4.ts is fixed too. Two tests could pass without evidence, and the write total of S1 lacked the secrets part. s1.ts ran again after codex's check."
+  - "codex (gpt-6.2-sol, high) on PR 37: 7 points, all valid and fixed: restore steps are tried again (UndoStack.runAgain), a part can refuse a lab that is not at its baseline (`ready` in runPart), hop-index can equal hop-count, and no limit is given for the time a change of ways takes."
   - "For a next lab with three routers: one secret on the near link alone, to see what the middle router does with a frame it cannot pass on; a request over two hops with record 2 of the middle router; two ways with equal sums."
   - "Issue 26: the cells with two secrets are done and reviewed, and its 6.49.23 target is in issue 36. It can be closed when PR 37 is merged."
 since_s1:

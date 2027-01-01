@@ -219,4 +219,22 @@ describe("undo", () => {
 		await undo.run();
 		expect(ran).toEqual(["third", "first", "second"]);
 	});
+	test("runAgain repeats only what failed, and gives up in the end", async () => {
+		const [undo, ran] = [new UndoStack(), [] as string[]];
+		let tries = 0;
+		undo.push(async () => ran.push("first"));
+		undo.push(async () => {
+			if (++tries < 3) throw new Error("no answer");
+			ran.push("second");
+		});
+		await undo.runAgain(3, 1);
+		expect(ran).toEqual(["first", "second"]);
+		tries = -10;
+		undo.push(async () => {
+			tries++;
+			throw new Error("gone");
+		});
+		await expect(undo.runAgain(3, 1)).rejects.toThrow("gone");
+		expect(tries).toBe(-7);
+	});
 });

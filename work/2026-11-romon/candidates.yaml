@@ -299,8 +299,8 @@ relay:
     sources: [S11]
     status: promoted
     promoted_to: "profiles/winbox-ipc/mproxy.yaml romon-relay link-end; profiles/romon/profile.yaml stream lost-peer"
-    tested_by: W3
-    result: "a message without an ack, also one of the agent, ends the link 5.7 s after it was sent; an idle link ends 30 s after its first ack without an answer, so it outlived a break of 24 s. The logout goes to every session. A dead link id gets ERROR_BRKPATH (W3, control-lost.json)"
+    tested_by: W3, R4
+    result: "a message without an ack, also one of the agent, ends the link 5.7 s after it was sent; an idle link outlived a break of 24 s. It ends at the first look, every 10 s from the open, that comes 30 s or more after the last frame heard from the other end (R4, P-r4-silent; W3 had it as 30 s after the first ack without an answer). The logout goes to every session. A dead link id gets ERROR_BRKPATH (W3, control-lost.json)"
   - id: W-close
     claim: "nothing the client sends ends a link; the agent reaps dead ones after 30 s to minutes, or when its slots fill"
     sources: [S11]

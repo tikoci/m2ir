@@ -251,10 +251,17 @@ hops:
   notes: |
     A hop's `mac` is an interface MAC, not a RoMON id: it stayed the same when
     the target's id changed.
-    `hop-index` is the hop in use, from 0. The router in the middle raises it
-    by 1 in a data frame and in a request. A discovery reply goes back with the
-    index of its request, and the middle router lowers it.
-    A hop not yet used has the interface id of the router that will send and
+    `hop-index` counts from 0. Below `hop-count` it names the hop this frame is
+    sent by: that hop's `mac` is the frame's Ethernet destination.
+    In a data frame and in a request it starts at 0, and the router in the
+    middle raises it by 1. In a request that was flooded after its last hop it
+    equals `hop-count`: all hops are used, and it names none. The same is so in
+    a discovery without hops.
+    A discovery reply starts with the index its request had, and the middle
+    router lowers it by 1. So the first reply to such a flood has an index equal
+    to `hop-count` too, and goes to the MAC the flood came from. The middle
+    router changes no hop of a reply.
+    In a data frame and a request, a hop not yet used has the interface id of the router that will send and
     the MAC of the next one. The router that receives it overwrites it with its
     own incoming interface id and the MAC the frame came from. So at the last
     router the list is the way back. A discovery reply takes it. Data need not:
@@ -442,8 +449,9 @@ discovery:
     so for a time the two directions can take different ways.
   change: |
     A router notices a changed cost, or a link that went down or came up, at
-    its next burst. Right after a burst that took the agent 21.2 to 22.2 s,
-    4 of 4, which is the longest wait; the target was up to 2.9 s earlier. With
+    its next burst. For changes made right after a burst the agent used the new
+    way 21.2 to 22.2 s later, 4 of 4, and the target up to 2.9 s before it. That
+    is what was measured and not a limit; other moments were not tried. With
     the way in use down the pings were lost until then. /tool/romon/discover
     makes the router it runs on ask at once, and no other. A stream goes on over the new
     way if neither end has given it up by then, see `stream` lost-peer.

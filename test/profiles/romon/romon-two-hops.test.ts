@@ -83,6 +83,16 @@ describe("romon data over two hops", () => {
 			}
 	});
 
+	test("interface ids are big-endian numbers of the router that writes them", () => {
+		const idsOf = (link: "l1" | "l2", out: boolean) =>
+			pingOf("ping of 32", link, out).hops.map((h) => h["interface-id"]);
+		// ether2 is 5 and ether3 is 6 on every router.
+		expect(idsOf("l1", true)).toEqual([5, 6]);
+		expect(idsOf("l2", true)).toEqual([5, 6]);
+		expect(idsOf("l2", false)).toEqual([5, 5]);
+		expect(idsOf("l1", false)).toEqual([6, 5]);
+	});
+
 	test("what the target sends back is the list it got, turned around", () => {
 		const got = pingOf("ping of 32", "l2", true);
 		const answer = pingOf("ping of 32", "l2", false);
@@ -186,6 +196,17 @@ describe("romon discovery over two hops", () => {
 			);
 			expect(fits.length).toBe(1);
 			used.add(fits[0] ?? -1);
+			const nodes = namedRecords(frame.body)
+				.filter((r) => r.name === "route")
+				.map((r) => (r.value as Struct)["node"]);
+			const roles: Record<string, Struct[string] | undefined> = {
+				requester: frame.body["first-id"],
+				responder: frame.body["second-id"],
+				forwarder: ids.middle,
+			};
+			expect(nodes).toEqual(
+				profile.layouts.rows[fits[0] ?? -1]?.route.map((r) => roles[r]) ?? [],
+			);
 		}
 		expect(used.size).toBe(profile.layouts.rows.length);
 	});
@@ -212,11 +233,45 @@ describe("romon discovery over two hops", () => {
 			"b-cost": costs["middle ether3"] as number,
 			"b-mac": flooded?.frame.source as string,
 		});
-		expect(entry?.["a-interface-id"]).not.toBe(
-			entry?.["b-interface-id"] as number,
-		);
+		expect([entry?.["a-interface-id"], entry?.["b-interface-id"]]).toEqual([
+			5, 6,
+		]);
 		// The way back in the hop, as in a data frame.
 		expect(flooded?.hops[0]?.["mac"]).toBe(unicast?.frame.source as string);
+	});
+
+	test("the index names the hop a frame is sent by, or none at the end", () => {
+		const atEnd: string[] = [];
+		for (const { frame, hops, link } of rows) {
+			const index = frame.body["hop-index"] as number;
+			if (index < hops.length)
+				expect(hops[index]?.["mac"]).toBe(frame.destination);
+			else {
+				expect(index).toBe(hops.length);
+				atEnd.push(`${link} type ${frame.type}, ${hops.length} hops`);
+			}
+		}
+		expect(atEnd).toEqual([
+			"l1 type 1, 0 hops",
+			"l1 type 2, 0 hops",
+			"l2 type 1, 1 hops",
+			"l2 type 2, 1 hops",
+		]);
+	});
+
+	test("the middle router changes no hop of a reply", () => {
+		for (const count of [1, 2]) {
+			const [near, far] = (["l1", "l2"] as const).map((link) =>
+				asked.find(
+					(r) =>
+						r.frame.type === 2 &&
+						r.link === link &&
+						r.hops.length === count &&
+						r.frame.body["second-id"] === ids.target,
+				),
+			);
+			expect(near?.hops).toEqual(far?.hops as Struct[]);
+		}
 	});
 
 	test("a reply goes back with the index going down", () => {
