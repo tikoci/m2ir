@@ -86,6 +86,13 @@ for (let i = 0; i + 1 < files.length; i += 2) {
 		const came = (seq: number) =>
 			agents.filter((s) => s.target && s.type === DATA && s.seq === seq).length;
 		const named = answers.filter((s) => s.ranges.length > 0).at(-1);
+		// The same ack as the target got it: before the reset, and how late.
+		const last = data.at(-1)?.t ?? 0;
+		const taken = all
+			.filter((s) => !s.target && s.t < end.t && s.ranges.length > 0)
+			.at(-1);
+		if (taken?.ack !== named?.ack || !Bun.deepEquals(taken?.ranges, named?.ranges))
+			throw new Error(`${id}: the last ack with ranges differs at the two ends`);
 		const names = (seq: number) =>
 			(named?.ranges ?? []).some(([a, b]) => ahead(seq, a) >= 0 && ahead(b, seq) > 0);
 		const unnamed = new Set(
@@ -103,14 +110,13 @@ for (let i = 0; i + 1 < files.length; i += 2) {
 		streams.push({
 			port: Number(id.split(":")[0]),
 			"reset, s after the open": +(end.t - t0).toFixed(2),
-			"last data of the target, s before the reset": +(
-				end.t - (data.at(-1)?.t ?? 0)
-			).toFixed(2),
+			"last data of the target, s before the reset": +(end.t - last).toFixed(2),
 			"the segment the agent waited for": {
 				"sent, at least": sends.get(next)?.length ?? 0,
 				arrived: came(next),
 			},
 			"ranges in its last ack with any": named?.ranges.length ?? 0,
+			"that ack, ms after the last data": +(((taken?.t ?? last) - last) * 1000).toFixed(1),
 			"segments that arrived and that ack did not name": unnamed.size,
 			"the segment sent most often": {
 				"sent, at least": most.length,

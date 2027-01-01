@@ -676,7 +676,7 @@ async function window(report: Report) {
 		const key = Buffer.from(f.bytes).toString("hex");
 		const left = got.get(key) ?? 0;
 		got.set(key, left - 1);
-		return left === 0;
+		return left <= 0;
 	});
 	report({
 		case: "the same run, at both ends of the wire",
@@ -745,6 +745,8 @@ const romon = async (m: typeof agent): Promise<Json> => {
 		)?.["disabled"],
 		ports: (await m.rows("/tool/romon/port")).map((p) => ({
 			interface: p["interface"],
+			default: p["default"],
+			disabled: p["disabled"],
 			forbid: p["forbid"],
 			cost: p["cost"],
 			"without secrets": !p["secrets"],
@@ -754,6 +756,8 @@ const romon = async (m: typeof agent): Promise<Json> => {
 const nic = (await target.rows("/interface")).find((i) => i["name"] === "ether2")?.[
 	"mac-address"
 ];
+const transcripts = join(LAB_DIR, "transcripts/r6");
+mkdirSync(transcripts, { recursive: true });
 const wire = new Wire(agent, target);
 await wire.ready;
 node = new Node(wire, Buffer.from((nic ?? "").replaceAll(":", ""), "hex"));
@@ -762,8 +766,6 @@ node.onSegment = (s) => {
 	if (own) own.take(s);
 	else strays.push(s);
 };
-const transcripts = join(LAB_DIR, "transcripts/r6");
-mkdirSync(transcripts, { recursive: true });
 try {
 	await runPart({
 		dir: import.meta.dir,
@@ -784,6 +786,8 @@ try {
 					ports: [
 						{
 							interface: "all",
+							default: "true",
+							disabled: "false",
 							forbid: "false",
 							cost: "100",
 							"without secrets": true,

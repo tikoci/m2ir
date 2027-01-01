@@ -298,7 +298,7 @@ records:
       a-cost: "cost of the port on side a (/tool/romon/port cost)"
       a-mac: "MAC of the interface on side a"
       b-interface-id: "interface the request left by"
-      b-mtu: "the same for side b"
+      b-mtu: "the same for side b; from the code only (0x8051903 to 0x8051943)"
       b-cost: "cost of the port on side b"
       b-mac: "MAC of the interface on side b"
     notes: |
@@ -601,8 +601,9 @@ stream:
       Measured on streams with no ack before or one, held back by 1 to 3000 ms,
       within 20 ms. What many acks do is from the code. Where 5, 20 and 100 KB
       had been acknowledged at once the target's last data came 4.2, 3.2 and
-      0.8 s after the first send of what was not. By the formula a stream is
-      gone 0.25 s after that first send at the least, and 11 s at the most.
+      0.8 s after the first send of what was not. That the stream was gone was
+      seen only at our next ack, 12.8 s after that send. By the formula a stream
+      is gone 0.25 s after that first send at the least, and 11 s at the most.
       The time of a segment that was sent again counts from its first send.
   limits:
     send-while-in-flight-below: 65536
@@ -680,12 +681,13 @@ stream:
     segment type 5, with the sequence and acknowledgement of that segment; a
     reset gets nothing. So does data for the old streams of a target whose RoMON
     had been off. A router ends its stream on a reset whatever its numbers are,
-    so without a secret a forged one is enough. Under fast output a target reset a stream 10 s after its open, the
-    same way, as the answer to a bare ack of the agent: twice on port 4 and
-    once on port 3 in the kept runs. On port 4 the segment at that ack had been
+    so without a secret a forged one is enough. Under fast output a target
+    reset a stream 10 s after its open, the same way, as the answer to a bare
+    ack of the agent: twice on port 4 and once on port 3 in the kept runs. On port 4 the segment at that ack had been
     sent 7 times, the last time 2.3 and 2.8 s before. In all 27 such streams in
-    the raw captures the segment that the agent waited for never reached it, so
-    the target had given up by `resend`.
+    the raw captures the segment that the agent waited for never reached it. That
+    the target had given up by `resend` explains the reset; the moment it did
+    was not seen, as nothing on the wire shows it.
   port-gone:
     source-port-offset: 0x8000
     payload: none
@@ -739,7 +741,7 @@ stream:
 # Ids like O-hmac are rows of work/2026-11-romon/candidates.yaml.
 open-questions:
   - "Which MTU of an interface a-mtu and b-mtu are, and why they turn 0. Next: hardware, or an interface with a settable L2MTU."
-  - "Where a target loses frames of a burst before its NIC, and whether the limit of 8 ranges can end a stream by itself."
+  - "Where frames of a burst are lost under fast output, and whether the limit of 8 ranges can end a stream by itself."
   - "Resends, limits and close with the router as the side that opened the stream; the code is the same. Next: version-reruns."
   - "Byte 2 of the version record. Next: the 7.26rc4 rerun."
   - "Three hops or more in data: the code treats them as it does one and two. Next: a longer lab, if a consumer needs it."

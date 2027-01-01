@@ -96,7 +96,7 @@ budgets_approved_vs_spent:
   R4-review-and-promotion: {approved: "0w+0r", spent: "0w+0r", result: "accepted with corrections; proof/r4-reviewer"}
   PR37-coderabbit-cleanup: {approved: "none set, own CHRs", spent: "about 75w+0r on a lab of its own, 12w of them the setup", result: "r4.ts paths with a lost reply and with a ping that fails while a link is down, both restored; paths and secrets as before, 17w and 28w, not kept"}
   PR37-codex-cleanup: {approved: "none set, own CHRs", spent: "about 60w+0r on a lab of its own, 12w of them the setup", result: "a part refused a lab off its baseline; three restore requests dropped on purpose were tried again and the ring was back; r4.ts avoid and s1.ts secrets restored, the latter over two hops, not kept"}
-  R6-stream-engine: {approved: "none set, own CHRs", spent: "48w+0r on four labs, 40w of them the setup", result: "resend, limits, close, reset, segment size, pieces; proof/r6-stream/report.yaml"}
+  R6-stream-engine: {approved: "none set, own CHRs", spent: "70w+0r on six labs, 60w of them the setup", result: "resend, limits, close, reset, segment size, pieces; proof/r6-stream/report.yaml"}
   R6-review-and-promotion: {approved: "0w+0r", spent: "0w+0r", result: "accepted with corrections; proof/r6-reviewer"}
   PR29-coderabbit-order: {approved: "none set, own CHRs", spent: "14w+0r", result: "r3.ts and w2.ts, shortened, with and without a final read-back that fails: only failed-* files when it does"}
   TOTAL: {approved: "695w+1r", spent: "709w+2r", note: "up to R3, without the three reruns"}
@@ -104,7 +104,7 @@ counts_now:
   profiles: "profiles/romon (new), physical/romon.yaml (new), romon-relay in profiles/winbox-ipc/mproxy.yaml, terminal.yaml beside it (new)"
   fields: "message types 5, discovery records 5, segment types 6, ports 3, datagrams in pieces, stream ends, authentication with rules; command 2001 with 4 arguments and 3 errors, failures, address lists, routing, link scope, link end, slots, forwarding and trace"
   evidence: "L0, W1, R1, R2, D-pilot, W2, R3, W3, R3-open, W4, T1, W5, S1, R5, R4 and R6 under proof/; fixtures/romon/ and fixtures/winbox-ipc/7.25.3-romon-{connect,relay,failures,link-end,terminal}.jsonl and 7.25.3-terminal.jsonl"
-  tests: "954 pass / 0 fail, 98 files (bun run test), 97 of the tests in work/2026-11-romon/harness"
+  tests: "955 pass / 0 fail, 98 files (bun run test), 97 of the tests in work/2026-11-romon/harness"
   lint: "the parts of bun run lint:ci green after the R6 promotion"
 vm_state:
   all_stopped: true
@@ -131,6 +131,7 @@ since_r6:
   - "Blind review (fresh-context subagent, user yes on 2027-01-01): ACCEPT WITH CORRECTIONS, proof/r6-reviewer, kept as written. Main correction: the limit of 8 ranges is not shown to be what ends streams under fast output; a segment that was lost each time is. All parts were run again with the corrected scripts."
   - "Promoted: stream resend, limits, taking-data, segment-size, setup-and-close and the reset rule, limits for pieces, the MTU in a route entry. Fixture 7.25.3-stream-engine.jsonl, test romon-stream-engine.test.ts."
   - "CodeRabbit on PR 38: 10 findings, 9 valid and fixed, one not taken; see corrections in proof/r6-stream/report.yaml. Parts `window` and sequence-error run again."
+  - "codex (sol 6.2, high) on PR 38: 12 points, all fixed; see corrections in proof/r6-stream/report.yaml."
   - "Lesson: what is seen most often is not the cause. To say why a stream ended, look at what it was waiting for at the end."
 since_r4:
   - "Blind review (fresh-context subagent, user yes on 2027-01-01): ACCEPT WITH CORRECTIONS, proof/r4-reviewer, kept as written. Main corrections: a discovery reply goes back by the hop list, not by its route records; record 2 was tried only at the end of the hops; the 21 to 22 s of `paths` are for changes right after a refresh; `secrets` does not show what the middle router does with a frame it cannot pass. Checked in the code, the kept frames and the captures before the promotion."
@@ -230,6 +231,6 @@ since_r01:
   - "Write gate (user, 2026-12-29): CHRs this track creates are test routers and need no write approval. Approval-free requires a live match on both name and quickchr createdAt against lab.machines; without that match (real hardware, another project's quickchr machine, or a reused name) a write needs a per-leg yes. This replaces the per-leg yes for every write leg in R0 and the first R0.1 commit; the since_r0 note above predates it."
   - "PR #17 codex review (gpt-6.2-sol, high) on 087d27c: credential-safe M2 record shape and a redaction check; ownership recorded by name + createdAt; checkpoint survives squash merge (PR title carries the label); B made offline with live checks moved to C; D scoped to the pilot; Rosetta changelog query fixed (description column; 0.12.0 gone); generated Rosetta output moved to rosetta-inventory.yaml; drop-one replay scoped; #26 gate uses its full done-when; grawity variants, tik4net scope, Rustbox tests, centrs #736 and unicast destinations recorded in source-inventory.yaml."
   - "PR #17 review: wire-identical wording replaced by static similarity; resume check moved from a SHA to the checkpoint label."
-next_action: "PR 38 is ready for review and CodeRabbit is answered; the merge waits for the user's word. Then W6, which needs someone at the WinBox GUI, or version-reruns."
+next_action: "PR 38 is reviewed by CodeRabbit and codex and squash-merged on the user's word of 2027-01-01. Next: W6, which needs someone at the WinBox GUI, or version-reruns."
 # Historical (R0). Superseded by next_action above; kept as the record.
 next_action_r0: "SUPERSEDED. R0 checkpoint is committed and pushed. Before A-B-startup: fold the since_r0 winbox leads into the candidate ledger (read work/2026-11-jg-descriptors/README.md and work/2026-11-winbox-attributes/handoff.yaml for RoMON-relevant findings), re-check the repo test/lint baseline (no longer 407/0; winbox-attributes recorded 421/0, jg-descriptors 625/0), then run A-B-startup (inventory generation, candidate ledger, harness skeleton, static entry-point pass). Live legs (R1+) are unblocked by sequencing but each needs the user's per-leg yes in that session."

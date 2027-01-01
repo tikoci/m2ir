@@ -9,6 +9,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	decodeFrame,
 	decodeWhole,
+	namedRecords,
 	physical,
 	profile,
 	readFixture,
@@ -132,6 +133,9 @@ describe("romon stream: what the target does with data", () => {
 	test("names the runs nearest to the next byte, and drops one that overlaps", () => {
 		const all = scene("runs of data that are not in order");
 		const kept: Array<[number, number]> = [];
+		const base = all.find(
+			(x) => x.type === "ack" && x.from === "node",
+		)?.sequence;
 		let dropped = 0;
 		let compared = 0;
 		for (const [i, r] of all.entries()) {
@@ -160,6 +164,8 @@ describe("romon stream: what the target does with data", () => {
 			const answers = later.slice(0, until < 0 ? undefined : until);
 			for (const answer of answers.filter((x) => x.ranges.length > 0)) {
 				compared++;
+				// The gap in front stays, so the number does too.
+				expect(answer.acknowledgement).toBe(base as number);
 				expect(
 					answer.ranges.map((x) =>
 						[x["start"], x["end"]].map(
@@ -191,9 +197,18 @@ describe("romon stream: what the target does with data", () => {
 	test("ends a stream on a reset whose numbers fit nothing", () => {
 		const all = scene("a reset with numbers that fit nothing");
 		const [forged, asked, reset] = all.slice(-3);
+		const [connect, accept] = all;
 		expect([forged?.from, forged?.type]).toEqual(["node", "reset"]);
 		expect([asked?.type, reset?.type]).toEqual(["ack", "reset"]);
-		expect(forged?.sequence).not.toBe(asked?.sequence);
+		// Neither the first numbers of the two ends nor the current ones.
+		const fits = [connect, accept, asked].flatMap((r) => [
+			r?.sequence,
+			r?.acknowledgement,
+		]);
+		for (const n of [forged?.sequence, forged?.acknowledgement])
+			expect(fits).not.toContain(n);
+		for (const n of ["sequence", "acknowledgement"] as const)
+			expect(reset?.[n]).toBe(asked?.[n] as number);
 	});
 });
 
@@ -227,4 +242,31 @@ test("a segment that does not fit the MTU goes in pieces", () => {
 		// Ports and the head of the segment.
 		expect(end).toBe(least + 4 + 10);
 	}
+});
+
+test("the longest segment is the MTU of the route entry less the overhead", () => {
+	const told = readFixture<{ frameHex: string }>(
+		"fixtures/romon/7.25.3-discovery.jsonl",
+	).records.flatMap((r) =>
+		namedRecords(decodeFrame(r.frameHex).body)
+			.filter((x) => x.name === "route")
+			.flatMap(({ value }) => [
+				(value as Struct)["a-mtu"],
+				(value as Struct)["b-mtu"],
+			]),
+	);
+	// 0 on a side that is not there.
+	expect(new Set(told)).toEqual(new Set([0, 1500]));
+	const lengths = readFixture<{ frameHex: string }>(
+		"fixtures/romon/7.25.3-stream-acks.jsonl",
+	).records.map((r) => {
+		const payload = decodeFrame(r.frameHex).body["payload"] as string;
+		const s = decodeWhole(
+			"segment",
+			new Uint8Array(Buffer.from(payload, "hex")),
+		);
+		return (s["data"] as string).length / 2;
+	});
+	const less = stream["segment-size"]["path-mtu-less"]["1"] ?? 0;
+	expect(Math.max(...lengths)).toBe(1500 - less);
 });
