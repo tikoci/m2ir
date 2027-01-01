@@ -1,4 +1,4 @@
-# cspell:ignore seqerr ROSSSH
+# cspell:ignore seqerr ROSSSH srtt resends
 # romon profile — MikroTik's Router Management Overlay Network
 #
 # Names the frame grammar in physical/romon.yaml: message types, RoMON ids,
@@ -6,7 +6,7 @@
 #
 # Promoted from work/2026-11-romon (pilot legs L0, W1, R1 and R2, checked by
 # a blind review; work/2026-11-romon/proof/pilot-reviewer/report.yaml) and leg R3 on secrets
-# (work/2026-11-romon/proof/w2-r3-reviewer/report.yaml), later from W3, W5, S1, R5 and R4. The scope is narrow: one
+# (work/2026-11-romon/proof/w2-r3-reviewer/report.yaml), later from W3, W5, S1, R5, R4 and R6. The scope is narrow: one
 # version, up to two hops. Opening a link through an agent router is a WinBox
 # message, not a RoMON frame: see romon-relay in profiles/winbox-ipc/mproxy.yaml.
 ---
@@ -144,7 +144,8 @@ message-types:
     notes: |
       Can answer a frame whose digest is good but whose sequence is not higher
       than the last accepted one; not every such frame gets one, see
-      `authentication` replay. It is hashed, goes to that frame's
+      `authentication` replay. A frame sent again every 200 ms got one a second.
+      It is hashed, goes to that frame's
       source MAC, and `last-accepted` is the last sequence accepted from
       there. A router that gets one hashed with its secret raises its own
       count to that value and never lowers it; it ignores one that is plain or
@@ -293,9 +294,11 @@ records:
     fields:
       node: "RoMON id of the router this entry describes; it followed the id when that was changed"
       a-interface-id: "interface the request came in on, as in a hop; 0 with no such side"
+      a-mtu: "MTU of side a, as the router of this entry tells it"
       a-cost: "cost of the port on side a (/tool/romon/port cost)"
       a-mac: "MAC of the interface on side a"
       b-interface-id: "interface the request left by"
+      b-mtu: "the same for side b"
       b-cost: "cost of the port on side b"
       b-mac: "MAC of the interface on side b"
     notes: |
@@ -308,6 +311,12 @@ records:
       is the sum over the links of the sending port's b-cost and the receiving
       port's a-cost: 111 + 222 + 333 + 444 = 1110 over two hops. `path` is the
       nodes without the requester.
+      The discover column `l2mtu` was the a-mtu of the responder, six values of
+      our own over one hop, and a router cuts by it, see `stream` segment-size.
+      By its code it takes the lowest of all sides, and 0 for no limit. Routers
+      sent 1500. They sent 0 after the interface MTU was changed or the
+      interface disabled, also when that was undone; why is open, and so is
+      whether it is the interface's mtu or its l2mtu.
       A router ignores a request that holds its own id in such an entry, with
       the limit given at record 2.
     evidence:
@@ -315,6 +324,8 @@ records:
         ref: "fixtures/romon/7.25.3-discovery.jsonl: target port cost 1234 shows only in the responder's a-cost, agent port cost 777 only in the requester's b-cost"
       - source: sample
         ref: "fixtures/romon/7.25.3-two-hops.jsonl, four different costs; work/2026-11-romon/proof/r4-forwarding/control-avoid.json"
+      - source: sample
+        ref: "work/2026-11-romon/proof/r6-stream/control-size.json (a-mtu)"
   2:
     name: avoid
     encoding: mac48
@@ -441,7 +452,8 @@ discovery:
   while-a-stream-is-open: |
     Both ends send requests in bursts that start about 21.5 s apart. A burst
     has three rounds, 0.5 s apart. In the first burst after a link opens each
-    end sent two requests per round, in the two after it one. With no stream
+    end sent two requests per round, in the two after it one. Ten streams to
+    one peer brought no more multicast requests than one. With no stream
     open, and before any secret was set, the link was silent for 50 s.
   choice: |
     A router sends by the way with the lowest sum of port costs. Equal sums
@@ -459,7 +471,7 @@ discovery:
     - source: sample
       ref: "work/2026-11-romon/proof/r1-r2-header-discovery/control-refresh.json (one stream open); fixtures/romon/7.25.3-discovery.jsonl"
     - source: sample
-      ref: "fixtures/romon/7.25.3-two-hops.jsonl (flooding); work/2026-11-romon/proof/r4-forwarding/control-paths.json (choice, change); work/2026-11-romon/proof/r4-forwarding/control-moves.json (streams)"
+      ref: "fixtures/romon/7.25.3-two-hops.jsonl (flooding); work/2026-11-romon/proof/r4-forwarding/control-paths.json (choice, change); work/2026-11-romon/proof/r4-forwarding/control-moves.json (streams); work/2026-11-romon/proof/r6-stream/control-refresh.json (ten streams)"
 
 # ── datagrams ────────────────────────────────────────────────────────────
 # What two ports send each other is a datagram: ports and payload. A large one
@@ -474,6 +486,11 @@ datagrams:
     key: [first-id, second-id, datagram-id]
     complete: "a piece with `last` is there, and the pieces cover every byte from 0 to its end"
     then: "read the ports and hand the payload to the port. A single piece is not a payload"
+    limits:
+      pieces: 1024
+      unfinished: 257
+      piece-multiple-of: 8
+      notes: "a datagram in 1025 pieces is never complete. One more unfinished datagram than 257 pushes out the oldest. A piece that is not the last is dropped if its length is no multiple of 8"
   confidence: observed-only
   versions-seen: ["7.25.3"]
   notes: |
@@ -493,11 +510,11 @@ datagrams:
     last piece missing it gave no answer. A last piece 2.5 s after the others
     was still in time, the longest wait tried. Datagrams of up to 65535 bytes
     came back whole. That the sender is part of the key is from the code.
-    Only pings were seen in pieces, and none with a digest. A stream's segments
-    fit one frame.
+    Pings and the segments of a stream were seen in pieces, see `stream`
+    segment-size; none with a digest.
   evidence:
     - source: sample
-      ref: "fixtures/romon/7.25.3-ping.jsonl; fixtures/romon/7.25.3-two-hops.jsonl; work/2026-11-romon/proof/r4-forwarding/control-hops.json (sizes, two hops); work/2026-11-romon/proof/r5-ping/control-ask.json (sizes); work/2026-11-romon/proof/r5-ping/control-answer.json (joining, with frames of our own)"
+      ref: "fixtures/romon/7.25.3-ping.jsonl; fixtures/romon/7.25.3-two-hops.jsonl; work/2026-11-romon/proof/r4-forwarding/control-hops.json (sizes, two hops); work/2026-11-romon/proof/r5-ping/control-ask.json (sizes); work/2026-11-romon/proof/r5-ping/control-answer.json (joining, with frames of our own); work/2026-11-romon/proof/r6-stream/control-pieces.json (limits)"
 
 # ── ports and streams ────────────────────────────────────────────────────
 # A data frame goes between two ports; the service has the fixed one. Of the
@@ -567,7 +584,48 @@ segment-types:
 stream:
   confidence: observed-only
   versions-seen: ["7.25.3"]
-  opening: "connect, accept, ack. The two routers pick their own first sequence numbers."
+  opening: |
+    connect, accept, ack. The two routers pick their own first sequence numbers.
+    The target sends the accept `setup-and-close` times. It opens only for an
+    ack with both numbers right, and sends the accept again for the same connect.
+  # A connect, accept or close without its answer. Then the stream is gone.
+  setup-and-close: { sends: 5, every-ms: 1000 }
+  # A data segment that no ack covers. Then the stream is gone, and nothing on
+  # the wire says so. n is 0 for the first send.
+  resend:
+    sends: 11
+    srtt-at-first-ms: 10
+    wait-after-send-n: "1.5 * srtt * 2^n, rounded up to 10 ms, and 10 ms more; at most 1000 ms"
+    srtt-update: "with each acknowledged segment: srtt += (ms from its first send to the ack - srtt) / 16"
+    notes: |
+      Measured on streams with no ack before or one, held back by 1 to 3000 ms,
+      within 20 ms. What many acks do is from the code. Where 5, 20 and 100 KB
+      had been acknowledged at once the target's last data came 4.2, 3.2 and
+      0.8 s after the first send of what was not. By the formula a stream is
+      gone 0.25 s after that first send at the least, and 11 s at the most.
+      The time of a segment that was sent again counts from its first send.
+  limits:
+    send-while-in-flight-below: 65536
+    receive-ahead: 69632
+    notes: |
+      A router sends one more segment as long as fewer bytes than that are not
+      acknowledged. It keeps data that starts up to `receive-ahead` bytes past
+      the next byte it expects, and drops what starts further on without an ack.
+  taking-data: |
+    Each data segment that is taken, kept, old or empty gets an ack at once. One
+    whose start lies inside a kept one is dropped without an ack. One that
+    starts before the next byte expected is acknowledged, but new bytes at its
+    end are not taken. So when sending again, cut the data as before.
+  segment-size:
+    path-mtu-less: { 1: 70 }
+    never-below: 1300
+    notes: |
+      The longest data segment is the lowest MTU in the route entries of the
+      way less 70 over one hop: 1430 at 1500. Where the 1300 do not fit, below
+      an MTU of 1370, it goes in pieces, see `datagrams`. Segments are shorter
+      when the service writes less and nothing waits. A stream that opens before
+      the router knows a way starts at 1300. Over two hops it is 82 and not 70
+      by the code.
   sequence: |
     Counts payload bytes only: connect, accept and close use up no number, so
     the first data segment has the sender's first number. `acknowledgement` is
@@ -577,15 +635,19 @@ stream:
     has the sender's first number. It has no payload unless data arrived out of
     order, see `ack-ranges`.
   ack-ranges:
-    most-seen: 8
+    max: 8
     notes: |
       The runs of data past `acknowledgement` that have arrived: `start` is the
-      sequence of the first byte, `end` the one after the last. Of 34988 such
+      sequence of the first byte, `end` the one after the last. They are the
+      ones nearest to `acknowledgement`, and runs that touch are one. The ack
+      of `keepalive` names none. Of 34988 such
       acks 34983 fit what the capture had seen arrive; 19892 of them named only
       some of the runs.
   close: |
     Both sides send a close. It carries both first sequence numbers, not the
-    current ones. The agent sent the first one when it ended silent WinBox links,
+    current ones, and one with other numbers gets no answer. A side sends its
+    close when all its data is acknowledged, `setup-and-close` times. Who got a
+    close answers each further one for 3 s. The agent sent the first one when it ended silent WinBox links,
     the target when the link's session was removed there, or when its mproxy
     dropped the session under fast output. A lost peer gets none, see
     `lost-peer`.
@@ -608,17 +670,21 @@ stream:
       With data waiting the agent resent it 10 times, at growing gaps of up to
       1 s, over 4.7 s on port 4 and 3.5 s on port 3, and gave up
       about 1 s after the last; for port 3 that is an estimate from two clocks.
-      What sets that time is open. The same held over two hops, and for a
+      `resend` has the rule. The same held over two hops, and for a
       stream whose far end took another way: its data arrived, the acks did
       not.
   # A router that no longer has the stream answers in one of two ways.
   reset: |
-    A target whose RoMON had been off answered data for its old streams with
-    segment type 5. It has the sequence and acknowledgement of the segment it
-    answers. Under fast output a target reset a stream 10 s after its open, the
+    Accept, data, ack and close for a stream that a router does not have get
+    segment type 5, with the sequence and acknowledgement of that segment; a
+    reset gets nothing. So does data for the old streams of a target whose RoMON
+    had been off. A router ends its stream on a reset whatever its numbers are,
+    so without a secret a forged one is enough. Under fast output a target reset a stream 10 s after its open, the
     same way, as the answer to a bare ack of the agent: twice on port 4 and
     once on port 3 in the kept runs. On port 4 the segment at that ack had been
-    sent 7 times, the last time 2.3 and 2.8 s before.
+    sent 7 times, the last time 2.3 and 2.8 s before. In all 27 such streams in
+    the raw captures the segment that the agent waited for never reached it, so
+    the target had given up by `resend`.
   port-gone:
     source-port-offset: 0x8000
     payload: none
@@ -649,6 +715,10 @@ stream:
       ref: "fixtures/romon/7.25.3-ssh-stream.jsonl (port 3); work/2026-11-romon/proof/r5-ping/control-answer.json (ports without a service); work/2026-11-romon/proof/r5-ping/control-captures.json (port-gone bursts, lost streams on port 3); work/2026-11-romon/proof/s1-ssh/control-lost.json; work/2026-11-romon/proof/s1-ssh/control-stream.json (reset on port 3)"
     - source: sample
       ref: "fixtures/romon/7.25.3-stream-acks.jsonl, and the counts in work/2026-11-romon/proof/w5-terminal-relay/control-streams.json"
+    - source: sample
+      ref: "fixtures/romon/7.25.3-stream-engine.jsonl: a target and a RoMON node of our own; work/2026-11-romon/proof/r6-stream/control-{setup,resend,arrive,close,size,window,fast}.json, control-floods.json (resets under fast output)"
+    - source: code
+      ref: "RouterOS 7.25.3 x86 nova/bin/romon, addresses in work/2026-11-romon/proof/r6-stream/leg-r6.yaml"
   revision-history:
     - date: 2027-01-01
       belief: "a silent stream ends 30.0 s after the first bare ack that gets no answer"
@@ -667,10 +737,9 @@ stream:
 
 # Ids like O-hmac are rows of work/2026-11-romon/candidates.yaml.
 open-questions:
-  - "How often a sequence-error is sent (O-seqerr-body). Next: R6."
-  - "Whether more open streams mean more discovery requests; the review saw no higher rate with ten, in a window no committed file holds."
-  - "How many unfinished datagrams a router keeps and for how long (O-piece-limits), and where it cuts with another MTU on the way. Next: R6."
-  - "The u16 before each cost in a route entry. Next: hardware, or an interface with a settable L2MTU."
+  - "Which MTU of an interface a-mtu and b-mtu are, and why they turn 0. Next: hardware, or an interface with a settable L2MTU."
+  - "Where a target loses frames of a burst before its NIC, and whether the limit of 8 ranges can end a stream by itself."
+  - "Resends, limits and close with the router as the side that opened the stream; the code is the same. Next: version-reruns."
   - "Byte 2 of the version record. Next: the 7.26rc4 rerun."
   - "Three hops or more in data: the code treats them as it does one and two. Next: a longer lab, if a consumer needs it."
   - "Which of two ways with equal costs is taken, and who sends record 2. Next: version-reruns."

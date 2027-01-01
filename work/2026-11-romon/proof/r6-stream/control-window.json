@@ -3,24 +3,29 @@
 		{
 			"case": "every segment acknowledged at once",
 			"segments, and sent again": [
-				527,
+				481,
 				0
 			],
 			"lines received": 1500
 		},
 		{
 			"case": "1.5 s without an ack",
-			"bytes past the acknowledged one": 65552,
-			"segments in that time": 289,
+			"bytes past the acknowledged one": 66556,
+			"segments in that time, sent again or not": 136,
 			"lines received": 1500,
 			"ended by": "us"
 		},
 		{
 			"case": "1.5 s with acks that stand still and name the rest in a range",
-			"bytes past the acknowledged one": 89258,
-			"segments in that time": 441,
+			"bytes past the acknowledged one": 115082,
+			"segments in that time, sent again or not": 242,
 			"lines received": 1500,
 			"ended by": "us"
+		},
+		{
+			"case": "the same run, at both ends of the wire",
+			"frames for the node in the target's capture": 428,
+			"frames the node got": 430
 		}
 	],
 	"before": {

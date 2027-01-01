@@ -71,8 +71,8 @@ overlay:
   - id: O-seqerr-body
     claim: "type 4 is 50 bytes with no RoMON ids: at 42 the u64 sequence the receiver last accepted. Sent to the frame's source at most once a second; its receiver raises its own counter to it, and only if it is authenticated."
     sources: ["static: build 0x8050b4b, receive 0x8052482"]
-    status: discriminated
-    promoted_part: "profiles/romon/profile.yaml message-types 4, without the rate"
+    status: promoted
+    promoted_to: "profiles/romon/profile.yaml authentication sequence and replay, message-types 4"
     tested_by: R3
     result: "50 bytes, u64 at 42 is the last accepted value; the receiver raises its counter to it only when it is hashed with its secret. Five replays at once got one (R3); 40 replays 200 ms apart got 8, 1.0 s apart (R6, P-r6-seqerr)"
   - id: O-hello-body
@@ -190,7 +190,8 @@ overlay:
   - id: O-piece-limits
     claim: "a router keeps up to 257 unfinished datagrams of up to 1024 pieces and drops the oldest, without a timer; a piece that is not the last must have a multiple of 8 bytes"
     sources: ["static: 0x805215b, 0x805223f, 0x8052372"]
-    status: discriminated
+    status: promoted
+    promoted_to: "profiles/romon/profile.yaml datagrams receive limits"
     tested_by: R5, R6
     result: "a datagram was still completed 2.5 s later (R5). 1024 pieces join and 1025 do not; 257 unfinished ones wait and the next drops the oldest; a first piece of 12 bytes is dropped (R6, P-r6-pieces). That there is no timer is from the code"
   - id: O-stream-header
@@ -216,10 +217,10 @@ overlay:
   - id: O-path-refresh
     claim: "while a stream is open each end sends discoveries in bursts of 3 rounds, 0.5 s apart, about every 21.5 s; with none open the link is silent. Ten streams do not raise the rate"
     sources: ["proof/r1-r2-header-discovery/control-refresh.json"]
-    status: corroborated
-    promoted_part: "profiles/romon/profile.yaml discovery, for one open stream; the rate with ten is to be promoted"
+    status: promoted
+    promoted_to: "profiles/romon/profile.yaml discovery while-a-stream-is-open"
     tested_by: R1, R6
-    result: "the same with ten streams as with one, 47 s each (R6, P-r6-refresh)"
+    result: "the same with ten streams to one peer as with one, 47 s each (R6, P-r6-refresh)"
   - id: O-keepalive
     claim: "each side of a stream sends a bare ACK every 10 s from the open, with or without traffic"
     sources: ["proof/r1-r2-header-discovery/step-r1-streams.jsonl"]
@@ -236,9 +237,10 @@ overlay:
   - id: O-stream-recovery
     claim: "a lost segment is sent again, at first after a few ms up to about 1 s, and up to 10 times; segments hold up to 1430 bytes, and up to 66.9 KB were sent past the acknowledged byte, some of it named in ranges"
     sources: ["proof/w5-terminal-relay/control-streams.json, on a link that drops bursts of frames"]
-    status: discriminated
+    status: promoted
+    promoted_to: "profiles/romon/profile.yaml stream resend, limits, segment-size"
     tested_by: W5, R6
-    result: "R6: the wait is 1.5 times the smoothed round trip, doubled for each send, 1 s at most, 11 sends in all; sends on below 65536 bytes in flight; 1430 is the MTU less 70 (P-r6-resend, P-r6-ahead, P-r6-size). That decides between the two below. W5: of 12631 segments sent again 27 % were within 100 ms and 47 % at about 1.0 s. The ranges in acks are promoted: profiles/romon stream ack-ranges"
+    result: "R6: the wait is 1.5 times the smoothed round trip, doubled for each send, 1 s at most, 11 sends in all; sends on below 65536 bytes in flight; 1430 is the MTU less 70 (P-r6-resend, P-r6-ahead, P-r6-size). Short waits at first and 1 s later fit the two groups. W5: of 12631 segments sent again 27 % were within 100 ms and 47 % at about 1.0 s. The ranges in acks are promoted: profiles/romon stream ack-ranges"
   - id: O-mac-login-evicts
     claim: "a MAC login to a full agent ends only links silent for 100 s, where a TCP login ends those silent for 1.5 s"
     sources: ["7.25.3 nova/bin/mproxy: 0x8050f60 takes 150 or 10000 jiffies, called at 0x8051c30 and 0x80531c1. The same code has the 100 sessions, the 120 s and the 180 s that W4 measured"]

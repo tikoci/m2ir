@@ -1,0 +1,211 @@
+# cspell:ignore resends ebe seg
+# cspell:ignore srtt seqerr jiffies pcap PENDINGCLOSING centrs
+# Blind review of R6, the stream engine. An address is in nova/bin/romon, 7.25.3 x86.
+# "kept pcap" is romon-target-ether2-20270101T175910Z.pcap; the node of a part is
+# named by bytes 4 and 5 of its id, see reconstruction.yaml captures-by-part.
+# killer.py and killer.json are the check of the old streams.
+---
+reviewer: claude-opus-5-6, blind evidence reviewer
+date: 2027-01-01
+blind-order: >-
+  Control files, step files, scripts, raw captures, binary, physical/romon.yaml and
+  profiles/romon/profile.yaml first. reconstruction.yaml was finished, parsed and hashed
+  (sha1 7cfb69b5288880d7103bf5cb39cfe44d92505e4f) before report.yaml, leg-r6.yaml,
+  candidates.yaml and handoff.yaml were opened, and not changed since. What I knew before:
+  the first listing showed the names and sizes of report.yaml and leg-r6.yaml, and the
+  comments in r6.ts and floods.ts hold the author's formula and idea of the cause. proof/r4-reviewer/report.yaml
+  was read after the freeze. After it killer.py was written anew, in one file and with
+  killer.json; the counts that reconstruction.yaml takes from it came out the same, but for the
+  one of 18 and 2 streams, which the new file does not make.
+verdict: ACCEPT WITH CORRECTIONS
+summary: >-
+  The engine holds: waits, srtt, 11 sends, limits, order, ranges, open, close, reset, size,
+  MTU, pieces and sequence-errors fit the files, the kept pcap and the code. The cause given for the
+  streams that die under fast output does not hold as stated. In all 27 the first byte the agent
+  still waited for never reached it, and in 5 nothing else was missing, so the limit
+  of 8 ranges did not end those. Loss alone ends a stream. Four more statements are wider than the
+  evidence: every data segment gets an ack, all twelve held, segments up to 1296, and
+  the shortest time to give up.
+
+derivation:
+  resend: "node 64dc: 11 sends in each of six streams; the files' gaps are those of the pcap. Largest difference from the formula 16 ms, in the stream held 100 ms"
+  srtt: "sample from the first send (0x8057b75, time set at 0x805782e only when nothing was sent yet). Holds of 300, 1000 and 3000 ms came after 5, 6 and 9 sends and still counted whole"
+  time_to_give_up: >-
+    Sum of the 11 waits by the formula, in ms: srtt 15/1024 ms 250, 0.3 ms 1080, 0.5 ms 1710, 1 ms 2690, 10 ms 5980, 100 ms 9080,
+    1000 ms 11000. An ack inside the same ms is a sample of 0: 50 of those take srtt from 10 to 0.4 ms
+  limit: "node c49a: 65552 past the ack in the 1.5 s, 66660 later in the stream. With ranges 89258 past the ack, 66938 past the end of the range"
+  close: "node c515: closes of ours at 204, 407, 1007, 1609, 2211 and 2812 ms answered by a close, at 3415 and 4015 by a reset. The timer is 300 ticks of 10 ms, 0x8058a4a"
+  size: "node a556: longest 1430, 1330, 1301, 1300, 1300, 1300; frames of 1382 + 72 and 614 + 614 + 296"
+  sequence_errors: "18:06:23.686 to 18:06:30.686, 8 of them, 1.0 s apart"
+  old_streams: >-
+    killer.json, 27 streams. At the last data of the target the agent's next byte had arrived 0 times in 27 of 27, while the target's
+    capture shows that segment 1 to 8 times. In 5 (agent's ports 15891, 13875, 30273, 26090, 23407) all segments not yet named, 5, 7, 3, 8 and 1,
+    had never arrived. There the agent's last ack with ranges has 5, 7, 3, 8 and 1 of them and reaches up to
+    the last byte sent, so it named all it had
+
+claims:
+  - { id: P-r6-node, result: agree-honest-scope, evidence: "control-size.json 1500 lines six times; replies of the target to 02:99:99 ids in the kept pcap. The node fills the u16 that the schema then called unexplained, and sends no records 4 to 6" }
+  - { id: P-r6-setup, result: agree, evidence: "control-setup.json; node ebe9: accepts at 1, 1003, 2008, 3008 and 4011 ms. That the stream is gone is seen at 6.5 s" }
+  - { id: P-r6-reset, result: agree, evidence: "control-setup.json, 0x8058ce8" }
+  - { id: P-r6-forged-reset, result: agree-honest-scope, evidence: "control-close.json. The reset came from the same node and MAC. That another sender can do it is from the code: it compares id and port only, 0x80585b8" }
+  - id: P-r6-resend
+    result: agree-honest-scope
+    evidence: "derivation resend and srtt"
+    say: "five first acks held back by 1, 100, 300, 1000 and 3000 ms and one stream without any, not 0 to 3000. Streams had 0 or 1 samples, so what many samples do is from the code. The last wait, after send 11, was not measured: the streams were asked 10.5 s after the first send. A range that names a segment gives a sample too (0x8057d5e)"
+  - id: P-r6-give-up
+    result: discrepancy
+    evidence: "the numbers are right, but 2.7 s reads as the least. An srtt under 1 ms is usual on a LAN, and the formula then gives 1.1 s at 0.3 ms and 0.25 s at the floor"
+    say: "by the formula from 0.25 s, when acks come within a ms, over 2.7 s at 1 ms and 6.0 s at 10 ms, to 11 s. Nothing below 4.5 s was measured"
+  - id: P-r6-order
+    result: discrepancy
+    evidence: "`every data segment gets an ack of its own` is against the same report and control-arrive.json: none for 69633, 80000 and the overlap. The code also ignores data before the opening ack (0x80586fd) and after a close"
+    say: "each data segment that is taken, kept, repeated, old or empty gets an ack at once. One too far ahead or that overlaps a kept one gets none"
+  - { id: P-r6-overlap, result: agree-honest-scope, evidence: "node 91b9. Tried: a head inside a kept run. A tail over a kept run is from the code (0x805895e); so is that the same start with more bytes is acked and dropped (0x80588b1)" }
+  - { id: P-r6-ranges, result: agree, evidence: "control-arrive.json runs 9 and 10; 0x8056e40", add: "the keepalive ack names none, also when data waits behind a gap (0x8057674; old streams 13875, 30273, 26090 and 23407 at 10.0 s)" }
+  - id: P-r6-eighth-gap
+    result: discrepancy
+    evidence: >-
+      The counts are right (27, 6 to 11, 2 to 10, 92 to 100 %, 0.5 to 2.8 s). The cause is not. floods.ts takes the segment seen most often
+      and never ties it to the end. In 7 of 27 that segment was named before the end, so the target did know (its own column `name or pass it` is above 0
+      there). The agent's next byte never arrived, 27 of 27. It is the oldest open segment, so its 11 sends are used up first or nearly so. In 5 streams
+      nothing else was open. W5's own report had it: the segment that waited at each reset was another one than the one sent most
+    say: >-
+      the streams ended because a segment ran out of its 11 sends. In all 27 the segment the agent waited for was lost each time it was sent,
+      which is enough. Segments behind the eighth gap are sent again too though they arrived, in 22 of 27 up to the end. That
+      makes more load and maybe more loss, and was not shown to end a stream
+  - { id: P-r6-ahead, result: agree-honest-scope, evidence: "derivation limit; 55519 is the sum in control-floods.json. Only ranges that start at the next byte were tried. By the code a range behind a gap stops the resends and leaves its bytes in the count (0x8057d42). `No router` is the agent in these captures; I also looked at the 76 acks with ranges of the target, none has one. Of the four runs not kept I find 65552, 65580 and 65580, not 66588" }
+  - { id: P-r6-close, result: agree, evidence: "derivation close; the target's own at 0, 1008, 2012, 3007 and 4010 ms", add: "a close of ours makes the target drop what it still had to send (0x8058a14); not measured" }
+  - id: P-r6-size
+    result: discrepancy
+    evidence: >-
+      The sizes hold. `Only that long when data waits behind a full send limit; else up to 1296` does not: in the kept window run with every ack at once
+      (node c49a, port 27582) 6 segments have 1297 bytes or more, up to 1300, and at most 47300 bytes were in flight
+    say: "segments of full length are sure only when data waits; in short writes they are as long as the write"
+  - { id: P-r6-mtu, result: agree-honest-scope, evidence: "control-size.json, side a of the responder, one hop. Side b, the lowest of all sides, and 0 as no limit are from the code (0x8051903 to 0x8051943). What a router fills in, its mtu or l2mtu, was not tried" }
+  - { id: P-r6-seqerr, result: agree, evidence: "derivation; 0x8050b55, per sending MAC" }
+  - { id: P-r6-pieces, result: agree, evidence: "control-pieces.json; 0x8052372, 0x805223f, 0x805215b. Both labs the same" }
+  - id: P-r6-loss
+    result: not verifiable
+    evidence: "the kept pcap has the run with 1176 data segments (node 883b); what the node got was on the console only. One run does not show that the wire loses nothing. The second half holds: in the old target captures later bytes come before earlier ones were seen"
+    say: "in one run the node got all 1176; not kept"
+  - { id: P-r6-refresh, result: agree-honest-scope, evidence: "control-refresh.json; requests in the kept pcap 18:08:19 to 18:09:46, unicast too. All ten streams went to ONE peer. Streams to more peers were not tried" }
+
+explains_rows:
+  - { id: "W5, 27 % and 47 %", result: agree-honest-scope, evidence: "fits the formula; nobody computed it, and sends that the capture misses change the shares" }
+  - { id: "W5, S1, reset at 10 s", result: agree, evidence: "27 of 27 come after the last data, as answers; no data of the target between" }
+
+for_centrs:
+  - { id: 1, result: agree }
+  - { id: 2, result: agree-honest-scope, evidence: "advice from W5, not tried in R6. With loss as the cause it still stands: less at once, less lost" }
+  - id: 3
+    result: agree-honest-scope
+    evidence: "ranges other than one from the next byte on were not tried"
+    add: "more for a node of one's own: keep data that came early; send again with the same cuts; answer a close once and not each one; send a close only when all data is in; expect the other side to give up in 1 to 3 s on a fast link"
+
+unresolved_rows:
+  - { id: U-r6-router-ranges, result: agree, evidence: 0x8058886 }
+  - { id: U-r6-loss-place, result: agree, add: "the old link lost frames too, between the two captures" }
+  - { id: U-r6-opener, result: agree }
+  - { id: U-r6-hops, result: agree, evidence: "0x804f191: 1418 at an MTU of 1500" }
+  - { id: U-r6-versions, result: agree }
+  - { id: O-mac-login-evicts, result: agree }
+
+corrections_rows:
+  - { id: "wire.py sockets, size, window, refresh", result: not verifiable, evidence: "the runs are in the captures, their reasons are not. The three rows do not clash with them" }
+  - { id: close, result: agree, evidence: "first lab: 5 closes more and 7 data segments fewer than in the kept run" }
+  - { id: "coverage, two labs agree", result: agree, evidence: "setup, arrive, pieces and seqerr have the same counts of segments in 20270101T175214Z; resend and close differ as said" }
+  - { id: "notes, still answers pings", result: not verifiable, evidence: "no kept file has it" }
+  - { id: spend, result: agree, evidence: "20 for two setups and 4 for seqerr; over the 20 of the sheet, and said" }
+
+predictions:
+  order: "not verifiable: leg-r6.yaml and the results are in one commit, and the file's time is after the last run"
+  H1: agree
+  H2: agree
+  H3: { result: agree, evidence: "largest difference 6 ms; the silence is seen at 10.5 s" }
+  H4: { result: agree, evidence: "5 holds, within 16 ms" }
+  H5: { result: discrepancy, evidence: "`one ack per data segment` failed for the overlap, control-arrive.json. The limits and the 8 ranges held" }
+  H6: agree
+  H7: agree
+  H8: agree
+  H9: agree
+  H10: { result: agree, evidence: "65552 in the hold, 66660 at the most in the kept run" }
+  H11: agree
+  H12: agree
+  all_twelve_held: { result: discrepancy, say: "eleven held, and H5 in all but one point: an overlap gets no ack" }
+  leg_static:
+    - "states: CONNECT is 1, not 0. The table at 0x805bf74 has 0x80585ec at index 1, and 0 stops the program"
+    - "the other reads are right, resend, srtt, limits, close, reset, size"
+
+ledger:
+  O-sequence: agree
+  O-seqerr-body: agree
+  O-fragment: agree
+  O-piece-limits: agree
+  O-discovery-while-stream: "agree-honest-scope: add `to one peer`"
+  O-stream-recovery: "agree-honest-scope: `that decides between the two` is inferred, see explains"
+  handoff-R6: "discrepancy: `why streams die under fast output` in budgets, and the same in the commit text. See P-r6-eighth-gap"
+
+script_faults:
+  - { file: floods.ts, fault: "takes the segment seen most often for the cause; does not look at the agent's next byte, at what was named at the end, or at when a send was due", changes: "P-r6-eighth-gap" }
+  - { file: r6.ts, part: refresh, fault: "onEnd answers each close with a close, and the target answers each for 3 s: about 26600 closes in all in the kept pcap, 18:09:07 to :10 and 18:09:59 to 18:10:02. After each row was written", changes: nothing }
+  - { file: r6.ts, part: window, fault: "`segments in that time` counts segments sent again too", changes: "the name only" }
+  - { file: r6.ts, part: refresh, fault: "counts multicast requests only", changes: "nothing; the pcap has no unicast ones but in the first burst" }
+  - { file: harness/node.ts, fault: "a piece that comes twice keeps its datagram from ever being joined; tried offline with the kept frames. Unfinished pieces are never dropped", changes: nothing }
+  - { file: harness/node.ts, fault: "never sends its own data again and has no send limit", changes: "nothing here; a lost frame would hang a part" }
+  - { file: harness/wire.py, fault: "`unlike the bare link nothing is lost`: it tries again only what it sends. What QEMU sends to a full socket is gone", changes: "P-r6-loss" }
+  - { file: "r6.ts, node.ts, wire.py, wire.ts", fault: "changed at 10:11 and 10:12, after the last run at 10:10. What changed is not in git", changes: "not known" }
+
+missed:
+  - "The lost first segment in all 27 old streams, and the 5 with nothing else missing"
+  - "An srtt under 1 ms makes a stream give up in well under 2.7 s"
+  - "A new stream to a node the target has no way to yet has 1300 at most, also at MTU 1500, and asks again only after 5 s: node c49a, streams opened 0 and 0.34 s after the first frame stayed at 1300, the one at 3.7 s had 1430. The reason is from the code (0x8056b24, 0x804f126)"
+  - "While the target waits for its last data to be acked it acks new data of ours and throws it away (0x805882b, code)"
+  - "The router compares the acks it gets as plain u32, so its own stream can hang when its numbers pass 2^32 and an ack jumps over that (0x8057b6d, 0x8057c8c, code)"
+  - "Data of ours before the opening ack is ignored without an answer (0x80586fd, code)"
+
+promotion:
+  ready:
+    - where: "physical/romon.yaml route-entry"
+      text: "a-mtu, u16be: MTU of the interface on side a, without the Ethernet header, as its router tells it; 0 when it tells none. b-mtu the same for side b"
+      confidence: "observed-only for side a of a responder; side b from the code. Take out `Do not call it an MTU or L2MTU`. Open: whether it is mtu or l2mtu, and why it turns 0 after a port was down"
+    - where: "profiles/romon stream resend"
+      text: "sends: 11, first-wait-from srtt: 10 ms, wait: min(1000, 1.5 * srtt * 2^n rounded up to 10 ms, + 10) ms after send n from 0, srtt += (ms from the first send to its ack - srtt) / 16. Then the stream is gone, nothing is sent"
+      confidence: "observed-only for 0 and 1 samples; the rest of srtt from the code. Replaces `What sets that time is open` in lost-peer"
+    - where: "profiles/romon stream limits"
+      text: "send: a new segment goes while less than 65536 bytes are in flight. receive: data that starts up to 69632 bytes past the next byte is kept, further on dropped without an ack. ranges: at most 8, the nearest to the next byte; none in a keepalive"
+      confidence: "observed-only; `most-seen: 8` becomes `max: 8`"
+    - where: "profiles/romon stream overlap"
+      text: "a segment that overlaps a kept one is dropped without an ack; one that starts before the next byte is acked and dropped whole. Send again with the same cuts"
+      confidence: "observed-only for one form of overlap"
+    - where: "profiles/romon stream opening and close"
+      text: "accept 5 times, 1 s apart; the opening ack needs both numbers. Close 5 times, 1 s apart, only when its data is acked; who got a close answers each one for 3 s, and one with other numbers not at all"
+      confidence: "observed-only, target as the one asked"
+    - where: "profiles/romon stream reset, segment-type 5"
+      text: "answers accept, data, ack and close for a stream that is not there, with the numbers of that segment; never a reset. One that comes ends the stream whatever its numbers"
+      confidence: observed-only
+    - where: "profiles/romon datagrams and stream segment size"
+      text: "segment-bytes: max(1300, MTU of the way - 70) with one hop; in pieces when 1300 does not fit. receive limits: 1024 pieces a datagram, 257 unfinished datagrams, then the oldest goes. Each piece but the last a multiple of 8"
+      confidence: "observed-only; `A stream's segments fit one frame` goes. Two hops, 82 for 70, from the code"
+    - where: "profiles/romon message-types 4"
+      text: "at most one a second to one sender"
+      confidence: "observed-only, one sender"
+  narrow_first:
+    - "discovery: `ten streams to one peer bring no more requests than one`"
+    - "a cause for streams that die under fast output: leave it out, or `a segment ran out of sends; in each of 27 the one the agent waited for never arrived`"
+    - "send limit and ranges: `a range that starts at the next byte moves it` may go in as a note; do not tell a consumer to send one, as it makes the target drop data that may still be needed"
+    - "time to give up: give the formula, and 0.25 to 11 s as computed, not one number"
+  not_yet: ["the router as the opener", "two hops", "wrap of the numbers", "any other version"]
+  fixture: "the five step files are fine: no byte of a data segment after the second is other than 00. Name that the closes of `we close, again and again` are ours"
+
+open_questions:
+  - "Does the limit of 8 ranges end a stream by itself? A node that takes every frame, keeps one gap moving and names only the 8 lowest ranges would show it"
+  - "Which segment ended each of the other 22 old streams: the lost first one fits all, but sends the capture missed leave it open"
+  - "How fast a stream gives up after many quick acks"
+  - "Does a range behind a gap leave the send limit where it is, as the code says"
+not_checked:
+  - "what the node itself got: no log of it is kept, only results"
+  - "the SSH output beyond the line counts"
+  - "the strings of `discover` but for l2mtu as the control file has it"
+  - "check-redaction.ts was not run, as it reads the secrets; the step files were checked for data bytes only"
+  - "ether3 captures and those of labs before 17:52 UTC: they have no node of this kind in view"
+attestation: "Offline only. No router, VM, git or GitHub change. Written only in proof/r6-reviewer and the scratch directory. No secrets file or key opened."

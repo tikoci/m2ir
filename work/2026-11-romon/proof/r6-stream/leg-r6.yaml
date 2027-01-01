@@ -1,7 +1,7 @@
 # cspell:ignore srtt seqerr pcaps WAITCONNECT PENDINGCLOSING GOTCLOSE
 id: R6-stream-engine
 kind: write-leg
-status: predictions written before the first run
+status: "run; the predictions as written before the first run, outcomes in report.yaml"
 question: "How does a stream resend, hold back, reorder, close and give up, and do its limits fit the code?"
 vm: "romon-agent and romon-target as in handoff.yaml lab.machines, 7.25.3 x86 CHRs, one link. Removed at the end"
 tooling:
@@ -13,9 +13,9 @@ budget: { counted_writes: 20, reboots: 0, note: "own CHRs; frames of our own go 
 static:
   method: "llvm-objdump of nova/bin/romon, 7.25.3 x86 (sha256 7014fc6d..., as in source-inventory.yaml)"
   reads:
-    states: "0 CONNECT, 2 WAITCONNECT, 3 ACCEPT, 4 ESTABLISHED, 5 PENDINGCLOSING, 6 CLOSING, 7 GOTCLOSE, 8 over (names from the log strings of portRecv 0x805859a)"
+    states: "1 CONNECT, 2 WAITCONNECT, 3 ACCEPT, 4 ESTABLISHED, 5 PENDINGCLOSING, 6 CLOSING, 7 GOTCLOSE, 8 over (names from the log strings of portRecv 0x805859a)"
     resend: "0x8057812: a timer per segment. srtt starts at 10 ms, times 1024; the wait is (1.5 * srtt) << sends, rounded up to 10 ms plus 10 ms, at most 1 s. After 11 sends the stream ends as `timeout`"
-    srtt: "0x8057b75: srtt += (now - first send) * 64 - srtt / 16, so a segment sent again counts with the whole time since its first send"
+    srtt: "0x8057b75: srtt, kept times 1024, += (now - first send) * 64 - srtt / 16, so a segment sent again counts with the whole time since its first send"
     send-limit: "0x8057996: a segment is sent while less than 65536 bytes are in flight, so at most 65535 plus one segment"
     ranges: "0x8057c5f: a segment named in a range loses its data and timer. Only one at the head of the list leaves the bytes in flight"
     receive: "0x80587ea: every data segment gets an ack. Data up to 69632 bytes (0x11000) past the next expected byte is kept; further on it is dropped and gets no ack. Data the service does not take is kept the same way"

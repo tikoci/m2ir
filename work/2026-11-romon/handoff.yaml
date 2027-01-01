@@ -6,12 +6,12 @@
 # were committed as the opening checkpoint on branch docs/romon-r0-plan, based
 # on origin/main b678ed9.
 # Refreshed 2026-12-29 for R0.1 (plan revision, sources, issues #24-#26).
-# Refreshed 2027-01-01 after R6 on the lab.
+# Refreshed 2027-01-01 after the review and promotion of R6.
 # A handoff cannot name the commit that contains it, so resuming checks the
 # checkpoint label instead (plan, durable handoff rule):
 #   git log -1 --format=%s -- work/2026-11-romon/handoff.yaml
 # must start with the value of checkpoint below.
-checkpoint: "feat(romon): R6 on the lab"
+checkpoint: "feat(romon): R6 reviewed and promoted"
 # Machines this track created. A write needs no approval only on a machine
 # listed here with the same name and quickchr createdAt (plan, Lab shape).
 lab:
@@ -19,12 +19,12 @@ lab:
 r0_written_at: 53649dc81fe8f8bebec8b42e2e65ee0dddd03f2d
 base: 7e203ef (origin/main when the branch was cut)
 branch: research/romon-r6
-pr: 38 (draft)
-git_status: "R6 evidence, report, harness node and wire, ledger and this handoff committed and pushed in the commit whose subject starts with the checkpoint label; clean apart from the user's own .mcp.json edit"
+pr: 38
+git_status: "R6 evidence, review, corrections, promotion, fixture, tests, ledger and this handoff committed and pushed in the commit whose subject starts with the checkpoint label; clean apart from the user's own .mcp.json edit"
 dirty_files: []
 slices:
-  done: [R0-harvest-static-plan, R0.1-relay-first-revision, S0, A-B-startup, L0-lab, W1-open-link, R1-header-census, R2-discover-tlv, pilot-blind-review, D-pilot, W2-routing, R3-secrets-discrimination, W2-R3-blind-review, W2-R3-promotion, W3-failures, R3-open-cases, W3-blind-review, W3-promotion, W4-lifetime, W4-blind-review, W4-promotion, T1-terminal, T1-blind-review, T1-promotion, W5-terminal-via-relay, W5-blind-review, W5-promotion, S1-romon-ssh, R5-ping-echo, S1-R5-blind-review, S1-R5-promotion, R4-forwarding-multihop, R4-blind-review, R4-promotion, R6-stream-engine]
-  in_progress: [R6-blind-review, R6-promotion]
+  done: [R0-harvest-static-plan, R0.1-relay-first-revision, S0, A-B-startup, L0-lab, W1-open-link, R1-header-census, R2-discover-tlv, pilot-blind-review, D-pilot, W2-routing, R3-secrets-discrimination, W2-R3-blind-review, W2-R3-promotion, W3-failures, R3-open-cases, W3-blind-review, W3-promotion, W4-lifetime, W4-blind-review, W4-promotion, T1-terminal, T1-blind-review, T1-promotion, W5-terminal-via-relay, W5-blind-review, W5-promotion, S1-romon-ssh, R5-ping-echo, S1-R5-blind-review, S1-R5-promotion, R4-forwarding-multihop, R4-blind-review, R4-promotion, R6-stream-engine, R6-blind-review, R6-promotion]
+  in_progress: []
   queued: [W6-winbox4-cdb, R7-ssh-stream, version-reruns, G-consumer-gate]
   retired: "R8 (WinBox agent) became track W; R9 (promotion) became D-pilot plus per-batch promotion in E"
 r0_record:
@@ -96,18 +96,19 @@ budgets_approved_vs_spent:
   R4-review-and-promotion: {approved: "0w+0r", spent: "0w+0r", result: "accepted with corrections; proof/r4-reviewer"}
   PR37-coderabbit-cleanup: {approved: "none set, own CHRs", spent: "about 75w+0r on a lab of its own, 12w of them the setup", result: "r4.ts paths with a lost reply and with a ping that fails while a link is down, both restored; paths and secrets as before, 17w and 28w, not kept"}
   PR37-codex-cleanup: {approved: "none set, own CHRs", spent: "about 60w+0r on a lab of its own, 12w of them the setup", result: "a part refused a lab off its baseline; three restore requests dropped on purpose were tried again and the ring was back; r4.ts avoid and s1.ts secrets restored, the latter over two hops, not kept"}
-  R6-stream-engine: {approved: "none set, own CHRs", spent: "24w+0r, 20w of them two setups", result: "resend, limits, close, reset, segment size, pieces, and why streams die under fast output; proof/r6-stream/report.yaml"}
+  R6-stream-engine: {approved: "none set, own CHRs", spent: "36w+0r on three labs, 30w of them the setup", result: "resend, limits, close, reset, segment size, pieces; proof/r6-stream/report.yaml"}
+  R6-review-and-promotion: {approved: "0w+0r", spent: "0w+0r", result: "accepted with corrections; proof/r6-reviewer"}
   PR29-coderabbit-order: {approved: "none set, own CHRs", spent: "14w+0r", result: "r3.ts and w2.ts, shortened, with and without a final read-back that fails: only failed-* files when it does"}
   TOTAL: {approved: "695w+1r", spent: "709w+2r", note: "up to R3, without the three reruns"}
 counts_now:
   profiles: "profiles/romon (new), physical/romon.yaml (new), romon-relay in profiles/winbox-ipc/mproxy.yaml, terminal.yaml beside it (new)"
   fields: "message types 5, discovery records 5, segment types 6, ports 3, datagrams in pieces, stream ends, authentication with rules; command 2001 with 4 arguments and 3 errors, failures, address lists, routing, link scope, link end, slots, forwarding and trace"
   evidence: "L0, W1, R1, R2, D-pilot, W2, R3, W3, R3-open, W4, T1, W5, S1, R5, R4 and R6 under proof/; fixtures/romon/ and fixtures/winbox-ipc/7.25.3-romon-{connect,relay,failures,link-end,terminal}.jsonl and 7.25.3-terminal.jsonl"
-  tests: "946 pass / 0 fail, 97 files (bun run test), 97 of the tests in work/2026-11-romon/harness"
-  lint: "the parts of bun run lint:ci green after the R4 promotion"
+  tests: "954 pass / 0 fail, 98 files (bun run test), 97 of the tests in work/2026-11-romon/harness"
+  lint: "the parts of bun run lint:ci green after the R6 promotion"
 vm_state:
   all_stopped: true
-  detail: "the pair of the S1 secrets cells and the ring of R4 and the pair of R6 were removed with their links. To rebuild: harness/lab.ts up (pair) or up --ring (three routers), then harness/lab-setup.ts <evidence dir> (10w or 12w). Credentials, RoMON secrets and raw captures are in ~/.local/state/m2ir-romon on the lab Mac"
+  detail: "the pair of the S1 secrets cells and the ring of R4 and the pairs of R6 were removed with their links. To rebuild: harness/lab.ts up (pair) or up --ring (three routers), then harness/lab-setup.ts <evidence dir> (10w or 12w). Credentials, RoMON secrets and raw captures are in ~/.local/state/m2ir-romon on the lab Mac"
   baselines_restored: "n/a, the lab is gone; read current-id on a new lab, it is not always ether2's MAC"
   assignments_next: {}
 tooling_lessons_new:
@@ -127,7 +128,9 @@ since_r0:
 since_r6:
   - "PR 37 is merged (7e203ef) and issue 26 closed (user yes, 2027-01-01)."
   - "harness/node.ts is a RoMON node of our own, and wire.ts the middle of a link: every frame can be held, dropped or made. Stream and discovery questions need no agent and no WinBox session any more. R7 (SSH on port 3) has most of its answers from S1 and R6."
-  - "Not promoted yet. The report lists what goes where under `promotion`; first the blind review, for which the user is asked."
+  - "Blind review (fresh-context subagent, user yes on 2027-01-01): ACCEPT WITH CORRECTIONS, proof/r6-reviewer, kept as written. Main correction: the limit of 8 ranges is not shown to be what ends streams under fast output; a segment that was lost each time is. All parts were run again with the corrected scripts."
+  - "Promoted: stream resend, limits, taking-data, segment-size, setup-and-close and the reset rule, limits for pieces, the MTU in a route entry. Fixture 7.25.3-stream-engine.jsonl, test romon-stream-engine.test.ts."
+  - "Lesson: what is seen most often is not the cause. To say why a stream ended, look at what it was waiting for at the end."
 since_r4:
   - "Blind review (fresh-context subagent, user yes on 2027-01-01): ACCEPT WITH CORRECTIONS, proof/r4-reviewer, kept as written. Main corrections: a discovery reply goes back by the hop list, not by its route records; record 2 was tried only at the end of the hops; the 21 to 22 s of `paths` are for changes right after a refresh; `secrets` does not show what the middle router does with a frame it cannot pass. Checked in the code, the kept frames and the captures before the promotion."
   - "Promoted: hop-index, floods-left, interface ids, data padding and up to two hops in physical/romon.yaml; the choice of ways, flooding, hello-timeout, per-link secrets, record 2, sizes for two hops and a new lost-peer rule in profiles/romon. Fixture 7.25.3-two-hops.jsonl, test romon-two-hops.test.ts."
@@ -226,6 +229,6 @@ since_r01:
   - "Write gate (user, 2026-12-29): CHRs this track creates are test routers and need no write approval. Approval-free requires a live match on both name and quickchr createdAt against lab.machines; without that match (real hardware, another project's quickchr machine, or a reused name) a write needs a per-leg yes. This replaces the per-leg yes for every write leg in R0 and the first R0.1 commit; the since_r0 note above predates it."
   - "PR #17 codex review (gpt-6.2-sol, high) on 087d27c: credential-safe M2 record shape and a redaction check; ownership recorded by name + createdAt; checkpoint survives squash merge (PR title carries the label); B made offline with live checks moved to C; D scoped to the pilot; Rosetta changelog query fixed (description column; 0.12.0 gone); generated Rosetta output moved to rosetta-inventory.yaml; drop-one replay scoped; #26 gate uses its full done-when; grawity variants, tik4net scope, Rustbox tests, centrs #736 and unicast destinations recorded in source-inventory.yaml."
   - "PR #17 review: wire-identical wording replaced by static similarity; resume check moved from a SHA to the checkpoint label."
-next_action: "Blind review of R6 by a fresh-context reviewer, when the user says yes. Then corrections, promotion with fixture and tests, and the PR ready. After that W6, which needs someone at the WinBox GUI, or version-reruns."
+next_action: "PR 38 is ready for review; answer CodeRabbit, and the merge waits for the user's word. Then W6, which needs someone at the WinBox GUI, or version-reruns."
 # Historical (R0). Superseded by next_action above; kept as the record.
 next_action_r0: "SUPERSEDED. R0 checkpoint is committed and pushed. Before A-B-startup: fold the since_r0 winbox leads into the candidate ledger (read work/2026-11-jg-descriptors/README.md and work/2026-11-winbox-attributes/handoff.yaml for RoMON-relevant findings), re-check the repo test/lint baseline (no longer 407/0; winbox-attributes recorded 421/0, jg-descriptors 625/0), then run A-B-startup (inventory generation, candidate ledger, harness skeleton, static entry-point pass). Live legs (R1+) are unblocked by sequencing but each needs the user's per-leg yes in that session."

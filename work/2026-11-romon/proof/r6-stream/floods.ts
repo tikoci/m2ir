@@ -1,7 +1,9 @@
 /**
- * Why a target answered an ack with a reset under fast output (W5, S1): in the
- * raw captures of those legs, the segment that was sent most often in each
- * stream that ended so, and where it was past the agent's acknowledged byte.
+ * What was missing when a target answered an ack with a reset under fast output
+ * (W5, S1), in the raw captures of those legs: the segment the agent still
+ * waited for, what had arrived without the agent's last ack naming it, and the
+ * segment that was sent most often. The target's capture misses some sends, so
+ * they are at least that many.
  *
  *   bun floods.ts <agent pcap> <target pcap> [<agent pcap> <target pcap> ...]
  *
@@ -76,39 +78,44 @@ for (let i = 0; i + 1 < files.length; i += 2) {
 		if (!end || data.length < 50) continue;
 		const sends = Map.groupBy(data, (s) => s.seq);
 		const most = [...sends.values()].reduce((a, b) => (b.length > a.length ? b : a));
-		const [first, last] = [most[0] as Segment, most.at(-1) as Segment];
-		const arrived = (atAgent.get(id) ?? []).filter(
-			(s) => s.target && s.type === DATA && s.seq === first.seq,
-		);
-		const before = (t: number) =>
-			all.filter((s) => !s.target && s.type === ACK && s.t <= t).at(-1)?.ack ?? 0;
+		const first = most[0] as Segment;
 		const t0 = all[0]?.t ?? 0;
-		// Every ack the agent sent from the time the segment first got there.
-		const since = (atAgent.get(id) ?? []).filter(
-			(s) => !s.target && s.type === ACK && s.t > (arrived[0]?.t ?? Infinity) + 0.005 && s.t < end.t,
-		);
-		const naming = since.filter(
-			(s) =>
-				ahead(s.ack, first.seq) > 0 ||
-				s.ranges.some(([a, b]) => ahead(first.seq, a) >= 0 && ahead(b, first.seq) > 0),
-		);
-		const fullBefore = since.filter(
-			(s) => s.ranges.length === 8 && ahead(first.seq, s.ranges[7]?.[1] ?? 0) >= 0,
+		const agents = atAgent.get(id) ?? [];
+		const answers = agents.filter((s) => !s.target && s.type === ACK && s.t < end.t + 1);
+		const next = answers.reduce((a, b) => (ahead(b.ack, a.ack) > 0 ? b : a)).ack;
+		const came = (seq: number) =>
+			agents.filter((s) => s.target && s.type === DATA && s.seq === seq).length;
+		const named = answers.filter((s) => s.ranges.length > 0).at(-1);
+		const names = (seq: number) =>
+			(named?.ranges ?? []).some(([a, b]) => ahead(seq, a) >= 0 && ahead(b, seq) > 0);
+		const unnamed = new Set(
+			agents
+				.filter(
+					(s) =>
+						s.target &&
+						s.type === DATA &&
+						s.t <= (named?.t ?? 0) &&
+						ahead(s.seq, named?.ack ?? 0) > 0 &&
+						!names(s.seq),
+				)
+				.map((s) => s.seq),
 		);
 		streams.push({
 			port: Number(id.split(":")[0]),
 			"reset, s after the open": +(end.t - t0).toFixed(2),
-			"most sends of one segment": most.length,
-			"s from its first to its last": +(last.t - first.t).toFixed(2),
-			"last data of the target, s before the reset": +(end.t - (data.at(-1)?.t ?? 0)).toFixed(2),
-			"times it reached the agent": arrived.length,
-			"the agent's acks after it got there": since.length,
-			"of these, name or pass it": naming.length,
-			"of these, have 8 ranges that all end before it": fullBefore.length,
-			"bytes past the acknowledged one, at its first and last": [first, last].map((s) =>
-				ahead(s.seq, before(s.t)),
-			),
-			"the agent's acknowledged byte moved after its last, by": ahead(before(end.t), before(last.t)),
+			"last data of the target, s before the reset": +(
+				end.t - (data.at(-1)?.t ?? 0)
+			).toFixed(2),
+			"the segment the agent waited for": {
+				"sent, at least": sends.get(next)?.length ?? 0,
+				arrived: came(next),
+			},
+			"ranges in its last ack with any": named?.ranges.length ?? 0,
+			"segments that arrived and that ack did not name": unnamed.size,
+			"the segment sent most often": {
+				"sent, at least": most.length,
+				arrived: came(first.seq),
+			},
 		});
 	}
 	report.push({
@@ -122,6 +129,4 @@ writeFileSync(
 	join(import.meta.dir, "control-floods.json"),
 	`${JSON.stringify(report, null, "\t")}\n`,
 );
-for (const r of report as Array<Record<string, Array<Record<string, unknown>>>>)
-	for (const s of r["streams that ended in a reset"] ?? [])
-		console.log(Object.values(s).map((v) => JSON.stringify(v)).join("\t"));
+console.log(JSON.stringify(report));

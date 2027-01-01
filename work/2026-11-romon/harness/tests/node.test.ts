@@ -37,7 +37,7 @@ test("a request to everyone is answered like a router does, and passed on", () =
 	expect(upTo(ours)).toBe(upTo(reply as Buffer).replaceAll(router, own));
 });
 
-test("a segment in pieces is joined, in any order", () => {
+test("a segment in pieces is joined, in any order and with one twice", () => {
 	const frames = lines("work/2026-11-romon/proof/r6-stream/step-r6-size.jsonl")
 		.filter((l) => l["scene"]?.endsWith("MTU 600"))
 		.map((l) => Buffer.from(l["frameHex"] ?? "", "hex"));
@@ -46,6 +46,9 @@ test("a segment in pieces is joined, in any order", () => {
 		[0, 1, 2],
 		[2, 0, 1],
 		[1, 2, 0],
+		// A piece that comes twice.
+		[0, 0, 1, 2],
+		[1, 2, 2, 0],
 	]) {
 		const { node, wire } = offline();
 		const got: Segment[] = [];
