@@ -1,0 +1,541 @@
+{
+	"cases": [
+		{
+			"case": "a new host key, answered n",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-pass",
+					"ms": 22,
+					"at": "trust",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-pass\nhost key not trusted: SHA256:<key 1>\ndo you want to trust this host key? <y/n>"
+				},
+				{
+					"did": "n",
+					"ms": 12,
+					"at": "agent",
+					"text": "n\nWelcome back!\n[s1-login@romon-agent] >"
+				}
+			],
+			"trusted": []
+		},
+		{
+			"case": "a new host key, Ctrl-C",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-pass",
+					"ms": 22,
+					"at": "trust",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-pass\nhost key not trusted: SHA256:<key 1>\ndo you want to trust this host key? <y/n>"
+				},
+				{
+					"did": "Ctrl-C",
+					"ms": 12,
+					"at": "agent",
+					"text": "^C\nWelcome back!\n[s1-login@romon-agent] >"
+				}
+			],
+			"trusted": []
+		},
+		{
+			"case": "a new host key, answered y, the right password",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-pass",
+					"ms": 23,
+					"at": "trust",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-pass\nhost key not trusted: SHA256:<key 1>\ndo you want to trust this host key? <y/n>"
+				},
+				{
+					"did": "y",
+					"ms": 120,
+					"at": "password",
+					"text": "y\nadded trusted host key\npassword:"
+				},
+				{
+					"did": "password of s1-login-pass",
+					"ms": 210,
+					"at": "target",
+					"text": "ěH\n     \u000b\n<banner>\n  MikroTik RouterOS 7.25.3 (c) 1999-2026       https://www.mikrotik.com/\nPress F1 for help\n2026-12-31 22:05:07 ssh,critical SSH host key regenerated: SHA256:<key 1>\n2026-12-31 22:05:09 system,error,critical login failure for user s1-login from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n[s1-login-pass@romon-target] >"
+				},
+				{
+					"did": "/quit",
+					"ms": 33,
+					"at": "agent",
+					"text": "/quit/quit\ninterrupted\nWelcome back!\n[s1-login@romon-agent] >"
+				}
+			],
+			"trusted": [
+				"::"
+			]
+		},
+		{
+			"case": "no user= at all",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD ",
+					"ms": 129,
+					"at": "password",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD \npassword:"
+				},
+				{
+					"did": "password of s1-login",
+					"ms": 212,
+					"at": "target",
+					"text": "ěH\n     \u000b\n<banner>\n  MikroTik RouterOS 7.25.3 (c) 1999-2026       https://www.mikrotik.com/\nPress F1 for help\n(79 messages not shown)\n2026-12-31 22:04:24 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:04:24 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:04:24 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:04:24 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:04:25 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:04:25 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:05:07 ssh,critical SSH host key regenerated: SHA256:<key 1>\n2026-12-31 22:05:09 system,error,critical login failure for user s1-login from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n[s1-login@romon-target] >"
+				},
+				{
+					"did": "/quit",
+					"ms": 33,
+					"at": "agent",
+					"text": "/quit/quit\ninterrupted\nWelcome back!\n[s1-login@romon-agent] >"
+				}
+			],
+			"logged in on the target": [
+				"s1-login ssh by-romon"
+			],
+			"trusted": [
+				"::"
+			]
+		},
+		{
+			"case": "wrong passwords until it ends",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-pass",
+					"ms": 32,
+					"at": "password",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-pass\npassword:"
+				},
+				{
+					"did": "wrong-0",
+					"ms": 110,
+					"at": "password",
+					"text": "password:"
+				},
+				{
+					"did": "wrong-1",
+					"ms": 118,
+					"at": "password",
+					"text": "password:"
+				},
+				{
+					"did": "wrong-2",
+					"ms": 107,
+					"at": "password",
+					"text": "password:"
+				},
+				{
+					"did": "wrong-3",
+					"ms": 109,
+					"at": "password",
+					"text": "password:"
+				},
+				{
+					"did": "wrong-4",
+					"ms": 110,
+					"at": "password",
+					"text": "password:"
+				},
+				{
+					"did": "wrong-5",
+					"ms": 106,
+					"at": "password",
+					"text": "password:"
+				},
+				{
+					"did": "wrong-6",
+					"ms": 108,
+					"at": "password",
+					"text": "password:"
+				},
+				{
+					"did": "wrong-7",
+					"ms": 10,
+					"at": "agent",
+					"text": "Welcome back!\n[s1-login@romon-agent] >"
+				}
+			],
+			"trusted": [
+				"::"
+			]
+		},
+		{
+			"case": "a wrong password, then the right one",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-pass",
+					"ms": 32,
+					"at": "password",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-pass\npassword:"
+				},
+				{
+					"did": "wrong",
+					"ms": 107,
+					"at": "password",
+					"text": "password:"
+				},
+				{
+					"did": "password of s1-login-pass",
+					"ms": 110,
+					"at": "password",
+					"text": "password:"
+				},
+				{
+					"did": "Ctrl-C",
+					"ms": 12,
+					"at": "agent",
+					"text": "Welcome back!\n[s1-login@romon-agent] >"
+				}
+			],
+			"trusted": [
+				"::"
+			]
+		},
+		{
+			"case": "a wrong password, 5 s, then the right one",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-pass",
+					"ms": 33,
+					"at": "password",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-pass\npassword:"
+				},
+				{
+					"did": "wrong",
+					"ms": 108,
+					"at": "password",
+					"text": "password:"
+				},
+				{
+					"did": "password of s1-login-pass",
+					"ms": 209,
+					"at": "target",
+					"text": "ěH\n     \u000b\n<banner>\n  MikroTik RouterOS 7.25.3 (c) 1999-2026       https://www.mikrotik.com/\nPress F1 for help\n2026-12-31 22:05:49 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:05:49 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:05:49 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:05:49 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n[s1-login-pass@romon-target] >"
+				},
+				{
+					"did": "/quit",
+					"ms": 33,
+					"at": "agent",
+					"text": "/quit/quit\ninterrupted\nWelcome back!\n[s1-login@romon-agent] >"
+				}
+			],
+			"trusted": [
+				"::"
+			]
+		},
+		{
+			"case": "Ctrl-C at the password",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-pass",
+					"ms": 33,
+					"at": "password",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-pass\npassword:"
+				},
+				{
+					"did": "Ctrl-C",
+					"ms": 11,
+					"at": "agent",
+					"text": "Welcome back!\n[s1-login@romon-agent] >"
+				}
+			],
+			"trusted": [
+				"::"
+			]
+		},
+		{
+			"case": "a user the target does not have",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-nobody",
+					"ms": 130,
+					"at": "password",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-nobody\npassword:"
+				},
+				{
+					"did": "wrong",
+					"ms": 107,
+					"at": "password",
+					"text": "password:"
+				},
+				{
+					"did": "Ctrl-C",
+					"ms": 11,
+					"at": "agent",
+					"text": "Welcome back!\n[s1-login@romon-agent] >"
+				}
+			],
+			"trusted": [
+				"::"
+			]
+		},
+		{
+			"case": "a key on both sides",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-key",
+					"ms": 248,
+					"at": "target",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-key\n  ěH\n     \u000b\n<banner>\n  MikroTik RouterOS 7.25.3 (c) 1999-2026       https://www.mikrotik.com/\nPress F1 for help\n2026-12-31 22:05:49 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:05:49 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:05:49 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n2026-12-31 22:05:49 system,error,critical login failure for user s1-login-pass from 02:46:80:1E:64:E3 by romon 02:46:80:1E:64:E3 via ssh\n[s1-login-key@romon-target] >"
+				},
+				{
+					"did": "/quit",
+					"ms": 34,
+					"at": "agent",
+					"text": "/quit/quit\ninterrupted\nWelcome back!\n[s1-login@romon-agent] >"
+				}
+			],
+			"trusted": [
+				"::"
+			]
+		},
+		{
+			"case": "a key on the target only, and the right password",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-key",
+					"ms": 33,
+					"at": "agent",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-key\nWelcome back!\n[s1-login-nokey@romon-agent] >"
+				}
+			]
+		},
+		{
+			"case": "password-authentication=no on the target, a user without a key",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-pass",
+					"ms": 32,
+					"at": "agent",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-pass\nWelcome back!\n[s1-login@romon-agent] >"
+				}
+			],
+			"trusted": [
+				"::"
+			]
+		},
+		{
+			"case": "another host key, answered n",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-key",
+					"ms": 22,
+					"at": "mismatch",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-key\nhost key mismatch for ::\nold fingerprint: SHA256:<key 1>\nnew fingerprint: SHA256:<key 2>\ndo you want to update the host key? <y/n>"
+				},
+				{
+					"did": "n",
+					"ms": 11,
+					"at": "agent",
+					"text": "n\nWelcome back!\n[s1-login@romon-agent] >"
+				}
+			],
+			"entry kept": true,
+			"trusted": [
+				"::"
+			]
+		},
+		{
+			"case": "another host key, answered y",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-key",
+					"ms": 22,
+					"at": "mismatch",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-key\nhost key mismatch for ::\nold fingerprint: SHA256:<key 1>\nnew fingerprint: SHA256:<key 2>\ndo you want to update the host key? <y/n>"
+				},
+				{
+					"did": "y",
+					"ms": 123,
+					"at": "target",
+					"text": "y\nupdated host key\n  ěH\n     \u000b\n<banner>\n  MikroTik RouterOS 7.25.3 (c) 1999-2026       https://www.mikrotik.com/\nPress F1 for help\n2026-12-31 22:06:31 ssh,critical SSH host key regenerated: SHA256:<key 2>\n[s1-login-key@romon-target] >"
+				},
+				{
+					"did": "/quit",
+					"ms": 43,
+					"at": "agent",
+					"text": "/quit/quit\ninterrupted\nWelcome back!\n[s1-login@romon-agent] >"
+				}
+			],
+			"entry replaced": true,
+			"trusted": [
+				"::"
+			]
+		},
+		{
+			"case": "once more after that",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-key",
+					"ms": 129,
+					"at": "target",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-key\n  ěH\n     \u000b\n<banner>\n  MikroTik RouterOS 7.25.3 (c) 1999-2026       https://www.mikrotik.com/\nPress F1 for help\n[s1-login-key@romon-target] >"
+				},
+				{
+					"did": "/quit",
+					"ms": 33,
+					"at": "agent",
+					"text": "/quit/quit\ninterrupted\nWelcome back!\n[s1-login@romon-agent] >"
+				}
+			],
+			"trusted": [
+				"::"
+			]
+		},
+		{
+			"case": "known-hosts-validation=no, a new host key",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-key",
+					"ms": 130,
+					"at": "target",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-key\n  ěH\n     \u000b\n<banner>\n  MikroTik RouterOS 7.25.3 (c) 1999-2026       https://www.mikrotik.com/\nPress F1 for help\n[s1-login-key@romon-target] >"
+				},
+				{
+					"did": "/quit",
+					"ms": 32,
+					"at": "agent",
+					"text": "/quit/quit\ninterrupted\nWelcome back!\n[s1-login@romon-agent] >"
+				}
+			],
+			"trusted": []
+		},
+		{
+			"case": "known-hosts-trusted-subnets=::/0, a new host key",
+			"steps": [
+				{
+					"did": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-key",
+					"ms": 135,
+					"at": "target",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-login-key\n  ěH\n     \u000b\n<banner>\n  MikroTik RouterOS 7.25.3 (c) 1999-2026       https://www.mikrotik.com/\nPress F1 for help\n[s1-login-key@romon-target] >"
+				},
+				{
+					"did": "/quit",
+					"ms": 32,
+					"at": "agent",
+					"text": "/quit/quit\ninterrupted\nWelcome back!\n[s1-login@romon-agent] >"
+				}
+			],
+			"trusted": []
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"public keys": [
+			0,
+			0
+		],
+		"private keys": [
+			0,
+			0
+		],
+		"files": [
+			0,
+			0
+		],
+		"sessions": {
+			"agent": [],
+			"target": []
+		},
+		"trusted host keys": 0,
+		"agent": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"target": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"link port disabled": "false",
+		"ssh service disabled": "false"
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"public keys": [
+			0,
+			0
+		],
+		"private keys": [
+			0,
+			0
+		],
+		"files": [
+			0,
+			0
+		],
+		"sessions": {
+			"agent": [],
+			"target": []
+		},
+		"trusted host keys": 0,
+		"agent": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"target": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"link port disabled": "false",
+		"ssh service disabled": "false"
+	},
+	"writes": 30
+}

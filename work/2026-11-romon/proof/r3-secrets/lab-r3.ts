@@ -55,13 +55,14 @@ function socketOf(m: Machine): string {
 	return path;
 }
 const sockets = { [agent.name]: socketOf(agent), [target.name]: socketOf(target) };
-export function send(m: Machine, frames: Buffer[]): void {
+export function send(m: Machine, frames: Buffer[], pauseMs = 0): void {
 	const r = Bun.spawnSync(
 		[
 			"python3",
 			"-I",
 			join(import.meta.dir, "../../harness/inject.py"),
 			sockets[m.name] ?? "",
+			String(pauseMs),
 		],
 		{ stdin: Buffer.from(frames.map((f) => f.toString("hex")).join("\n")) },
 	);

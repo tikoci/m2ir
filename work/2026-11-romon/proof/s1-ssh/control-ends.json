@@ -1,0 +1,579 @@
+{
+	"cases": [
+		{
+			"console": "winbox",
+			"way": "/quit on the target",
+			"a command running": false,
+			"during": {
+				"agent": [
+					"s1-ends winbox",
+					"s1-ends winbox"
+				],
+				"target": [
+					"s1-ends-key ssh by-romon"
+				]
+			},
+			"steps": [
+				{
+					"did": "/quit",
+					"ms": 34,
+					"at": "agent",
+					"text": "/quit/quit\ninterrupted\nWelcome back!\n[s1-ends@romon-agent] >"
+				}
+			],
+			"row gone from the target after, ms": 160,
+			"after": {
+				"agent": [
+					"s1-ends winbox",
+					"s1-ends winbox"
+				],
+				"target": []
+			},
+			"first close from": "agent"
+		},
+		{
+			"console": "winbox",
+			"way": "Ctrl-D on the target",
+			"a command running": false,
+			"during": {
+				"agent": [
+					"s1-ends winbox",
+					"s1-ends winbox"
+				],
+				"target": [
+					"s1-ends-key ssh by-romon"
+				]
+			},
+			"steps": [
+				{
+					"did": "Ctrl-D",
+					"ms": 12,
+					"at": "agent",
+					"text": "Welcome back!\n[s1-ends@romon-agent] >"
+				}
+			],
+			"row gone from the target after, ms": 136,
+			"after": {
+				"agent": [
+					"s1-ends winbox",
+					"s1-ends winbox"
+				],
+				"target": []
+			},
+			"first close from": "agent"
+		},
+		{
+			"console": "winbox",
+			"way": "its row removed on the target",
+			"a command running": false,
+			"during": {
+				"agent": [
+					"s1-ends winbox",
+					"s1-ends winbox"
+				],
+				"target": [
+					"s1-ends-key ssh by-romon"
+				]
+			},
+			"steps": [
+				{
+					"did": "row removed",
+					"ms": 13,
+					"at": "agent",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-ends-key\n  ěH\n     \u000b\n<banner>\n  MikroTik RouterOS 7.25.3 (c) 1999-2026       https://www.mikrotik.com/\nPress F1 for help\n[s1-ends-key@romon-target] > \nWelcome back!\n[s1-ends@romon-agent] >"
+				}
+			],
+			"row gone from the target after, ms": 240,
+			"after": {
+				"agent": [
+					"s1-ends winbox",
+					"s1-ends winbox"
+				],
+				"target": []
+			},
+			"first close from": "agent"
+		},
+		{
+			"console": "winbox",
+			"way": "its row removed on the target",
+			"a command running": true,
+			"during": {
+				"agent": [
+					"s1-ends winbox",
+					"s1-ends winbox"
+				],
+				"target": [
+					"s1-ends-key ssh by-romon"
+				]
+			},
+			"steps": [
+				{
+					"did": "row removed",
+					"ms": 13,
+					"at": "agent",
+					"text": ":delay 4s; /log/info myc4oz5e-winbox-29\n[s1-ends-key@romon-target] > :delay 4s; /log/info myc4oz5e-winbox-29\nWelcome back!\n[s1-ends@romon-agent] >"
+				}
+			],
+			"row gone from the target after, ms": 229,
+			"after": {
+				"agent": [
+					"s1-ends winbox",
+					"s1-ends winbox"
+				],
+				"target": []
+			},
+			"the command went on": false,
+			"first close from": "agent"
+		},
+		{
+			"console": "winbox",
+			"way": "the console on the agent closed",
+			"a command running": false,
+			"during": {
+				"agent": [
+					"s1-ends winbox",
+					"s1-ends winbox"
+				],
+				"target": [
+					"s1-ends-key ssh by-romon"
+				]
+			},
+			"steps": [],
+			"row gone from the target after, ms": 103,
+			"after": {
+				"agent": [],
+				"target": []
+			},
+			"first close from": "agent"
+		},
+		{
+			"console": "winbox",
+			"way": "the console on the agent closed",
+			"a command running": true,
+			"during": {
+				"agent": [
+					"s1-ends winbox",
+					"s1-ends winbox"
+				],
+				"target": [
+					"s1-ends-key ssh by-romon"
+				]
+			},
+			"steps": [],
+			"row gone from the target after, ms": 103,
+			"after": {
+				"agent": [],
+				"target": []
+			},
+			"the command went on": false,
+			"first close from": "agent"
+		},
+		{
+			"console": "winbox",
+			"way": "the agent's row of the console removed",
+			"a command running": false,
+			"during": {
+				"agent": [
+					"s1-ends winbox",
+					"s1-ends winbox"
+				],
+				"target": [
+					"s1-ends-key ssh by-romon"
+				]
+			},
+			"steps": [
+				{
+					"did": "row removed",
+					"ms": 0,
+					"at": "closed",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-ends-key\n  ěH\n     \u000b\n<banner>\n  MikroTik RouterOS 7.25.3 (c) 1999-2026       https://www.mikrotik.com/\nPress F1 for help\n[s1-ends-key@romon-target] >"
+				}
+			],
+			"row gone from the target after, ms": 282,
+			"after": {
+				"agent": [],
+				"target": []
+			},
+			"first close from": "agent"
+		},
+		{
+			"console": "winbox",
+			"way": "the agent's row of the console removed",
+			"a command running": true,
+			"during": {
+				"agent": [
+					"s1-ends winbox",
+					"s1-ends winbox"
+				],
+				"target": [
+					"s1-ends-key ssh by-romon"
+				]
+			},
+			"steps": [
+				{
+					"did": "row removed",
+					"ms": 0,
+					"at": "closed",
+					"text": ":delay 4s; /log/info myc4oz5e-winbox-38\n[s1-ends-key@romon-target] > :delay 4s; /log/info myc4oz5e-winbox-38"
+				}
+			],
+			"row gone from the target after, ms": 265,
+			"after": {
+				"agent": [],
+				"target": []
+			},
+			"the command went on": false,
+			"first close from": "agent"
+		},
+		{
+			"console": "ssh",
+			"way": "/quit on the target",
+			"a command running": false,
+			"during": {
+				"agent": [
+					"s1-ends ssh"
+				],
+				"target": [
+					"s1-ends-key ssh by-romon"
+				]
+			},
+			"steps": [
+				{
+					"did": "/quit",
+					"ms": 32,
+					"at": "agent",
+					"text": "/quit/quit\ninterrupted\nWelcome back!\n[s1-ends@romon-agent] >"
+				}
+			],
+			"row gone from the target after, ms": 155,
+			"after": {
+				"agent": [
+					"s1-ends ssh"
+				],
+				"target": []
+			},
+			"first close from": "agent"
+		},
+		{
+			"console": "ssh",
+			"way": "Ctrl-D on the target",
+			"a command running": false,
+			"during": {
+				"agent": [
+					"s1-ends ssh"
+				],
+				"target": [
+					"s1-ends-key ssh by-romon"
+				]
+			},
+			"steps": [
+				{
+					"did": "Ctrl-D",
+					"ms": 11,
+					"at": "agent",
+					"text": "Welcome back!\n[s1-ends@romon-agent] >"
+				}
+			],
+			"row gone from the target after, ms": 142,
+			"after": {
+				"agent": [
+					"s1-ends ssh"
+				],
+				"target": []
+			},
+			"first close from": "agent"
+		},
+		{
+			"console": "ssh",
+			"way": "its row removed on the target",
+			"a command running": false,
+			"during": {
+				"agent": [
+					"s1-ends ssh"
+				],
+				"target": [
+					"s1-ends-key ssh by-romon"
+				]
+			},
+			"steps": [
+				{
+					"did": "row removed",
+					"ms": 10,
+					"at": "agent",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-ends-key\n  ěH\n     \u000b\n<banner>\n  MikroTik RouterOS 7.25.3 (c) 1999-2026       https://www.mikrotik.com/\nPress F1 for help\n[s1-ends-key@romon-target] > \nWelcome back!\n[s1-ends@romon-agent] >"
+				}
+			],
+			"row gone from the target after, ms": 218,
+			"after": {
+				"agent": [
+					"s1-ends ssh"
+				],
+				"target": []
+			},
+			"first close from": "agent"
+		},
+		{
+			"console": "ssh",
+			"way": "its row removed on the target",
+			"a command running": true,
+			"during": {
+				"agent": [
+					"s1-ends ssh"
+				],
+				"target": [
+					"s1-ends-key ssh by-romon"
+				]
+			},
+			"steps": [
+				{
+					"did": "row removed",
+					"ms": 11,
+					"at": "agent",
+					"text": ":delay 4s; /log/info myc4oz5e-ssh-29\n[s1-ends-key@romon-target] > :delay 4s; /log/info myc4oz5e-ssh-29\nWelcome back!\n[s1-ends@romon-agent] >"
+				}
+			],
+			"row gone from the target after, ms": 222,
+			"after": {
+				"agent": [
+					"s1-ends ssh"
+				],
+				"target": []
+			},
+			"the command went on": false,
+			"first close from": "agent"
+		},
+		{
+			"console": "ssh",
+			"way": "the console on the agent closed",
+			"a command running": false,
+			"during": {
+				"agent": [
+					"s1-ends ssh"
+				],
+				"target": [
+					"s1-ends-key ssh by-romon"
+				]
+			},
+			"steps": [],
+			"row gone from the target after, ms": 72,
+			"after": {
+				"agent": [],
+				"target": []
+			},
+			"first close from": "agent"
+		},
+		{
+			"console": "ssh",
+			"way": "the console on the agent closed",
+			"a command running": true,
+			"during": {
+				"agent": [
+					"s1-ends ssh"
+				],
+				"target": [
+					"s1-ends-key ssh by-romon"
+				]
+			},
+			"steps": [],
+			"row gone from the target after, ms": 56,
+			"after": {
+				"agent": [],
+				"target": []
+			},
+			"the command went on": false,
+			"first close from": "agent"
+		},
+		{
+			"console": "ssh",
+			"way": "the agent's row of the console removed",
+			"a command running": false,
+			"during": {
+				"agent": [
+					"s1-ends ssh"
+				],
+				"target": [
+					"s1-ends-key ssh by-romon"
+				]
+			},
+			"steps": [
+				{
+					"did": "row removed",
+					"ms": 0,
+					"at": "closed",
+					"text": "/tool/romon/ssh address=02:49:E8:47:2C:DD user=s1-ends-key\n  ěH\n     \u000b\n<banner>\n  MikroTik RouterOS 7.25.3 (c) 1999-2026       https://www.mikrotik.com/\nPress F1 for help\n[s1-ends-key@romon-target] >"
+				}
+			],
+			"row gone from the target after, ms": 210,
+			"after": {
+				"agent": [],
+				"target": []
+			},
+			"first close from": "agent"
+		},
+		{
+			"console": "ssh",
+			"way": "the agent's row of the console removed",
+			"a command running": true,
+			"during": {
+				"agent": [
+					"s1-ends ssh"
+				],
+				"target": [
+					"s1-ends-key ssh by-romon"
+				]
+			},
+			"steps": [
+				{
+					"did": "row removed",
+					"ms": 0,
+					"at": "closed",
+					"text": ":delay 4s; /log/info myc4oz5e-ssh-38\n[s1-ends-key@romon-target] > :delay 4s; /log/info myc4oz5e-ssh-38"
+				}
+			],
+			"row gone from the target after, ms": 214,
+			"after": {
+				"agent": [],
+				"target": []
+			},
+			"the command went on": false,
+			"first close from": "agent"
+		},
+		{
+			"console": null,
+			"way": "the WinBox relay, one link open",
+			"before the link": {
+				"agent": [
+					"s1-ends winbox"
+				],
+				"target": []
+			},
+			"during": {
+				"agent": [
+					"s1-ends winbox"
+				],
+				"target": [
+					"s1-ends-key winbox by-romon"
+				]
+			}
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"public keys": [
+			0,
+			0
+		],
+		"private keys": [
+			0,
+			0
+		],
+		"files": [
+			0,
+			0
+		],
+		"sessions": {
+			"agent": [],
+			"target": []
+		},
+		"trusted host keys": 0,
+		"agent": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"target": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"link port disabled": "false",
+		"ssh service disabled": "false"
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"public keys": [
+			0,
+			0
+		],
+		"private keys": [
+			0,
+			0
+		],
+		"files": [
+			0,
+			0
+		],
+		"sessions": {
+			"agent": [],
+			"target": []
+		},
+		"trusted host keys": 0,
+		"agent": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"target": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"link port disabled": "false",
+		"ssh service disabled": "false"
+	},
+	"writes": 24
+}

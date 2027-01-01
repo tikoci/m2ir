@@ -1,0 +1,204 @@
+# cspell:ignore centrs ROSSSH mproxy jiffies libumsg nossh resends stepcheck
+# Blind review of S1-romon-ssh and R5-ping-echo. "cap" is the pair of raw captures
+# romon-agent-ether2 and romon-target-ether2 of 20261231T214634Z; times are their
+# clock, UTC. An address is in nova/bin/romon, 7.25.3 x86. The scripts are beside this file.
+---
+reviewer: claude-opus-5-6, blind evidence reviewer
+date: 2026-12-31
+blind-order: >-
+  Control files, step files and scripts were read and my results noted before either
+  report.yaml was opened. Two limits: the diff of candidates.yaml, which states some
+  results, was read before the reports, and the notes were not frozen in a file.
+verdict: ACCEPT WITH CORRECTIONS
+summary: >-
+  The main results hold: /tool/romon/ssh needs a console, hides nearly every failure and
+  ends with its console; port 3 is the same stream as port 4; port 1 echoes; bytes 56 to 59
+  are the datagram id and the piece word. Wrong or not supported: the 4.8 s and the rest of
+  P-s1-lockout, the target's times in P-s1-lost, 8 of 8 in P-s1-ends, `or after interval` in
+  P-r5-failures and the 30 early pings in U-r5-late. The captures already answer U-r5-late.
+
+derivation:
+  s1:
+    transports: "24 cells. 16 without a console refused, 0 frames on port 3; 8 at a console work"
+    refused_login: "8 wrong passwords, each sent to the target and answered; 7 in about 105 ms, the eighth in 1.1 ms, then the agent closes (cap 22:05:49.18 to 22:05:50.85)"
+    failures: "5 causes, 5020 to 5045 ms. Connects at 0, 1, 2, 3 and 4 s when the target's RoMON or the link is off, else no frame"
+    ends: "16 cases: 5 ways, 10 with nothing running and 6 with a command running. Row gone after 56 to 282 ms. First close from the agent 16 of 16"
+    lost: "Streams opened 22:17:47.802, 22:18:28.376 and 22:19:09.193; the link went down under 2 s after each. Quiet ones ended 40.0 s after the open: the bare ack at 10 s got no answer, and 30 s later it is over"
+    typed_key: "one data segment sent 11 times in 3.46 s (22:17:48.346 to 22:17:51.808), given up about 1 s after the last"
+    stream: "step-s1-stream.jsonl: 53 frames, 2536 bytes out and 2480 back, no gap, no wrong acknowledgement, unknown byte 0, id and piece word 0. Both closes carry the two first sequence numbers"
+    idle: "bare acks of both sides at 10.0 and 20.0 s (22:23:40.02 and 22:23:50.02)"
+    long_output: "the cut run: the segment at the stuck ack left the target 7 times, 0.75 to 6.76 s, and reached the agent 0 times; the ack at 10.000 s got the reset"
+    lockout: "see P-s1-lockout"
+  r5:
+    frames: "16 kept frames: type 3, flags 0, length equal to the frame, digest and sequence 0, one hop, no padding. Size 3000: id 3, words 0x0001, 0x05a1, 0x0b43, pieces of 1440, 1440 and 124 bytes"
+    pieces: "cap, agent's end: 931 pieces, every one that is not the last is 1440 bytes; 266321 whole datagrams, all with id and word 0. All pieces belong to pings, none to port 3 or 4"
+    ids: "each router counts for itself, from 0, and starts again at 0 after its RoMON was off. So the first datagram in pieces has id 0 like a whole one"
+    loop: "24 frames in the short loop, 11 port-gone. 5497 frames in the first second of the long one, 1579 and 1578 in a second 9 s later"
+
+s1_claims:
+  - { id: P-s1-console-only, result: holds, evidence: "control-transports.json: REST 1 to 2 ms, API 5 to 7, SSH exec 105 to 108; `frames on port 3` 0 in 16 of 16" }
+  - { id: matrix, result: holds, evidence: "all 24 cells agree with the six rows" }
+  - { id: P-s1-key, result: holds, evidence: "control-login.json: 248 ms with keys; back at the agent after 33 and 32 ms. One try each" }
+  - { id: P-s1-user, result: holds, evidence: "control-login.json: s1-login on the target, one try" }
+  - id: P-s1-host-key
+    result: narrow
+    evidence: "The questions and answers hold. `whatever the target's RoMON id, so there is one entry for all targets` does not follow: one target, one RoMON id, two host keys. U-s1-many-targets says so itself"
+    say: "the entry has the host `::` and not the RoMON id; one target seen"
+  - { id: P-s1-refused, result: holds, evidence: "control-login.json and cap 22:05:49. The eighth was sent and refused, the client did not stop before it. One run in the kept file" }
+  - id: P-s1-command
+    result: narrow
+    evidence: "`a login that fails` raises no error is not shown. The two on-error cases are `:error oops` and an unknown id (control-command.json). No failed login was run under on-error"
+    say: "an error on the target and an unknown id raise no error, one try each"
+  - { id: P-s1-failures, result: holds, evidence: "control-failures.json. Issue 26 asks for a secret mismatch: only a secret on the agent alone was tried, not two different ones or one on the target alone" }
+  - id: P-s1-target-rights
+    result: narrow
+    evidence: "By key it holds, 183 ms. The refusal by password was one try 3 s after another refused login (cap 22:07:28 and 22:07:31), the state of P-s1-lockout, with no control after it. Service disabled and address= were tried with a key only"
+    say: "keep the key result; call the password one a single try"
+  - id: P-s1-shown
+    result: narrow
+    evidence: "`from <agent's id> by romon <agent's id>`: the agent's RoMON id and its ether2 MAC are the same here, 02:46:80:1E:64:E3 (control-ask.json, the agent's own id; Ethernet source in step-r5-frames.jsonl). Which one is shown cannot be told. mproxy.yaml target-view leaves the same point open"
+  - id: P-s1-ends
+    result: wrong
+    evidence: "Counts. `8 of 8` commands is 6 of 6: three ways on two consoles have `a command running` true. `0.06 to 0.29 s` is 0.056 to 0.282. `eight ways` is five ways in eight cases. The finding itself holds"
+    gap: "no positive control for the log line that shows a command went on"
+    add: "the target sends the first close when it refuses the login: control-failures.json, user without ssh by key; cap 22:06:31.5, 22:06:31.9 and 22:07:28.1"
+  - id: P-s1-lost
+    result: wrong
+    evidence: >-
+      `The target's row went after 38 to 40 s in all three` is measured once, 39481 ms with a
+      typed key. In the other two s1.ts first looks after the console has returned (38101 and
+      39604 ms) and finds the row gone already: `rows then` has an empty target. 38343 and 39731 are upper bounds.
+    narrow: "38.1 and 39.6 s come from when the link was cut. The end is 40.0 s after the open, 30.0 s after the first bare ack without an answer, as profiles/romon lost-peer has it. A link cut at another moment gives 30 to 40 s"
+    left_out: "4.5 s for the typed key is not the 5700 ms of lost-peer unacknowledged-data-ms. Same 10 resends, but over 3.46 s and not 4.7"
+  - { id: P-s1-stream, result: holds, evidence: "stepcheck.py on the step file; cap for the idle acks. The step file has the one-line command only" }
+  - id: P-s1-long-output
+    result: narrow
+    evidence: "The numbers hold; the cut run was the second of the three, not the third. The earlier 3 of 3 are cap 22:11:14, 22:11:25 and 22:11:35, reset at 9.998, 9.997 and 10.002 s. One more stream, 22:07:52, ended the same way at 10.008 s; its line count is not known. `in order, none missing` is true in control-stream.json for the run that lost 529 lines"
+    add: "profiles/romon `reset` describes this end; here the last resend was 3.2 s before the reset"
+  - id: P-s1-lockout
+    result: wrong
+    evidence: >-
+      (1) `After 6 over TCP it took 4.8 s` is wrong. The right password worked at 22:34:04.18, and
+      the next two tries with it were refused, 22:34:04.68 and 22:34:13.21; 22:34:21.85 worked.
+      free() made them and does not report them. After the 3 and the 6 through RoMON too,
+      the try about 0.6 s after a right one was refused: 22:32:50.56 and 22:33:47.37.
+      One login that works does not show that it is over.
+      (2) `more than 33 s` was measured while the script itself kept logging in with passwords, two per
+      row. The first try after a pause of 8 s worked both times: 22:32:49.99 and 22:33:46.76. Of the six tries after
+      such a pause in the kept run five worked.
+      (3) `after 3 ... through RoMON or over TCP`: over TCP only 6 were tried.
+      (4) `One wrong password alone did nothing here` holds on a new connection. control-login.json, `a wrong
+      password, then the right one`, has the right one refused on the same connection; after 5 s it worked.
+    holds: "keys and REST went on working, 20 of 20 rows; 2 of 16 for the other user"
+    left_out: "`failures logged` 11, 8 and 2 for 20, 21 and 13 refused logins: most refused ones are not in the target's log"
+    say: "After 3 or more wrong passwords in 2 s the target refuses most right ones over SSH, also of another user, while tries go on. A pause of about 8 s ended it 5 of 6 times. Keys and REST are not affected. Rule and length are open"
+s1_other:
+  - { id: spend, result: holds, evidence: "the eight files add up to 189. The 10 and about 250 cannot be checked" }
+  - id: comparison, how a failure reads
+    result: wrong
+    evidence: "`error codes for refused, unknown or full`. mproxy.yaml failures: 0xfe0006 `timeout` after 5.0 s for every cause that keeps the target out of reach, so unknown is not told from off or down. slots: a full router refuses a direct login by closing the socket without an error, and refuses no connect"
+    say: "0xfe0009 for refused, 0xfe0006 `timeout` for everything out of reach"
+  - id: comparison, several at once
+    result: narrow
+    evidence: "`take 100 sessions each`: mproxy.yaml slots has 300 links opened through one session. The 100 limits direct logins"
+  - id: comparison, verdict
+    result: narrow
+    evidence: "`Its one advantage` contradicts the table: with a key the agent never gets a password of the target, and the target's user needs no winbox policy. `does not outlive the client` was tried with consoles that were closed, not with a client that vanished"
+  - { id: "comparison, other rows", result: holds, evidence: "mproxy.yaml security, link-end by-agent; terminal.yaml romon-link agent-user-needs, target-user-needs, ends" }
+  - { id: "disproven 1, tik4net", result: holds, evidence: "control-login.json, first three cases" }
+  - id: "disproven 2, block each other"
+    result: narrow
+    evidence: "One direction only: wrong ones over TCP, right ones through RoMON. A right password over TCP was never tried (sshPassword in s1.ts gets `wrong` only)"
+  - { id: U-s1-lockout, result: narrow, evidence: "`too many concurrent logins (6)` is in none of the kept transcripts or control files, so it is a memory and not evidence" }
+
+r5_claims:
+  - id: P-r5-ping
+    result: narrow
+    evidence: "Layout, count from 1 and the fixed port of one command hold. `size` 4 to 65535 are the smallest and largest tried, not limits that were found. The agent's own pings of 16000 and more got no answer"
+  - { id: P-r5-echo, result: holds, evidence: "control-answer.json, 11 of 11; 0x80531bf hands port, data and length on unchanged" }
+  - { id: P-r5-pieces, result: holds, evidence: "frames.py, r5check.ts. True for one hop and an Ethernet payload of 1500. Add that each router has its own count, that it starts at 0 and again at 0 after RoMON was off" }
+  - { id: P-r5-join, result: holds, evidence: "control-answer.json, 11 cases and 6 waits. Left out: a whole datagram with the last flag only, with offset 0 and both flags, with bit 2, or with an id is answered too" }
+  - { id: P-r5-size, result: holds, evidence: "control-answer.json, 6 of 6. A ping of size 65535 is 65539 bytes with the ports; no router was seen to join one" }
+  - { id: P-r5-ports, result: holds, evidence: "control-answer.json; each silence was followed by a ping that was answered" }
+  - id: P-r5-failures
+    result: wrong
+    evidence: >-
+      `or after interval` has no case, and what there is speaks against it. In control-loops.json two pings with interval=10ms
+      have received 0; cap 22:16:24.4250 shows the third answered after 0.4 ms and the next ping
+      1.7 ms after it, so the command had ended long before 10 ms.
+      `a secret on one side` was tried on the agent only
+    add: "with a secret on the agent only no data frame left it either"
+  - { id: P-r5-secrets, result: holds, evidence: "6 of 6 frames. 1437 bytes go whole (1441 with the ports), so no piece with a digest was ever seen. 1441 was probably meant" }
+  - id: P-r5-loop
+    result: narrow
+    evidence: "The counts hold. `without an end` is 10 s watched. `from anybody on the link`: the one frame was a copy of the agent's, with its RoMON id and MAC. The rates are this lab's"
+  - { id: P-r5-short-loop, result: holds, evidence: "And better grounded than the report says. The captures hold 33 bursts of port-gone (r5check.ts): 10 or 11 when over within 8.4 ms, 12 or 13 in the four that took 22 to 29 ms. That is the budget of 10 and one more each 10 ms. Two loops at once, 22:14:49, had 11 together, so the budget is the router's and not the port's" }
+r5_other:
+  - { id: spend, result: holds, evidence: "16, 27 and 6 add up to 49" }
+  - { id: lab_limit, result: holds, evidence: "control-ask.json: 61 of 135 is the most" }
+  - { id: static ports, result: holds, evidence: "0x80505f2, 0x8050609 (and 0x7fff), 0x8050636 to 0x8050641, 0x805069c" }
+  - { id: static reject, result: holds, evidence: "0x8050440 to 0x80504bc, 0x8050519 (or 0x8000), 0x8050536 (4 bytes). nv::getJiffies in libumsg.so is times(), 100 a second, so 10 ms is right" }
+  - id: static pieces
+    result: narrow
+    evidence: "0x805223f drops the oldest only when there are more than 256 and then adds one, so 257 can wait. 0x8052372 is right, 1024 pieces. Add 0x8052302 to 0x8052368: a piece that overlaps one that is there is dropped, so the first copy counts"
+  - id: U-r5-late
+    result: wrong
+    evidence: >-
+      The captures answer it: yes. At 22:15:19.6350 the agent sent an ordinary ping from port 15137, the
+      answer came 0.5 ms later, and at 22:15:19.6359 the agent said port-gone for 15137; 10 rounds
+      followed. The 10 port-gone of the run not kept are this one loop. And `30 pings that ended early` is
+      wrong: 28 of the 30 have received 1
+  - { id: correction 1 and 2, result: holds, evidence: "cap 22:12:49 to 22:13:20, short loops in the first run of `answer`; a second run stops at 22:14:48" }
+
+candidates:
+  O-fragment: holds
+  O-ports: holds
+  O-stream-header: "holds; unknown byte 0 in all 660 streams on port 3"
+  O-ping: "narrow: `without an end` is 10 s"
+  O-port-mark: "holds, and the rate has evidence now, see P-r5-short-loop. `not sent in answer to one` is from the code only: no marked frame was sent to a closed port"
+  O-piece-limits: "narrow: 257, not 256. Right as `candidate`"
+
+script_faults:
+  - { file: s1.ts, part: lost, fault: "looks for the target's row only after the console has returned", changes: "two of three times in P-s1-lost" }
+  - { file: s1.ts, part: refused, fault: "its own password logins keep the state up; it stops at the first login that works; free() does not report its tries", changes: "33 s and 4.8 s in P-s1-lockout" }
+  - { file: s1.ts, part: refused, fault: "`failures logged` is read after free() and counts right passwords too; `after, ms` is the start of a row, the password comes 0.7 to 0.9 s later", changes: "how the numbers read" }
+  - { file: s1.ts, part: stream, fault: "`in order, none missing` does not see a missing tail", changes: "reads as whole for 2471 of 3000 lines" }
+  - { file: s1.ts, part: ends, fault: "no positive control for the log line", changes: "nothing found" }
+  - { file: console.ts, part: dataSince, fault: "skips a port-gone for port 3, whose port reads 0x8003", changes: "nothing: the captures have none outside R5" }
+  - { file: r5.ts, part: ask, fault: "1437 with a secret does not make pieces", changes: "pieces with a digest are untested" }
+  - { file: r5.ts, part: loops, fault: "takes received 0 for a ping that ended early, and does not look at the times", changes: "U-r5-late" }
+  - { file: "s1.ts, console.ts, r5.ts", part: all, fault: "changed after the runs: s1.ts and console.ts 14:36, last run 14:34; r5.ts 14:20, ask and loops 14:17 and 14:16", changes: "cannot be told; name it in the reports" }
+  - { file: console.ts, part: where, fault: "none found: no prompt was matched on the wrong text in the kept steps", changes: nothing }
+
+promotion:
+  ready:
+    - "physical/romon.yaml: split unexplained-55 into byte 55 (still unexplained), u16 datagram id at 56 and u16 piece word at 58: bit 0 piece, bit 1 last, bits 3 to 15 the offset in bytes. Ports only where the offset is 0"
+    - "profile: port 1 ping and its echo; u32 count from 1, then zeros"
+    - "profile: port 3 SSH, payload segment, plain SSH from the first data segment"
+    - "profile: the mark 0x8000 in a source port, ignored in a destination port; the target sends it too, for ports nobody has"
+  narrow_first:
+    - "piece size 1440: for one hop and an Ethernet payload of 1500. Bit 2 of the word had no effect in one frame; call it unexplained"
+    - "datagram id: a count of each router from 0, for datagrams in pieces only; so an id of 0 does not mean whole"
+    - "port-gone limits: a budget of 10 for the whole router, one more each 10 ms. From the code, and 33 bursts of 10 to 13 fit it. Cite the raw captures, as the kept file has one loop"
+    - "echo loop: one datagram from port 1 to port 1 went on for the 10 s it was watched, until RoMON was switched off at one router. No rate"
+    - "short loop: an ordinary ping can start it, seen once"
+    - "lost-peer unacknowledged-data-ms 5700: 4.5 s on port 3 with the same 10 resends. Give the count, and the time as a range"
+  not_yet:
+    - "256 unfinished datagrams, 1024 pieces, the multiple of 8, no timer: read, not tried"
+    - "pieces with a digest, over more than one hop, or on a stream"
+    - "ping size limits, and a timeout after `interval`"
+    - "anything about the lockout beyond the sentence under P-s1-lockout"
+    - "one known-hosts entry for all targets"
+
+open_questions:
+  - "What the target counts in the lockout. A clean test: n wrong ones, one pause, one right one, and nothing else in between"
+  - "When the target drops the row of a lost session that has output waiting"
+  - "Whether a second target is asked about, or taken for the first with another key"
+  - "Two different secrets, and a secret on the target only, with /tool/romon/ssh"
+  - "What a ping with interval=10ms waits for"
+
+not_checked:
+  - "check-redaction.ts was not run, as it opens secrets.json. Run it on this directory too. No full fingerprint is in the two proof directories"
+  - "SSH over TCP is not in these captures, only ether2"
+  - "commands, spend and tries of runs that were not kept"
+attestation: "Offline only. No router, git or GitHub change, nothing written outside this directory and the scratch directory, no secret or key opened."

@@ -1,0 +1,231 @@
+{
+	"cases": [
+		{
+			"case": "one ping from a port the agent does not have",
+			"first": [
+				{
+					"from": "agent",
+					"bytes": 82,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 4660,
+					"destination": 1,
+					"payload": "01080f161d242b32"
+				},
+				{
+					"from": "target",
+					"bytes": 82,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 1,
+					"destination": 4660,
+					"payload": "01080f161d242b32"
+				},
+				{
+					"from": "agent",
+					"bytes": 74,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 37428,
+					"destination": 1,
+					"payload": ""
+				},
+				{
+					"from": "target",
+					"bytes": 74,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 1,
+					"destination": 37428,
+					"payload": ""
+				},
+				{
+					"from": "agent",
+					"bytes": 74,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 37428,
+					"destination": 1,
+					"payload": ""
+				},
+				{
+					"from": "target",
+					"bytes": 74,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 1,
+					"destination": 37428,
+					"payload": ""
+				}
+			],
+			"in one second, before": {},
+			"in the first second": {
+				"data frames": 24,
+				"from the first to the last, ms": 6
+			},
+			"in one second, 9 s after it": {}
+		},
+		{
+			"case": "after RoMON off and on at the agent",
+			"in one second": {}
+		},
+		{
+			"case": "one ping from port 1",
+			"first": [
+				{
+					"from": "agent",
+					"bytes": 82,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 1,
+					"destination": 1,
+					"payload": "01080f161d242b32"
+				},
+				{
+					"from": "target",
+					"bytes": 82,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 1,
+					"destination": 1,
+					"payload": "01080f161d242b32"
+				},
+				{
+					"from": "agent",
+					"bytes": 82,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 1,
+					"destination": 1,
+					"payload": "01080f161d242b32"
+				},
+				{
+					"from": "target",
+					"bytes": 82,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 1,
+					"destination": 1,
+					"payload": "01080f161d242b32"
+				},
+				{
+					"from": "agent",
+					"bytes": 82,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 1,
+					"destination": 1,
+					"payload": "01080f161d242b32"
+				},
+				{
+					"from": "target",
+					"bytes": 82,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"source": 1,
+					"destination": 1,
+					"payload": "01080f161d242b32"
+				}
+			],
+			"in one second, before": {},
+			"in the first second": {
+				"data frames": 5497,
+				"from the first to the last, ms": 1009
+			},
+			"in one second, 9 s after it": {
+				"agent 1->1, 8 bytes": 1579,
+				"target 1->1, 8 bytes": 1578
+			}
+		},
+		{
+			"case": "after RoMON off and on at the agent",
+			"in one second": {}
+		},
+		{
+			"case": "10 pings with interval=10ms",
+			"received": [
+				"1",
+				"1",
+				"0",
+				"1",
+				"1",
+				"1",
+				"1",
+				"0",
+				"1",
+				"1"
+			],
+			"port-gone frames of the agent": 0,
+			"in one second after": {}
+		},
+		{
+			"case": "10 pings with interval=20ms",
+			"received": [
+				"1",
+				"1",
+				"1",
+				"1",
+				"1",
+				"1",
+				"1",
+				"1",
+				"1",
+				"1"
+			],
+			"port-gone frames of the agent": 0,
+			"in one second after": {}
+		},
+		{
+			"case": "10 pings with interval=50ms",
+			"received": [
+				"1",
+				"1",
+				"1",
+				"1",
+				"1",
+				"1",
+				"1",
+				"1",
+				"1",
+				"1"
+			],
+			"port-gone frames of the agent": 0,
+			"in one second after": {}
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true
+		},
+		"link port disabled": "false"
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true
+		},
+		"link port disabled": "false"
+	},
+	"writes": 6
+}

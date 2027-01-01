@@ -1,0 +1,200 @@
+{
+	"cases": [
+		{
+			"case": "a key typed after it",
+			"steps": [
+				{
+					"did": "x",
+					"ms": 4467,
+					"at": "agent",
+					"text": "Welcome back!\n[s1-lost@romon-agent] >"
+				}
+			],
+			"rows then": {
+				"agent": [
+					"s1-lost winbox",
+					"s1-lost winbox"
+				],
+				"target": [
+					"s1-lost-key ssh by-romon"
+				]
+			},
+			"row gone from the target after, ms": 39481,
+			"port 3": {
+				"agent data": 11
+			}
+		},
+		{
+			"case": "a command that prints every 200 ms",
+			"steps": [
+				{
+					"did": ":for i from=1 to=300 do={:put $i; :delay 200ms}",
+					"ms": 1511,
+					"at": "none",
+					"text": ":for i from=1 to=300 do={:put $i; :delay 200ms}\n[s1-lost-key@romon-target] > :for i from=1 to=300 do={:put $i; :delay 200ms}\n1\n2\n3\n4\n5\n6\n7\n8"
+				},
+				{
+					"did": "the link went down",
+					"ms": 38101,
+					"at": "agent",
+					"text": ":for i from=1 to=300 do={:put $i; :delay 200ms}\n[s1-lost-key@romon-target] > :for i from=1 to=300 do={:put $i; :delay 200ms}\n1\n2\n3\n4\n5\n6\n7\n8\n9\nWelcome back!\n[s1-lost@romon-agent] >"
+				}
+			],
+			"rows then": {
+				"agent": [
+					"s1-lost winbox",
+					"s1-lost winbox"
+				],
+				"target": []
+			},
+			"row gone from the target after, ms": 38343,
+			"port 3": {
+				"agent data": 1,
+				"target ack": 1,
+				"target data": 11,
+				"agent ack": 13
+			}
+		},
+		{
+			"case": "nothing typed or printed",
+			"steps": [
+				{
+					"did": "the link went down",
+					"ms": 39604,
+					"at": "agent",
+					"text": ":DD user=s1-lost-key\n  ěH\n     \u000b\n<banner>\n  MikroTik RouterOS 7.25.3 (c) 1999-2026       https://www.mikrotik.com/\nPress F1 for help\n[s1-lost-key@romon-target] > \nWelcome back!\n[s1-lost@romon-agent] >"
+				}
+			],
+			"rows then": {
+				"agent": [
+					"s1-lost winbox",
+					"s1-lost winbox"
+				],
+				"target": []
+			},
+			"row gone from the target after, ms": 39731,
+			"port 3": {
+				"agent ack": 2
+			}
+		}
+	],
+	"before": {
+		"users": [
+			0,
+			0
+		],
+		"public keys": [
+			0,
+			0
+		],
+		"private keys": [
+			0,
+			0
+		],
+		"files": [
+			0,
+			0
+		],
+		"sessions": {
+			"agent": [],
+			"target": []
+		},
+		"trusted host keys": 0,
+		"agent": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"target": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"link port disabled": "false",
+		"ssh service disabled": "false"
+	},
+	"after": {
+		"users": [
+			0,
+			0
+		],
+		"public keys": [
+			0,
+			0
+		],
+		"private keys": [
+			0,
+			0
+		],
+		"files": [
+			0,
+			0
+		],
+		"sessions": {
+			"agent": [],
+			"target": []
+		},
+		"trusted host keys": 0,
+		"agent": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"target": {
+			"ssh": {
+				"ciphers": "auto",
+				"forwarding-enabled": "no",
+				"host-key-size": "2048",
+				"host-key-type": "ed25519",
+				"known-hosts-trusted-subnets": "",
+				"known-hosts-validation": "true",
+				"password-authentication": "yes-if-no-key",
+				"publickey-authentication-options": "none",
+				"strong-crypto": "false"
+			},
+			"romon": {
+				"enabled": "true",
+				"without secrets": true
+			}
+		},
+		"link port disabled": "false",
+		"ssh service disabled": "false"
+	},
+	"writes": 24
+}

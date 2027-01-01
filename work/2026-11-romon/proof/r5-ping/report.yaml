@@ -1,0 +1,54 @@
+# cspell:ignore npk
+complete: true
+date: 2026-12-31
+worker: coordinator
+leg: R5-ping-echo
+verdict: "COMPLETE 49w+0r in the kept files, reviewed blind and accepted with corrections (proof/s1-r5-reviewer): RoMON ping is an echo service on port 1 of the target. A datagram over 1444 bytes travels in pieces, whose two header words are grounded. The top bit of a port marks a message about it"
+spend: { approved: "none set, own CHRs", spent: "49w+0r in the kept runs (ask 16, answer 27, loops 6), about 50w for runs that were replaced" }
+tooling:
+  script: "r5.ts ask | answer | loops, on harness/leg.ts; captures.ts reads the raw capture of the lab, runs not kept and S1 included, for control-captures.json; frames of our own go in with harness/inject.py"
+  shape: "ask: the agent's own /tool/romon/ping, read at both ends of the link. answer and loops: copies of a ping of the agent with other ports, payloads and piece words, written to the target's end. In `answer` the agent's RoMON is off, so that only the target speaks"
+  validation: "the commands each part declares passed centrs explain (explain-*.json); enabled, secrets and the link port read back equal to the start"
+coverage: "one agent and one target, x86 CHRs, RouterOS 7.25.3 both, one hop, one Mac"
+lab_limit: "the link is a pair of Unix datagram sockets with 4 KB buffers, which drops bursts. The agent's own pings of 16000 bytes and more never got through; at most 61 of 135 frames arrived. Datagrams of that size were tested with frames of our own, 2 ms apart"
+static:
+  method: "llvm-objdump of nova/bin/romon, 7.25.3 x86 (sha256 7014fc6d..., as in source-inventory.yaml)"
+  reads:
+    ports: "0x80505f2 takes the destination port without its top bit. For a port nobody has, 0x8050636 looks at the source port: with the top bit set it only logs `PORT_REJECTED to unknown port`, else it rejects"
+    reject: "0x805042a answers with the missing port and 0x8000 as the source port and no payload. It has a budget of 10, one more for each 10 ms that passed, and drops the message when it is empty (0x8050440 to 0x80504bc)"
+    pieces: "0x80520fb: bit 0 of the word at 58 says piece, bit 1 last, the rest is the offset. A piece with offset 0 and the last bit is taken as whole. A piece that is not the last and has a length that is no multiple of 8 is dropped (0x805215b), so is an empty one. A piece that overlaps one that is there is dropped, so the first copy counts (0x8052302 to 0x8052368). Up to 1024 pieces a datagram; with more than 256 unfinished datagrams the oldest goes before one is added (0x805223f), so 257 can wait. No timer was found there. Unfinished ones are kept by sender id and datagram id"
+proven:
+  - "P-r5-ping: a ping is a data frame to port 1 from a port of the agent's choice, the same for all pings of one command. Its payload is a u32 that counts from 1 and then zeros; `size` is the length of the payload, 32 if not given; 4 and 65535 were the smallest and largest tried. The answer has the ports swapped and the same payload. The CLI counts `seq` from 0 (ask, step-r5-frames.jsonl)"
+  - "P-r5-echo: the target sends back whatever it got: payloads of 0, 1, 3, 4, 8 and 40 bytes that are not zeros came back as sent, also from the ports 0, 3, 0x7fff, 0x8000 and 0x9234 (answer)"
+  - "P-r5-pieces: up to 1444 bytes with the ports a datagram goes whole, in a frame of 1514 bytes. From 1445 on it goes in pieces of 1440 bytes, frames of 1510. Bytes 56 and 57 are the datagram id, 58 and 59 the offset with the flags 1, piece, and 2, last. Only the first piece has the ports. A router sends whole datagrams with 0 in both words; the id counts up from 0 for those in pieces only, so the first of them has 0 too. Each router has its own count (ask, sizes 1440, 1441, 2876, 2877 and 3000)"
+  - "P-r5-join: the target joined three pieces in order, with the last one first, with the middle one last, and with the first one sent twice, and answered once each. The pieces of two datagrams sent mixed got two answers; both datagrams had the same bytes, so a piece in the wrong one would not show. With the middle or the last piece missing it did not answer. It took as whole a frame with offset 0 and both flags, the last flag only, bit 2, or an id. A last piece that came up to 2.5 s after the others still completed the datagram, the longest wait tried (answer)"
+  - "P-r5-size: datagrams of 16000 to 65535 bytes, ports included, in up to 46 pieces, came back whole and as sent (answer)"
+  - "P-r5-ports: of the ports 0 to 16, 100 and 0x7fff only 1, 3 and 4 did not get port-gone. Port 1 echoed; 3 and 4 said nothing to a segment type that does not exist. The top bit of the destination is ignored: 0x8001 echoes like 1, 0x8003 is silent like 3 (answer)"
+  - "P-r5-failures: an unknown id, the agent's own id, RoMON off on the target, the link down and a secret on the agent only all look the same with the default interval: the row has status `timeout` after 1 s, and the command ends without an error. Only RoMON off on the agent is an error, `failure: RoMON not running`. For the two ids and with the secret no data frame left the agent (ask)"
+  - "P-r5-secrets: with a secret on both sides pings of 32 and 1437 bytes work and every frame's digest fits. Both go whole, so a piece with a digest was not seen (ask)"
+  - "P-r5-loop: one datagram from port 1 to port 1 makes two routers echo it to each other: 5497 frames in the first second, still 3157 in a second 9 s later, until RoMON was switched off and on at one of them. It was watched for 10 s. In the code we found no stop condition in the echo path. It took one frame, a copy of a ping of the agent with other ports, written to the link without a secret set (loops)"
+  - "P-r5-short-loop: an answer to a port the agent does not have starts a shorter one: the agent says port-gone to port 1, the target echoes that, and the agent says it again. The capture has 33 of them, 10 or 11 port-gone when over within 8.4 ms, 12 or 13 in the three that took 22 to 26 ms, and besides them one single port-gone. That is the budget in the code, 10 and one more each 10 ms (loops, control-captures.json)"
+  - "P-r5-late: an ordinary /tool/romon/ping from the agent to the target can start it. One was answered after 0.5 ms and the agent said port-gone for its port 0.4 ms later, 10 frames. Seen once in the whole capture (control-captures.json)"
+unresolved:
+  - "U-r5-interval: what a ping with interval=10ms waits for. Two of ten had received 0; at least one of them was answered after 0.4 ms"
+  - "U-r5-limits: the least and largest `size`, and whether a router joins the 65539 bytes that size=65535 makes"
+  - "U-r5-forget: how long a router keeps pieces of a datagram that is never finished. From the code, until 257 newer ones wait unfinished too; those that get complete do not count"
+  - "U-r5-fragment-stream: whether a stream ever sends pieces. Segments were 1430 bytes at most, which fits a frame. Next: R6"
+  - "U-r5-hops: where a router cuts when the way has more hops, and whether one on the way joins pieces. Next: R4"
+  - "U-r5-policy: which policy /tool/romon/ping needs, not tried"
+  - "U-r5-versions: 7.25.3 on both ends only"
+corrections:
+  - "Blind review (fresh-context subagent, user yes on 2026-12-31): ACCEPT WITH CORRECTIONS, proof/s1-r5-reviewer, kept as written. Changed above: a late answer does start the short loop; no timeout after `interval` was seen; how many unfinished datagrams wait; and what was watched of the endless loop. We checked these in the capture with captures.ts. Codex counted 32 bursts of 10 to 13; control-captures.json has 33 and a single one. captures.ts counts 826 pieces of the agent; the review's 931 are those of both routers"
+  - "r5.ts has a later time than the runs of ask and loops: `answer` was rewritten after them and then run"
+  - "The first run of `answer` had the agent's RoMON on and had started the endless loop by its own case `from port 1`; every later case was measured in it. Not kept. It is now a part of its own that ends each loop"
+  - "In the next run a last piece after 1000 ms got no answer, and the control after it neither: the target had forgotten the way to the router that was off. The script now renews that way and checks after each silence that it was still known"
+notes:
+  - "For a client that speaks the overlay itself: never answer a datagram from a port with the top bit set, never echo to port 1, and take a ping's answer by port and count"
+  - "step-r5-frames.jsonl has whole frames without a secret; their payloads are zeros but for the count"
+evidence_paths:
+  - work/2026-11-romon/proof/r5-ping/control-captures.json
+  - work/2026-11-romon/proof/r5-ping/control-ask.json
+  - work/2026-11-romon/proof/r5-ping/control-answer.json
+  - work/2026-11-romon/proof/r5-ping/control-loops.json
+  - work/2026-11-romon/proof/r5-ping/step-r5-frames.jsonl
+vm_state: "same lab as S1, removed after it"

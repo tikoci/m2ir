@@ -79,7 +79,8 @@ describe("romon stream ends", () => {
 			expect([f.type, f.link]).toEqual(["data", answer?.link]);
 		expect(logout?.link).not.toBe(answer?.link);
 		const waited = (logout?.tMs ?? 0) - (rest[0]?.tMs ?? 0);
-		expect(Math.abs(waited - lostPeer["unacknowledged-data-ms"])).toBeLessThan(
+		const seen = lostPeer["unacknowledged-data"].find((s) => s.port === winbox);
+		expect(Math.abs(waited - (seen?.["gave-up-after-ms"] ?? 0))).toBeLessThan(
 			150,
 		);
 	});
