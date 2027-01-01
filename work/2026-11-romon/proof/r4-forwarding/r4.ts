@@ -250,10 +250,8 @@ async function relay(report: Report): Promise<void> {
 async function secrets(report: Report): Promise<void> {
 	await useIds();
 	const { S1, S2 } = SECRETS;
-	onRestore(async () => {
-		for (const m of Object.values(routers))
-			await write(m, "POST", ROMON, { secrets: "" });
-	});
+	for (const m of Object.values(routers))
+		onRestore(() => write(m, "POST", ROMON, { secrets: "" }));
 	const lists = async (a: string, m: string, t: string) => {
 		for (const [r, v] of [[agent, a], [middle, m], [target, t]] as const)
 			await write(r, "POST", ROMON, { secrets: v });
@@ -523,6 +521,7 @@ async function paths(report: Report): Promise<void> {
 	};
 	await until("1000 on the agent's direct port", "l1", cost("1000"));
 	await until("and 100 again", "l3", cost("100"));
+	onRestore(() => link(target, "ether3", true));
 	await until("the direct link down at the target", "l1", () => link(target, "ether3", false));
 	await until("and up again", "l3", () => link(target, "ether3", true));
 }

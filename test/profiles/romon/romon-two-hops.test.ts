@@ -128,12 +128,37 @@ describe("romon data over two hops", () => {
 	});
 
 	test("a whole datagram of the limit is not cut", async () => {
+		interface Sent {
+			from: string;
+			bytes: number;
+			offset: number;
+			flags: number;
+		}
 		const { cases } = (await Bun.file(
 			repoPath("work/2026-11-romon/proof/r4-forwarding/control-hops.json"),
-		).json()) as { cases: { case: string; l1?: { piece?: unknown }[] }[] };
+		).json()) as {
+			cases: ({ case: string } & Partial<Record<"l1" | "l2", Sent[]>>)[];
+		};
 		const { whole } = sentOver(2);
 		const at = cases.find((c) => c.case === `ping of ${whole - 4}`);
-		expect(at?.l1?.length).toBe(2);
+		// Ethernet and RoMON headers, two hops and the padding.
+		const bytes = 60 + 2 * 10 + 2 + whole;
+		const sent = (from: string) => ({ from, bytes, offset: 0, flags: 0 });
+		for (const [link, answerer] of [
+			["l1", "middle.ether2"],
+			["l2", "target.ether2"],
+		] as const)
+			expect(
+				at?.[link]?.map(({ from, bytes, offset, flags }) => ({
+					from,
+					bytes,
+					offset,
+					flags,
+				})),
+			).toEqual([
+				sent(link === "l1" ? "agent.ether2" : "middle.ether3"),
+				sent(answerer),
+			]);
 	});
 });
 
@@ -243,8 +268,12 @@ test("a port with a secret shuts between the last answer and the first silence",
 			repoPath(`work/2026-11-romon/proof/r4-forwarding/${run}.json`),
 		).json()) as { cases: { changes?: Record<string, number>[] }[] };
 		const changes = cases[0]?.changes ?? [];
-		const open = changes.filter((c) => c[own]).map((c) => c[after] ?? 0);
-		const shut = changes.filter((c) => c[own] === 0).map((c) => c[after] ?? 0);
+		const times = (answers: number) =>
+			changes
+				.filter((c) => c[own] === answers)
+				.map((c) => c[after] ?? Number.NaN);
+		const [open, shut] = [times(2), times(0)];
+		expect([open.length, shut.length]).toEqual([2, 2]);
 		const limit = profile.authentication["hello-timeout-ms"] / 1000;
 		expect(Math.max(...open)).toBeLessThan(limit);
 		expect(Math.min(...shut)).toBeGreaterThan(limit);

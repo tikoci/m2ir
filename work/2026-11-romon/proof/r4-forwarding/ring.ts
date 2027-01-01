@@ -241,11 +241,9 @@ export async function useIds(): Promise<void> {
 			{ id: NO_ID },
 		);
 }
-/** A RoMON port row of ours, by interface. Removed in restore(). */
+/** The RoMON port rows of ours, by router and interface. */
 const rows = new Map<string, string>();
-onRestore(async () => {
-	for (const key of [...rows.keys()]) await dropPort(key);
-});
+/** Add or change a port row. Each added one has a step of its own in restore(). */
 export async function setPort(
 	m: Machine,
 	nic: string,
@@ -254,18 +252,20 @@ export async function setPort(
 	const key = `${m.name} ${nic}`;
 	const id = rows.get(key);
 	if (id) return write(m, "POST", `${PORTS}/set`, { numbers: id, ...body });
+	const known = new Set((await m.rows(PORTS)).map((r) => r[".id"]));
+	onRestore(async () => {
+		// By interface, so a row whose reply was lost is found too.
+		for (const r of await m.rows(PORTS))
+			if (r["interface"] === nic && !known.has(r[".id"]))
+				await write(m, "DELETE", `${PORTS}/${r[".id"]}`);
+		rows.delete(key);
+	});
 	const reply = (await m.rest.rest("PUT", PORTS, {
 		interface: nic,
 		...body,
 	})) as Row;
 	spent.writes++;
 	rows.set(key, reply[".id"] ?? "");
-}
-async function dropPort(key: string): Promise<void> {
-	const m = Object.values(routers).find((r) => key.startsWith(`${r.name} `));
-	if (!m) throw new Error(`r4: no router for ${key}`);
-	await write(m, "DELETE", `${PORTS}/${rows.get(key)}`);
-	rows.delete(key);
 }
 export const link = (m: Machine, nic: string, up: boolean) =>
 	write(m, "POST", "/interface/set", {

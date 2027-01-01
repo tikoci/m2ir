@@ -4,8 +4,8 @@ date: 2026-12-31
 worker: coordinator
 leg: S1-romon-ssh
 issue: 26
-verdict: "COMPLETE 189w+0r in the kept files, reviewed blind and accepted with corrections (proof/s1-r5-reviewer): /tool/romon/ssh is an SSH client for a person at a console of the agent. REST, the native API and SSH exec refuse it before anything is sent. On a console it works by key or password, asks about the host key, tells almost no failure from another, and always comes back to the agent's prompt"
-spend: { approved: "none set, own CHRs", spent: "189w+0r in the kept runs (transports 15, login 30, refused 17, command 17, failures 47, lost 24, ends 24, stream 15; later secrets 29), 10w for the lab, about 250w for runs that were replaced and tries by hand" }
+verdict: "COMPLETE 218w+0r in the kept files, reviewed blind and accepted with corrections (proof/s1-r5-reviewer): /tool/romon/ssh is an SSH client for a person at a console of the agent. REST, the native API and SSH exec refuse it before anything is sent. On a console it works by key or password, asks about the host key, tells almost no failure from another, and always comes back to the agent's prompt"
+spend: { approved: "none set, own CHRs", spent: "218w+0r in the kept runs (transports 15, login 30, refused 17, command 17, failures 47, lost 24, ends 24, stream 15, and secrets 29 after the review), 10w for the lab, about 250w for runs that were replaced and tries by hand" }
 tooling:
   script: "s1.ts, one part per run, on harness/leg.ts and console.ts, which holds the consoles, the dialog with the prompts and the reader of the port 3 stream; ask.sh gives ssh a password"
   shape: "each part has users of its own name on both routers. The throwaway keys are made on the lab Mac; the agent gets its private key as a file for the import, and both are removed at the end. Before and after are equal in every kept file; the comparison leaves out the target's host key, which `login` makes anew on purpose"

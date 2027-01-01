@@ -591,10 +591,8 @@ async function secrets(report: Report): Promise<void> {
 		["the same secret on both", one, one],
 		["none, again", "", ""],
 	];
-	onRestore(async () => {
-		for (const m of [agent, target])
-			await write(m, "POST", romon, { secrets: "" });
-	});
+	for (const m of [agent, target])
+		onRestore(() => write(m, "POST", romon, { secrets: "" }));
 	for (const [case_, a, t] of CASES) {
 		await write(agent, "POST", romon, { secrets: a });
 		await write(target, "POST", romon, { secrets: t });

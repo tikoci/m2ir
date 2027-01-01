@@ -94,6 +94,7 @@ budgets_approved_vs_spent:
   S1-secrets: {approved: "none set, own CHRs", spent: "39w+0r, 10w of them the lab", result: "a secret on the target only, two different ones, the same one; proof/s1-ssh/control-secrets.json"}
   R4-forwarding: {approved: "110w", spent: "about 250w+0r, 162w of them in the kept files", result: "two hops and a ring of three: header, hops, records, secrets, hello timeout, choice of ways, links that move; proof/r4-forwarding/report.yaml"}
   R4-review-and-promotion: {approved: "0w+0r", spent: "0w+0r", result: "accepted with corrections; proof/r4-reviewer"}
+  PR37-coderabbit-cleanup: {approved: "none set, own CHRs", spent: "about 75w+0r on a lab of its own, 12w of them the setup", result: "r4.ts paths with a lost reply and with a ping that fails while a link is down, both restored; paths and secrets as before, 17w and 28w, not kept"}
   PR29-coderabbit-order: {approved: "none set, own CHRs", spent: "14w+0r", result: "r3.ts and w2.ts, shortened, with and without a final read-back that fails: only failed-* files when it does"}
   TOTAL: {approved: "695w+1r", spent: "709w+2r", note: "up to R3, without the three reruns"}
 counts_now:
@@ -127,6 +128,7 @@ since_r4:
   - "The old lost-peer rule, 30 s after the first ack without an answer, was ours from W3 and S1, and both their streams fit it by chance. Their reports point to R4 now."
   - "An end asks for its ways about every 21.5 s, and discover makes it ask at once. A part that breaks a way must say where in that period it is, or its answer is luck (r4.ts overTheMiddle)."
   - "A dead link's logout is data on the others. For a silent link, end all others at the target first (r4.ts endLinks)."
+  - "CodeRabbit on PR 37: 7 minor findings, all valid and fixed. Four were about restore steps: one step for several routers or rows stops at the first that fails, and a row whose reply was lost was not removed. The same fault in `secrets` of r4.ts is fixed too. Two tests could pass without evidence, and the write total of S1 lacked the secrets part. s1.ts was not run again."
   - "For a next lab with three routers: one secret on the near link alone, to see what the middle router does with a frame it cannot pass on; a request over two hops with record 2 of the middle router; two ways with equal sums."
   - "Issue 26: the cells with two secrets are done and reviewed, and its 6.49.23 target is in issue 36. It can be closed when PR 37 is merged."
 since_s1:
