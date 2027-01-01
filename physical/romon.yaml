@@ -23,7 +23,8 @@ scope:
   versions-observed: ["7.25.3"]
   notes: |
     Untagged frames between x86_64 CHRs, with and without RoMON secrets: pings,
-    SSH and WinBox streams over one hop, pings and WinBox streams over two. The
+    SSH and WinBox streams over one hop, pings and WinBox streams over two, and
+    streams between a CHR and a node of our own. The
     only frames with three hops were discovery frames in a ring, not checked
     against this grammar. None had trailing Ethernet padding.
 
@@ -43,6 +44,12 @@ evidence:
     ref: "grawity/wireshark-romon, rom.txt and the Lua dissectors: the first map of the header, the hops and the records"
     url: "https://github.com/grawity/wireshark-romon"
 revision-history:
+  - date: 2027-01-01
+    belief: "the u16 before each cost of a route entry is unexplained, and not to be called an MTU"
+    outcome: superseded
+    evidence:
+      - source: sample
+        ref: "work/2026-11-romon/proof/r6-stream/control-size.json: six values of our own in a-mtu were the `l2mtu` of /tool/romon/discover and set where the router cuts"
   - date: 2027-01-01
     belief: "offset 56 of a discovery frame is the hop count once more"
     outcome: superseded
@@ -133,11 +140,11 @@ structure:
     seq:
       - { name: node, encoding: mac48 }
       - { name: a-interface-id, encoding: u32be, role: "the same number as in a hop" }
-      - { name: a-unexplained-10, encoding: bytes, size: 2, unexplained: true }
+      - { name: a-mtu, encoding: u16be }
       - { name: a-cost, encoding: u16be }
       - { name: a-mac, encoding: mac48 }
       - { name: b-interface-id, encoding: u32be }
-      - { name: b-unexplained-24, encoding: bytes, size: 2, unexplained: true }
+      - { name: b-mtu, encoding: u16be }
       - { name: b-cost, encoding: u16be }
       - { name: b-mac, encoding: mac48 }
   # The payload on ports that profiles/romon lists with `payload: segment`.
@@ -222,7 +229,6 @@ unexplained:
   observed:
     hello.unexplained-42: "different in each of 242 hellos; zero in the committed frames because the value might derive from the secret"
     unexplained-57: "zero in every discovery frame"
-    route-entry.a-unexplained-10: "1500 on a filled side; 0 after the interface MTU changed or the interface was disabled, and still 0 after that was undone. The same at b. Do not call it an MTU or L2MTU"
     segment.unexplained-1: "0 in every segment"
   open: "Claims about these bytes from reading the romon binary are in work/2026-11-romon/candidates.yaml (overlay)."
   evidence:

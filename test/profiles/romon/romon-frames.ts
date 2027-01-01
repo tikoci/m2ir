@@ -1,3 +1,4 @@
+// cspell:ignore srtt resends
 // Schema-driven RoMON frame decoder for the tests.
 //
 // It knows how to walk physical/romon.yaml and nothing about RoMON itself:
@@ -78,6 +79,13 @@ export const profile = readYaml<{
 	layouts: Scoped & { rows: Layout[] };
 	datagrams: Scoped & {
 		sent: { hops: number; "whole-up-to": number; "piece-bytes": number }[];
+		receive: {
+			limits: {
+				pieces: number;
+				unfinished: number;
+				"piece-multiple-of": number;
+			};
+		};
 	};
 	ports: Record<string, Scoped & { name: string; payload: string }>;
 	"segment-types": Record<string, Scoped & { name: string; data?: string }>;
@@ -92,7 +100,22 @@ export const profile = readYaml<{
 			"unacknowledged-data": { port: number; "gave-up-after-ms": number }[];
 		};
 		"port-gone": { "source-port-offset": number; payload: string };
-		"ack-ranges": { "most-seen": number };
+		"ack-ranges": { max: number };
+		"setup-and-close": { sends: number; "every-ms": number };
+		resend: {
+			sends: number;
+			"srtt-at-first-ms": number;
+			"wait-after-send-n": string;
+			"srtt-update": string;
+		};
+		limits: {
+			"send-while-in-flight-below": number;
+			"receive-ahead": number;
+		};
+		"segment-size": {
+			"path-mtu-less": Record<string, number>;
+			"never-below": number;
+		};
 	};
 }>("profiles/romon/profile.yaml");
 

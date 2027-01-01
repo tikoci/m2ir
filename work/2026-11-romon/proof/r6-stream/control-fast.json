@@ -1,0 +1,85 @@
+{
+	"cases": [
+		{
+			"case": "no ack more after 5000 bytes that were acknowledged at once",
+			"most sends of one segment": 10,
+			"ms between": [
+				12,
+				88,
+				132,
+				100,
+				283,
+				539,
+				1007,
+				992,
+				1004
+			],
+			"ms from the first to the last": 4158,
+			"an ack after that gets": [
+				"reset",
+				"reset"
+			]
+		},
+		{
+			"case": "no ack more after 20000 bytes that were acknowledged at once",
+			"most sends of one segment": 9,
+			"ms between": [
+				12,
+				83,
+				139,
+				170,
+				240,
+				533,
+				1003,
+				1005
+			],
+			"ms from the first to the last": 3185,
+			"an ack after that gets": [
+				"reset",
+				"reset"
+			]
+		},
+		{
+			"case": "no ack more after 100000 bytes that were acknowledged at once",
+			"most sends of one segment": 7,
+			"ms between": [
+				19,
+				82,
+				5,
+				47,
+				138,
+				495
+			],
+			"ms from the first to the last": 785,
+			"an ack after that gets": [
+				"reset",
+				"reset"
+			]
+		}
+	],
+	"before": {
+		"lab-agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		},
+		"lab-target": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		}
+	},
+	"after": {
+		"lab-agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		},
+		"lab-target": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		}
+	},
+	"writes": 0
+}

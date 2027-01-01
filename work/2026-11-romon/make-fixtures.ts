@@ -1164,3 +1164,15 @@ write(
 	},
 	jsonl<object>(`${W5}/step-w5-streams.jsonl`),
 );
+write(
+	"fixtures/romon/7.25.3-stream-engine.jsonl",
+	{
+		...lab,
+		lab: "one x86_64 CHR, the target, and a RoMON node of our own on its link, without RoMON secrets; the node's ids start with 02:99:99",
+		report: `${HERE}/r6-stream/report.yaml`,
+		note: "whole Ethernet frames of streams to port 3 of the target, where SSH speaks first. Every byte after the second of a data segment is written as 00; acks are as sent. tMs counts from the first frame of a scene, when the node sent or got it. The last scenes are one segment each, in its pieces",
+	},
+	["setup", "resend", "arrive", "close", "size"].flatMap((part) =>
+		jsonl<object>(`r6-stream/step-r6-${part}.jsonl`),
+	),
+);

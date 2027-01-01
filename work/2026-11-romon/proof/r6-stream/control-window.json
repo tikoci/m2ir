@@ -1,0 +1,88 @@
+{
+	"cases": [
+		{
+			"case": "every segment acknowledged at once",
+			"segments, and sent again": [
+				611,
+				0
+			],
+			"lines received": 1500
+		},
+		{
+			"case": "1.5 s without an ack",
+			"bytes past the acknowledged one": 65580,
+			"segments in that time, sent again or not": 373,
+			"lines received": 1500,
+			"ended by": "us"
+		},
+		{
+			"case": "1.5 s with acks that stand still and name the rest in a range",
+			"bytes past the acknowledged one": 119868,
+			"segments in that time, sent again or not": 558,
+			"lines received": 1500,
+			"ended by": "us"
+		},
+		{
+			"case": "the same run, at both ends of the wire",
+			"frames for the node in the target's capture": 831,
+			"of these, the node did not get": 0
+		}
+	],
+	"before": {
+		"lab-agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false",
+			"ports": [
+				{
+					"interface": "all",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"lab-target": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false",
+			"ports": [
+				{
+					"interface": "all",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"after": {
+		"lab-agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false",
+			"ports": [
+				{
+					"interface": "all",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"lab-target": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false",
+			"ports": [
+				{
+					"interface": "all",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"writes": 0
+}

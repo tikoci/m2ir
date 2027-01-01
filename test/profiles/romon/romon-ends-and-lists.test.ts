@@ -149,7 +149,7 @@ describe("romon streams under fast output", () => {
 		] as Struct[];
 
 	test("an ack names data past the acknowledged byte in ranges", () => {
-		const most = profile.stream["ack-ranges"]["most-seen"];
+		const most = profile.stream["ack-ranges"].max;
 		const acks = rows.filter((r) => r.type?.name === "ack" && r.data.length);
 		const counts = acks.map((r) => ranges(r).length);
 		expect(counts).toEqual(acks.map((r) => r.data.length / 8));

@@ -1,0 +1,81 @@
+{
+	"cases": [
+		{
+			"case": "a datagram in 1023 pieces of 8 bytes",
+			"echoed, bytes": [
+				8184
+			]
+		},
+		{
+			"case": "a datagram in 1024 pieces of 8 bytes",
+			"echoed, bytes": [
+				8192
+			]
+		},
+		{
+			"case": "a datagram in 1025 pieces of 8 bytes",
+			"echoed, bytes": []
+		},
+		{
+			"case": "two pieces, the first of 8 bytes",
+			"echoed, bytes": [
+				44
+			]
+		},
+		{
+			"case": "two pieces, the first of 12 bytes",
+			"echoed, bytes": []
+		},
+		{
+			"case": "two pieces, the first of 16 bytes",
+			"echoed, bytes": [
+				44
+			]
+		},
+		{
+			"case": "a datagram finished after 255 newer ones were left unfinished",
+			"echoed, bytes": [
+				44
+			]
+		},
+		{
+			"case": "a datagram finished after 256 newer ones were left unfinished",
+			"echoed, bytes": [
+				44
+			]
+		},
+		{
+			"case": "a datagram finished after 257 newer ones were left unfinished",
+			"echoed, bytes": []
+		},
+		{
+			"case": "a datagram finished after 258 newer ones were left unfinished",
+			"echoed, bytes": []
+		}
+	],
+	"before": {
+		"lab-agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		},
+		"lab-target": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		}
+	},
+	"after": {
+		"lab-agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		},
+		"lab-target": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		}
+	},
+	"writes": 0
+}

@@ -8,7 +8,7 @@ it has the framing of
 - [`physical/romon.yaml`](../../physical/romon.yaml): how a frame divides into
   fields, and which bytes nobody has explained yet.
 - [`profile.yaml`](profile.yaml): message types, discovery records, ports,
-  datagrams in pieces, stream segments, timing and secrets, with confidence and
+  datagrams in pieces, streams and how they resend, timing and secrets, with confidence and
   evidence on each entry.
 
 To reach a router *through* another one, a client does not need RoMON frames
@@ -17,7 +17,7 @@ at all. It sends WinBox command 2001 to the agent router: see `romon-relay` in
 `/tool/romon/ssh`, works only at a console; the
 [S1 report](../../work/2026-11-romon/proof/s1-ssh/report.yaml) compares the two.
 
-The scope is narrow: RouterOS 7.25.3 at both ends, one hop.
+The scope is narrow: RouterOS 7.25.3 only, up to two hops.
 `open-questions` in `profile.yaml` lists what that leaves out.
 
 [`fixtures/romon/`](../../fixtures/romon/) holds captured frames, and

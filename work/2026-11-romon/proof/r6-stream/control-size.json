@@ -1,0 +1,77 @@
+{
+	"cases": [
+		{
+			"case": "MTU 1500 in our route entry",
+			"l2mtu in the target's discover": "1500",
+			"longest segment": 1430,
+			"frames it came in": 1,
+			"longest frame": 1514,
+			"lines received": 1500
+		},
+		{
+			"case": "MTU 1400 in our route entry",
+			"l2mtu in the target's discover": "1400",
+			"longest segment": 1330,
+			"frames it came in": 1,
+			"longest frame": 1414,
+			"lines received": 1500
+		},
+		{
+			"case": "MTU 1371 in our route entry",
+			"l2mtu in the target's discover": "1371",
+			"longest segment": 1301,
+			"frames it came in": 1,
+			"longest frame": 1385,
+			"lines received": 1500
+		},
+		{
+			"case": "MTU 1370 in our route entry",
+			"l2mtu in the target's discover": "1370",
+			"longest segment": 1300,
+			"frames it came in": 1,
+			"longest frame": 1384,
+			"lines received": 1500
+		},
+		{
+			"case": "MTU 1369 in our route entry",
+			"l2mtu in the target's discover": "1369",
+			"longest segment": 1300,
+			"frames it came in": 2,
+			"longest frame": 1382,
+			"lines received": 1500
+		},
+		{
+			"case": "MTU 600 in our route entry",
+			"l2mtu in the target's discover": "600",
+			"longest segment": 1300,
+			"frames it came in": 3,
+			"longest frame": 614,
+			"lines received": 1500
+		}
+	],
+	"before": {
+		"lab-agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		},
+		"lab-target": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		}
+	},
+	"after": {
+		"lab-agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		},
+		"lab-target": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		}
+	},
+	"writes": 0
+}

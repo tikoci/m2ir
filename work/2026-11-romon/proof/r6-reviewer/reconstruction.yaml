@@ -1,0 +1,107 @@
+# cspell:ignore srtt rtt resends seqerr ebe seg
+# Blind reconstruction of slice R6, written before report.yaml, leg-r6.yaml,
+# candidates.yaml and handoff.yaml were opened.
+# "code" = RouterOS 7.25.3 x86 nova/bin/romon, by address. "pcap" = my own
+# parser over romon-target-ether2-20270101T175910Z.pcap (node ids 02:99:99:..).
+# "control" = the author's files. Numbers count from the sender's first one.
+date: 2027-01-01
+captures-by-part:
+  # node id -> part, by time and by the shape of its streams (UTC)
+  c49a: "window, 18:01:15 (control-window.json 10:01:22 local)"
+  ebe9: "setup, 18:05:45"
+  91b9: "arrive, 18:05:55"
+  "2252": "pieces, 18:06:18"
+  c46e: "seqerr, 18:06:23"
+  64dc: "resend, 18:06:32"
+  a556: "size, 18:06:47"
+  d709: "refresh, 18:08:19"
+  c515: "close, 18:10:04"
+  earlier-runs: "8f8e, d1be, 883b, 5f2e, 6d2d, e3fc, 56bf, 91c5 and others are runs that no control file describes"
+resend:
+  wait: "ticks of 10 ms: min(100, ceil(((srtt*1.5) << n) / 1024 ms, in ticks) + 1); n = sends so far. 0x8057812"
+  bounds: "10 to 20 ms at least, 1 s at most"
+  srtt: "u32, ms * 1024, starts at 10 ms (0x2800, set at 0x8058de2 and 0x8057fc1)"
+  sends: "11 in all: 10 more after the first. At the 11th timeout the stream ends and nothing is sent (0x8057833)"
+  measured: "pcap resend: 11 sends each, gaps fit the formula within 16 ms for one sample of 1, 100, 300, 1000, 3000 ms"
+  time-to-give-up: |
+    Not a constant. By the formula 5.98 s at the starting estimate of 10 ms,
+    2.7 s at 1 ms, 1.1 s at 0.3 ms, 0.25 s when the samples are 0 ms, 11 s at
+    most. Samples of 0 ms bring the estimate from 10 ms to 0.4 ms in 50
+    segments. Code only; the lab measured streams with 0 or 1 samples.
+rtt:
+  formula: "srtt = srtt - srtt/16 + sample_ms * 64 (0x8057b75)"
+  sample: "from the FIRST send of a segment to the ack or range that names it; one for each segment. Resent segments count too, so waiting inflates it. Pcap resend confirms: holds of 300 to 3000 ms were answered after 4 to 8 resends and still gave the whole time"
+  variance: "none"
+send-limit:
+  rule: "sends new segments while the bytes in flight are < 65536, so up to 65535 plus one segment (0x80579a4)"
+  buffer: "stops reading from the service at 69632 bytes unsent plus in flight (0x8058573)"
+  in-flight: "a segment stays counted until the ack passes it, or until a range names it while it is the OLDEST one. A later one that a range names is not sent again but still counts (0x8057d32 to 0x8057e2f)"
+  measured: "pcap window: 65552 to 66660 past the ack without ranges; 89258 with ranges that start at the next byte, and 66938 past the end of that range. So the range moved the limit. A range with a hole before it was not tried"
+  congestion-control: "none seen in the code"
+receive:
+  in-order: "written to the service, acked"
+  service-does-not-read: "the rest is kept and acked as a range that starts at the next byte (0x8058886). Code only"
+  too-far: "more than 69632 past the next byte: dropped, no ack (0x8058892). Measured 69632 yes, 69633 no; it is the START of the segment that counts"
+  before-next: "any segment that starts before the next byte is dropped whole, new bytes too, and acked (0x8058829). Measured"
+  same-start: "a second one with the same start as a kept one is dropped and acked, whatever its length (0x80588b1; length code only)"
+  overlap: "one that overlaps a kept one otherwise is dropped with NO ack (0x805895e, 0x805896c). Measured for one form, 5 bytes over the tail of a run"
+  empty: "acked, also far past. Measured"
+  acks: "one for each data segment, no delay and no joining. Measured with five"
+  wraps: "ranges and acks of our data are compared as signed differences, but the acks the router GETS as plain u32 (0x8057b6d, 0x8057c8c): a stream of it that crosses 2^32 can go wrong. Code only"
+ack:
+  ranges: "the 8 lowest runs, joined when they touch, in order; not the newest. Measured"
+  sequence: "0"
+  consequence: "a run past the 8th arrives, is kept, and is never named; the sender goes on sending it"
+opening:
+  target: "accept sent 5 times 1 s apart, then the stream is gone without a word. Needs an ack with BOTH first numbers. Data in that state is ignored (code). The same connect gets the accept at once, another number nothing"
+  router-as-opener: "connect sent 5 times 1 s apart (code only, 0x80573ba). A later accept with the same numbers gets the opening ack again (code only)"
+  unknown-stream: "accept, data, ack, close: a reset with the numbers as sent. Reset: nothing. Measured"
+closing:
+  by-us: "both first numbers needed. The target closes its service, drops all it still had to send, answers each close for 3 s, then resets. Measured (answers until 2.6 s after the first, reset at 3.2)"
+  by-target: "its data must be acknowledged first; then 5 closes 1 s apart, then gone. Data never acknowledged: 11 sends, no close. Measured"
+  while-closing: "waiting for its data to be acked, it acks new data of ours without giving it to anyone (code only)"
+  reset: "any numbers end the stream. Measured"
+keepalive: "each 10 s; ends after 30 s without DATA or ACK. Code 0x80575d6"
+segment-size:
+  rule: "max(1300, MTU of the way - 70) for one hop, 82 for two; asked anew at most each 5 s (0x8056b24, 0x804f126)"
+  measured: "MTU 1500, 1400, 1371, 1370: 1430, 1330, 1301, 1300 in one frame. 1369 and 600: 1300 in 2 and 3 frames"
+  joining: "the service is read 4096 bytes at a time; new bytes fill up the last segment that still waits"
+route-u16:
+  meaning: "the L2MTU/MTU of the interface on that side, without the Ethernet header, as its owner gives it. The way's is the lowest of all sides, and 0 is skipped (0x8051903 to 0x8051943)"
+  measured: "our side a with five values: the value in /tool/romon/discover l2mtu, and the segment and frame sizes"
+  open: "whether the router fills it from `mtu` or `l2mtu`; on a CHR both can be 1500. Side b and two hops: code only"
+pieces:
+  max: "1024 of one datagram; the next one is dropped and the datagram never completes (0x8052372). Measured 1024 and 1025"
+  size: "each but the last a multiple of 8, and no empty one (0x805215b). Measured 8, 12, 16"
+  unfinished: "the oldest goes when there are more than 256 older ones at the start of a new: 257 kept, for the whole router. Measured 256 and 257 newer ones. No time limit in the code read"
+sequence-errors: "at most one each second for each sender (0x8050b52). Measured: 8 for 40 frames over 8 s, 1000 ms apart"
+discovery-with-streams: "no more of it with 10 streams than with 1, to ONE peer; multicast rounds each 20.5 s, three 0.5 s apart. More peers not tried"
+old-resets:
+  reset-itself: "the answer to an ack or data for a stream the target had already ended without a word (mostly the agent's ack at 10 s)"
+  author-script: |
+    floods.ts takes the segment that the target capture shows most often and
+    calls it the cause. Nothing links it to the end of the stream.
+  what-i-find: |
+    Script killer.py replays the target's handling of acks on the target
+    capture. 27 streams with a reset.
+    1. In 27 of 27 the FIRST missing byte of the agent's ack never came to the
+       agent, though the target sent that segment again up to 8 times in view.
+       That alone ends a stream after the 11th send.
+    2. In 5 of 27 (ports 15891, 13875, 30273, 26090, 23407) every segment
+       that was still not named at the end had never reached the agent. There the 8 ranges
+       did not end the stream; loss did.
+    3. In 7 of 27 the segment sent most often had been named before the end, so
+       it cannot be the cause. In 18 more it was not due yet when others that
+       were due no longer came. Only in 2 does it fit the moment.
+    4. The target capture itself misses many sends: later bytes are in it
+       before the first bytes. So frames are lost before the NIC too, and the
+       counts are lower bounds. That makes point 3 strong but not certain.
+  causal-step: |
+    Inferred. That ranges past the 8th are not named and so sent again is
+    shown, and that this adds to the flood is likely. That it is what ends the
+    streams is not: each had a segment that was lost every time.
+harness:
+  - "refresh ends with a storm: onEnd answers each close with a close and the target answers each for 3 s, about 13000 frames (pcap 18:09:07 to :10 and 18:09:59 to 18:10:02). After the rows were written, so no number is touched"
+  - "node.ts joins pieces wrongly when one comes twice: the datagram is never delivered"
+  - "wire.py says nothing is lost: only its own sends are tried again. What QEMU sends to a full socket is still dropped"
+  - "the kept r6.ts, node.ts and wire.py were written after the evidence (10:11 and 10:12 against 10:01 to 10:10)"
