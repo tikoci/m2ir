@@ -17,6 +17,8 @@ static:
     login: "the same function adds `+r` to that user and calls WinBoxImpl::login with the agent's text, the user and the password"
     missing: "without an equal row it shows `RoMON Agent doesn't exist`; WinBoxImpl::login is not reached"
     reconnect: "WinBoxConnection::reconnect 0x10183b5a0 calls loginRomon again, so the list is searched again"
+before_the_gui:
+  - "found while testing the proxy with our own client: the agent refuses `lab-agent-noromon+r` at the login itself, `std failure: not allowed (9)`; without `+r` the login works and 2001 is refused (W3). So for case B the refusal is expected at the login, and 2001 never sent"
 outcomes:
   - { id: P1, case: A, expect: "login to the agent as lab-agent+r, then 2001 with keys 4, 6, 7, 8 and key 6 true; the target's window opens" }
   - { id: P2, case: B, expect: "two rows for the agent, the first with a user that lacks the romon policy: WinBox takes the first, is refused, and does not try the second" }

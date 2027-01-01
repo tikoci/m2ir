@@ -7,7 +7,11 @@
  *
  *   bun proxy.ts --quickchr twin3 --listen 127.0.0.1:18291 --out <dir>
  *
- * Then point WinBox at 127.0.0.1:18291. Output: <dir>/capture.jsonl with
+ * Then point WinBox at 127.0.0.1:18291. --listen takes several addresses,
+ * separated by commas, and the capture says which one a connection came to.
+ * --lab-users a,b also lets users of the RoMON lab in, with the passwords of
+ * lab-secrets.ts. A login option behind the name (`name+r`, a RoMON agent
+ * login) goes to the router as it came. Output: <dir>/capture.jsonl with
  * one line per message ({conn, seq, dir, tMs, wallMs, tag, hex}; c2s is
  * WinBox -> router) and connection events. The login itself is not logged,
  * but later messages can hold credentials (a RoMON connect carries the
@@ -46,13 +50,14 @@ import {
 	encryptEnvelope,
 	type SessionKeys,
 } from "../../2026-10-chr-extraction/ws3c/session-crypto.ts";
+import { readSecrets } from "../../2026-11-romon/harness/lab-secrets.ts";
 import { resolveLabTarget } from "../../2026-11-winbox-attributes/harness/target.ts";
 import { ProxyLog } from "./proxy-log.ts";
 import { serverFinish, serverHello } from "./srp-server.ts";
 
 function usage(): never {
 	console.error(
-		"usage: proxy.ts --quickchr <name> --listen <host:port> --out <dir> [--padded32]",
+		"usage: proxy.ts --quickchr <name> --listen <host:port>[,...] --out <dir> [--lab-users <name>[,...]] [--padded32]",
 	);
 	process.exit(2);
 }
@@ -61,16 +66,17 @@ let machine = "";
 let listen = "127.0.0.1:18291";
 let outDir = "";
 let padded32 = false;
+let labUsers: string[] = [];
 for (let i = 0; i < argv.length; i++) {
 	const t = argv[i];
 	if (t === "--quickchr") machine = argv[++i] ?? "";
 	else if (t === "--listen") listen = argv[++i] ?? "";
 	else if (t === "--out") outDir = argv[++i] ?? "";
+	else if (t === "--lab-users") labUsers = (argv[++i] ?? "").split(",");
 	else if (t === "--padded32") padded32 = true;
 	else usage();
 }
 if (!machine || !outDir) usage();
-const [lhost, lport] = listen.split(":");
 mkdirSync(outDir, { recursive: true });
 const capPath = join(outDir, "capture.jsonl");
 if (existsSync(capPath)) throw new Error(`refusing to overwrite ${capPath}`);
@@ -78,7 +84,17 @@ if (existsSync(capPath)) throw new Error(`refusing to overwrite ${capPath}`);
 const target = resolveLabTarget(machine, {
 	allowedVersions: ["7.25", "7.25.3", "7.26beta4", "7.26rc4"],
 });
-const log = new ProxyLog([target.pass]);
+/** Account name -> password, for both logins. */
+const accounts = new Map([[target.user, target.pass]]);
+const labSecrets = labUsers.length > 0 ? readSecrets() : {};
+for (const name of labUsers) {
+	const pass = labSecrets[name];
+	if (pass === undefined) throw new Error(`no lab password for ${name}`);
+	accounts.set(name, pass);
+}
+const log = new ProxyLog([...accounts.values(), ...Object.values(labSecrets)]);
+/** Login options after `+` are not part of the proof (harness/relay.ts). */
+const accountOf = (user: string) => user.split("+")[0] ?? user;
 const t0 = performance.now();
 const stamp = () => ({
 	tMs: Math.round((performance.now() - t0) * 10) / 10,
@@ -98,31 +114,34 @@ console.log(
 	`proxy: ${listen} -> ${machine} (${target.version}) ${target.host}:${target.port}; capture ${capPath}`,
 );
 
-/**
- * Client-side login to the router, stopping after phase 2 (no adoption).
- * onOpen sees the socket as soon as it exists, so a drop during the login
- * can close it; a failed login closes it here.
- */
-async function upstreamLogin(onOpen: (c: ChunkConn) => void): Promise<{
+/** The router's side of a login, up to its phase-1 reply. */
+interface UpstreamLogin {
 	conn: ChunkConn;
-	keys: SessionKeys;
-}> {
+	/**
+	 * Phase 2. `good` says whether WinBox proved the password; if not, the
+	 * router gets a wrong proof too. Its reply is the keys, or the refusal as it
+	 * came, for WinBox to see.
+	 */
+	finish(
+		good: boolean,
+	): Promise<{ keys: SessionKeys } | { refusal: Uint8Array }>;
+}
+/**
+ * onOpen sees the socket as soon as it exists, so that a drop during the login
+ * can close it; handle() closes it after a failure.
+ */
+async function upstreamLogin(
+	user: string,
+	pass: string,
+	onOpen: (c: ChunkConn) => void,
+): Promise<UpstreamLogin> {
 	const conn = await ChunkConn.open(target.host, target.port, 3_600_000);
 	onOpen(conn);
-	try {
-		return await upstreamHandshake(conn);
-	} catch (e) {
-		conn.close();
-		throw e;
-	}
-}
-async function upstreamHandshake(
-	conn: ChunkConn,
-): Promise<{ conn: ChunkConn; keys: SessionKeys }> {
 	const kp = keygen();
-	const user = new TextEncoder().encode(target.user);
-	const p1 = new Uint8Array([...user, 0, ...kp.publicKey]);
-	await conn.write(frameMessage(0x06, p1));
+	const name = new TextEncoder().encode(user);
+	await conn.write(
+		frameMessage(0x06, new Uint8Array([...name, 0, ...kp.publicKey])),
+	);
 	const r1 = await conn.readMessage();
 	if (r1.tag !== 0x06 || r1.payload.length !== 49)
 		throw new Error(`upstream phase 1: tag ${r1.tag} len ${r1.payload.length}`);
@@ -130,14 +149,22 @@ async function upstreamHandshake(
 		kp.privateKey,
 		r1.payload.subarray(0, 33),
 		kp.publicKey,
-		srpId(target.user, target.pass, r1.payload.subarray(33, 49)),
+		srpId(accountOf(user), pass, r1.payload.subarray(33, 49)),
 		false,
 	);
-	await conn.write(frameMessage(0x06, shared.clientConfirm));
-	const r2 = await conn.readMessage();
-	if (!Buffer.from(r2.payload).equals(Buffer.from(shared.serverConfirm)))
-		throw new Error("upstream phase 2: server confirmation mismatch");
-	return { conn, keys: deriveClientKeys(shared.secret) };
+	return {
+		conn,
+		finish: async (good) => {
+			const proof = good
+				? shared.clientConfirm
+				: new Uint8Array(shared.clientConfirm.length);
+			await conn.write(frameMessage(0x06, proof));
+			const r2 = await conn.readMessage();
+			return Buffer.from(r2.payload).equals(Buffer.from(shared.serverConfirm))
+				? { keys: deriveClientKeys(shared.secret) }
+				: { refusal: r2.payload };
+		},
+	};
 }
 
 let connCount = 0;
@@ -155,6 +182,7 @@ async function handle(sock: Socket): Promise<void> {
 		event: "accept",
 		conn,
 		peer: `${sock.remoteAddress}:${sock.remotePort}`,
+		port: sock.localPort,
 	});
 	// Set by upstreamLogin as soon as the router socket exists.
 	const ref: { up: ChunkConn | null } = { up: null };
@@ -187,21 +215,34 @@ async function handle(sock: Socket): Promise<void> {
 		const user = new TextDecoder().decode(p.subarray(0, nul));
 		const clientKey = p.subarray(nul + 1);
 		write({ event: "phase1", conn, user, innerTag: inner === 1 });
-		if (user !== target.user)
-			throw new Error(`conn ${conn}: WinBox user ${user} is not the lab user`);
+		const account = accountOf(user);
+		const pass = accounts.get(account);
+		if (pass === undefined)
+			throw new Error(`conn ${conn}: WinBox user ${user} is not a lab user`);
 
-		const u = await upstreamLogin((c) => {
+		const u = await upstreamLogin(user, pass, (c) => {
 			ref.up = c;
 		});
-		const hello = serverHello(user, target.pass, padded32);
+		const hello = serverHello(account, pass, padded32);
 		const pre = inner ? [0x06] : [];
 		await down.write(
 			frameMessage(0x06, new Uint8Array([...pre, ...hello.reply])),
 		);
 		const m2 = await down.readMessage();
 		const fin = serverFinish(hello, clientKey, m2.payload.subarray(inner));
+		const answer = await u.finish(fin.ok);
+		if ("refusal" in answer) {
+			const text = new TextDecoder().decode(answer.refusal);
+			write({ event: "refused", conn, ok: fin.ok, text });
+			await down.write(
+				frameMessage(0x06, new Uint8Array([...pre, ...answer.refusal])),
+			);
+			// WinBox closes; the router may be first.
+			await Promise.race([down.readMessage(), u.conn.readMessage()]);
+			return;
+		}
+		const { keys } = answer;
 		write({ event: "phase2", conn, ok: fin.ok });
-		if (!fin.ok) throw new Error(`conn ${conn}: WinBox confirmation mismatch`);
 		await down.write(
 			frameMessage(0x06, new Uint8Array([...pre, ...fin.serverConfirm])),
 		);
@@ -243,13 +284,13 @@ async function handle(sock: Socket): Promise<void> {
 				upc,
 				"c2s",
 				[fin.keys.receiveAes, fin.keys.receiveHmac],
-				[u.keys.sendAes, u.keys.sendHmac],
+				[keys.sendAes, keys.sendHmac],
 			),
 			relay(
 				upc,
 				down,
 				"s2c",
-				[u.keys.receiveAes, u.keys.receiveHmac],
+				[keys.receiveAes, keys.receiveHmac],
 				[fin.keys.sendAes, fin.keys.sendHmac],
 			),
 		]);
@@ -286,11 +327,13 @@ function drop(): void {
 	}
 }
 
-const server = createServer((s) => void handle(s));
-server.listen(Number(lport), lhost);
+const servers = listen.split(",").map((address) => {
+	const [host, port] = address.split(":");
+	return createServer((s) => void handle(s)).listen(Number(port), host);
+});
 const stop = () => {
 	write({ event: "proxy-stop" });
-	server.close();
+	for (const s of servers) s.close();
 	process.exit(0);
 };
 process.on("SIGINT", stop);
