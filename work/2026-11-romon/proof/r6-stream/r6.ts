@@ -3,18 +3,19 @@
  * R6: the stream engine of 7.25.3, asked by a RoMON node of our own on the
  * link (leg-r6.yaml has what we expected). The target is the router asked.
  *
- *   bun r6.ts setup | resend | arrive | close | size | window | seqerr | pieces | refresh
+ *   bun r6.ts setup | resend | arrive | close | size | window | fast | seqerr | pieces | refresh
  *
  * Writes control-<part>.json, and step-r6-<part>.jsonl with the frames of some
  * of its streams. Times are those at which a frame left the target.
  */
 import { randomBytes } from "node:crypto";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { seal } from "../../harness/auth.ts";
 import { LAB_DIR, labSecret } from "../../harness/lab-secrets.ts";
 import { agent, change, type Json, runPart, target } from "../../harness/leg.ts";
 import { Node, SEGMENT, type Segment, Stream } from "../../harness/node.ts";
+import { framesFrom, pcapEnd } from "../../harness/pcap.ts";
 import { Wire } from "../../harness/wire.ts";
 
 const { CONNECT, ACCEPT, DATA, ACK, CLOSE, RESET } = SEGMENT;
@@ -50,7 +51,7 @@ async function answers(s: Stream, act: () => void, ms = 300): Promise<Segment[]>
 const named = (all: Segment[]) => all.map(nameOf);
 /** Is the stream still there? An unknown one gets a reset for an ack. */
 const alive = async (s: Stream) =>
-	!named(await answers(s, () => s.send(ACK))).includes("reset");
+	!named(await answers(s, () => s.ack())).includes("reset");
 
 // ── frames for the repo ─────────────────────────────────────────────────
 const scenes = new Map<number, string>();
@@ -171,7 +172,7 @@ async function resend(report: Report) {
 		const greeting = s.of(DATA)[0] as Segment;
 		if (hold !== null) {
 			await quiet(hold);
-			s.send(ACK);
+			s.ack();
 			await quiet(50);
 			s.write(BANNER);
 			await s.until((x) => x.of(DATA).some((d) => d.seq !== greeting.seq), 2000);
@@ -195,7 +196,7 @@ async function resend(report: Report) {
 			),
 			"data the same each time": same.every((d) => d.data.equals(same[0]?.data ?? d.data)),
 			"close or reset came": s.of(CLOSE, RESET).length,
-			"an ack 10.5 s after the first gets": named(await answers(s, () => s.send(ACK))),
+			"an ack 10.5 s after the first gets": named(await answers(s, () => s.ack())),
 		});
 	};
 	await Promise.all([null, 1, 100, 300, 1000, 3000].map(one));
@@ -307,13 +308,13 @@ async function close(report: Report) {
 		"its numbers are the first ones": closes.every(
 			(s) => s.seq === theirs.peerFirst && s.ack === theirs.first,
 		),
-		"an ack after that gets": named(await answers(theirs, () => theirs.send(ACK))),
+		"an ack after that gets": named(await answers(theirs, () => theirs.ack())),
 	});
 	report({
 		case: "the same with its data never acknowledged",
 		"data sent, times": unread.of(DATA).length,
 		closes: unread.of(CLOSE).length,
-		"an ack after that gets": named(await answers(unread, () => unread.send(ACK))),
+		"an ack after that gets": named(await answers(unread, () => unread.ack())),
 	});
 }
 
@@ -414,7 +415,7 @@ async function refresh(report: Report) {
 		while (performance.now() - t0 < 47_000) {
 			await quiet(4000);
 			least.open = Math.min(least.open, open.size);
-			for (const s of open) s.send(ACK);
+			for (const s of open) s.ack();
 		}
 		const at = node.floods.slice(from);
 		report({
@@ -531,7 +532,7 @@ function pause(s: Stream): void {
 		s.acking = false;
 		setTimeout(() => {
 			s.acking = true;
-			s.send(ACK);
+			s.ack();
 		}, 1000);
 	}, 1);
 }
@@ -627,7 +628,7 @@ async function window(report: Report) {
 						}
 					} else if (!x.acking) {
 						x.acking = true;
-						x.send(ACK);
+						x.ack();
 					}
 				};
 			},
@@ -636,13 +637,57 @@ async function window(report: Report) {
 		report({
 			case: name,
 			"bytes past the acknowledged one": top,
-			"segments in that time": count,
+			"segments in that time, sent again or not": count,
 			"lines received": got,
 			"ended by": named(s.of(CLOSE, RESET)).at(-1) ?? "us",
 		});
 	};
 	await hold("1.5 s without an ack", false);
+	const from = node.frames.length;
+	const mark = pcapEnd(readFileSync(target.pcap));
 	await hold("1.5 s with acks that stand still and name the rest in a range", true);
+	await quiet(1000);
+	const toNode = framesFrom(readFileSync(target.pcap), mark).filter((f) =>
+		Buffer.from(f.bytes).subarray(0, 6).equals(node.id),
+	);
+	report({
+		case: "the same run, at both ends of the wire",
+		"frames for the node in the target's capture": toNode.length,
+		"frames the node got": node.frames.length - from,
+	});
+}
+
+/** How soon a stream is given up when its acks came at once before. */
+async function fast(report: Report) {
+	for (const bytes of [5000, 20_000, 100_000]) {
+		let held: Stream | undefined;
+		await overSsh(
+			lines(1500),
+			(x) => {
+				held = x;
+				const take = x.take.bind(x);
+				x.take = (segment) => {
+					if (x.acking && x.expected - x.peerFirst > bytes) {
+						x.acking = false;
+						// Nothing of ours after this, so nothing that acknowledges.
+						x.write = () => {};
+					}
+					take(segment);
+				};
+			},
+			13_000,
+		);
+		const s = held as Stream;
+		const sends = Map.groupBy(s.of(DATA), (d) => d.seq);
+		const most = [...sends.values()].reduce((a, b) => (b.length > a.length ? b : a));
+		report({
+			case: `no ack more after ${bytes} bytes that were acknowledged at once`,
+			"most sends of one segment": most.length,
+			"ms between": gaps(most),
+			"ms from the first to the last": Math.round((most.at(-1)?.ms ?? 0) - (most[0]?.ms ?? 0)),
+			"an ack after that gets": named(await answers(s, () => s.ack())),
+		});
+	}
 }
 
 // ── runner ──────────────────────────────────────────────────────────────
@@ -653,6 +698,7 @@ const PARTS: Record<string, { body: (r: Report) => Promise<void>; commands?: str
 	close: { body: close },
 	size: { body: size },
 	window: { body: window },
+	fast: { body: fast },
 	pieces: { body: pieces },
 	refresh: { body: refresh },
 	seqerr: { body: seqerr, commands: ["/tool/romon/set secrets=PLACEHOLDER"] },

@@ -8,8 +8,9 @@ is not passed on. A line on stdin, `a <hex>` or `b <hex>`, goes to that router.
 `ready` comes first. At the end of stdin the link is as it was.
 
 Each router sends to the path of the other one's socket and looks it up for
-every frame. So the sockets are renamed and ours take their places. Unlike the
-bare link nothing is lost: a full socket is tried again.
+every frame. So the sockets are renamed and ours take their places. What we send
+is not lost, as a full socket is tried again; what a router sends still is when
+our own socket is full, which has room for far more frames than the bare link.
 """
 
 import errno

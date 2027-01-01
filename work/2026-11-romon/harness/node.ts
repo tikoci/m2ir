@@ -115,9 +115,9 @@ export class Node {
 			this.#deliver(part.data, ms, 1);
 			return;
 		}
-		const parts = [...(this.#pieces.get(id) ?? []), part].sort(
-			(a, b) => a.at - b.at,
-		);
+		const had = this.#pieces.get(id) ?? [];
+		if (had.some((p) => p.at === part.at)) return;
+		const parts = [...had, part].sort((a, b) => a.at - b.at);
 		this.#pieces.set(id, parts);
 		let end = 0;
 		for (const p of parts) {
@@ -228,14 +228,17 @@ export class Stream {
 	onEnd: (by: string) => void = () => {};
 	/** Data that came before the bytes in front of it, by its first number. */
 	readonly #early = new Map<number, Buffer>();
-	/** When false, data is taken but not acknowledged. */
+	/** When false, data is taken but not acknowledged, until `ack` is called. */
 	acking = true;
+	/** The number we last acknowledged: our data segments carry it too. */
+	#told = 0;
+	#ended = false;
 
 	constructor(
 		readonly node: Node,
 		readonly service: number,
 	) {}
-	send(type: number, seq = 0, ack = this.expected, data?: Buffer): void {
+	send(type: number, seq = 0, ack = this.#told, data?: Buffer): void {
 		this.node.segment(this.port, this.service, type, seq, ack, data);
 	}
 	take(s: Segment): void {
@@ -249,15 +252,22 @@ export class Stream {
 				d = this.#early.get(this.expected);
 			}
 		}
-		if (s.type === SEGMENT.DATA && this.acking) this.send(SEGMENT.ACK);
-		if (s.type === SEGMENT.CLOSE) this.onEnd("close");
-		if (s.type === SEGMENT.RESET) this.onEnd("reset");
+		if (s.type === SEGMENT.DATA && this.acking) this.ack();
+		const over = s.type === SEGMENT.CLOSE || s.type === SEGMENT.RESET;
+		if (!over || this.#ended) return;
+		this.#ended = true;
+		this.onEnd(s.type === SEGMENT.CLOSE ? "close" : "reset");
+	}
+	/** Acknowledge all that came. */
+	ack(): void {
+		this.#told = this.expected;
+		this.send(SEGMENT.ACK);
 	}
 	/** Send data as the next bytes of ours. */
 	write(data: Buffer): void {
 		for (let i = 0; i < data.length; i += 1300) {
 			const part = data.subarray(i, i + 1300);
-			this.send(SEGMENT.DATA, this.next, this.expected, part);
+			this.send(SEGMENT.DATA, this.next, undefined, part);
 			this.next = (this.next + part.length) >>> 0;
 		}
 	}
@@ -280,7 +290,10 @@ export class Stream {
 		this.send(SEGMENT.CONNECT, this.first, 0);
 		if (!(await this.until((s) => s.of(SEGMENT.ACCEPT).length > 0, 3000)))
 			throw new Error(`node: port ${this.service} did not accept`);
-		this.peerFirst = this.expected = this.of(SEGMENT.ACCEPT)[0]?.seq ?? 0;
+		this.#told =
+			this.peerFirst =
+			this.expected =
+				this.of(SEGMENT.ACCEPT)[0]?.seq ?? 0;
 		if (acknowledge) this.send(SEGMENT.ACK, this.first, this.expected);
 	}
 }
