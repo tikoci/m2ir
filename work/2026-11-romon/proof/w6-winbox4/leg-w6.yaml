@@ -1,0 +1,33 @@
+# cspell:ignore noromon
+id: W6-winbox4-cdb
+kind: write-leg
+status: "predictions, written before the first run"
+question: "How does WinBox 4 find a RoMON agent and its login in the saved list, what does it write there itself, and what does it send to agent and target?"
+issue: "#24 questions 1 and 5; candidates C-agent-field, C-agent-lookup, O-mac-login-evicts"
+client: "WinBox 4.5 for macOS (4.5.102000), driven by the user. Saved lists are ours or saved by it"
+vm: "romon-agent and romon-target as in handoff.yaml lab.machines, 7.25.3 x86 CHRs, one link. Removed at the end"
+tooling:
+  proxy: "winbox4/proxy.ts between WinBox and the agent, one port per case, so the capture names the case. Credentials are redacted before anything is written"
+  script: "w6.ts: writes the list of cases, samples /user/active on both routers, sums up the capture"
+budget: { counted_writes: 10, reboots: 0, note: "own CHRs; lab-setup.ts only" }
+static:
+  method: "lldb, WinBox 4.5 for macOS, x86_64 slice (source-inventory.yaml S14)"
+  reads:
+    lookup: "WinBoxConnection::loginRomon 0x10183ab40: walks the saved rows in the order of a sorted tree, compares key 1 with the agent's text, case included, and stops at the first equal one. It reads keys 2 and 3 of that row and no other key"
+    login: "the same function adds `+r` to that user and calls WinBoxImpl::login with the agent's text, the user and the password"
+    missing: "without an equal row it shows `RoMON Agent doesn't exist`; WinBoxImpl::login is not reached"
+    reconnect: "WinBoxConnection::reconnect 0x10183b5a0 calls loginRomon again, so the list is searched again"
+outcomes:
+  - { id: P1, case: A, expect: "login to the agent as lab-agent+r, then 2001 with keys 4, 6, 7, 8 and key 6 true; the target's window opens" }
+  - { id: P2, case: B, expect: "two rows for the agent, the first with a user that lacks the romon policy: WinBox takes the first, is refused, and does not try the second" }
+  - { id: P3, case: C, expect: "the two rows again, in the file in the other order than their ids: the lower id is taken, if WinBox keeps the ids when it opens a file" }
+  - { id: P4, case: D, expect: "no row for the agent: `RoMON Agent doesn't exist`, and no connection to the port" }
+  - { id: P5, case: E, expect: "the agent's row has no saved password: WinBox logs in with an empty one and is refused, and does not ask" }
+  - { id: P6, case: F, expect: "the agent's row says localhost and the target's 127.0.0.1: `RoMON Agent doesn't exist`" }
+  - { id: P7, case: G, expect: "the agent's row names itself as agent, as in our samples: it serves as the agent's row just the same" }
+  - { id: P8, case: H, expect: "a wrong password for the target: the agent login works, 2001 gets 0xfe0009" }
+  - { id: P9, case: I, expect: "a RoMON id that is not there: 2001 gets 0xfe0006 `timeout` after 5 s" }
+  - { id: P10, case: J, expect: "a target saved from WinBox's own RoMON view has its RoMON id in HOST and the agent's text in ROMON_AGENT; what the agent's own row then holds there is open" }
+  - { id: P11, case: K, expect: "each window has a TCP session and a link of its own; closing a window leaves the target's session until the agent ends it, as in W4" }
+  - { id: P12, case: L, expect: "on a full agent a MAC login ends only links silent for 100 s, a TCP login those silent for 1.5 s (O-mac-login-evicts). Needs a network with the Mac on it" }
+stop_conditions: ["a password in anything the proxy or w6.ts writes", "WinBox connects to anything but the ports of the proxy"]
