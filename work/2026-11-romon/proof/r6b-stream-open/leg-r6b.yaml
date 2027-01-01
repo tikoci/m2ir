@@ -94,4 +94,8 @@ added_after_first_runs:
         target's capture does not have. With ethernet-default, a software queue
         of 50 packets, which is more than the 46 segments that can be in
         flight, nothing is dropped and nothing is sent again.
+    - id: H12
+      part: loss
+      after: "the first run of `loss`: ethernet-default still dropped, as the output came in segments of about 220 bytes and some 300 of them fit in flight"
+      expect: "with a pfifo queue of 2000 packets nothing is dropped and nothing is sent again. The parts that need a link without loss use that one: a row in /queue/type and one in /queue/interface, both undone"
 stop_conditions: ["a router that does not come back to the baseline", "frames of ours seen anywhere but on the lab's link", "an r6b name that exists before the lab is built"]

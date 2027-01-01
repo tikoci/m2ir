@@ -270,10 +270,10 @@ export class Stream {
 		this.#ended = true;
 		this.onEnd(s.type === SEGMENT.CLOSE ? "close" : "reset");
 	}
-	/** Acknowledge all that came. */
-	ack(): void {
+	/** Acknowledge all that came. `ranges` is the data of such a segment. */
+	ack(ranges?: Buffer): void {
 		this.#told = this.expected;
-		this.send(SEGMENT.ACK);
+		this.send(SEGMENT.ACK, 0, undefined, ranges);
 	}
 	/** Send data as the next bytes of ours. */
 	write(data: Buffer): void {
