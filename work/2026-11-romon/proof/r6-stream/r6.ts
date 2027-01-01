@@ -9,7 +9,7 @@
  * of its streams. Times are those at which a frame left the target.
  */
 import { randomBytes } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { seal } from "../../harness/auth.ts";
 import { LAB_DIR, labSecret } from "../../harness/lab-secrets.ts";
@@ -461,7 +461,12 @@ async function overSsh(command: string, use: (s: Stream) => void, maxMs: number)
 				};
 				drains.set(socket, drain);
 				s.onEnd = () => socket.end();
-				await s.open();
+				try {
+					await s.open();
+				} catch (e) {
+					made.reject(e);
+					return;
+				}
 				mine = s;
 				for (const d of early.splice(0)) s.write(d);
 				made.resolve(s);
@@ -506,14 +511,26 @@ async function overSsh(command: string, use: (s: Stream) => void, maxMs: number)
 			timeout: maxMs,
 		},
 	);
-	const s = await made.promise;
-	use(s);
-	const [text, err] = await Promise.all([
+	const output = Promise.all([
 		new Response(p.stdout).text(),
 		new Response(p.stderr).text(),
 		p.exited,
 	]);
-	server.stop(true);
+	// ssh can end, by itself or by its timeout, before it has a stream.
+	const ended = output.then(([, err, code]): never => {
+		throw new Error(`ssh ended with ${code}: ${err.trim()}`);
+	});
+	let s: Stream;
+	let text: string;
+	let err: string;
+	try {
+		s = await Promise.race([made.promise, ended]);
+		use(s);
+		[text, err] = await output;
+	} finally {
+		p.kill();
+		server.stop(true);
+	}
 	const got = text.split("\n").filter((l) => l.trim()).length;
 	return { s, lines: err ? `${got}, ssh: ${err.trim().split("\n")[0]}` : got };
 }
@@ -650,10 +667,21 @@ async function window(report: Report) {
 	const toNode = framesFrom(readFileSync(target.pcap), mark).filter((f) =>
 		Buffer.from(f.bytes).subarray(0, 6).equals(node.id),
 	);
+	const got = new Map<string, number>();
+	for (const { frame } of node.frames.slice(from)) {
+		const key = frame.toString("hex");
+		got.set(key, (got.get(key) ?? 0) + 1);
+	}
+	const missing = toNode.filter((f) => {
+		const key = Buffer.from(f.bytes).toString("hex");
+		const left = got.get(key) ?? 0;
+		got.set(key, left - 1);
+		return left === 0;
+	});
 	report({
 		case: "the same run, at both ends of the wire",
 		"frames for the node in the target's capture": toNode.length,
-		"frames the node got": node.frames.length - from,
+		"of these, the node did not get": missing.length,
 	});
 }
 
@@ -715,6 +743,12 @@ const romon = async (m: typeof agent): Promise<Json> => {
 		"link port disabled": (await m.rows("/interface")).find(
 			(i) => i["name"] === "ether2",
 		)?.["disabled"],
+		ports: (await m.rows("/tool/romon/port")).map((p) => ({
+			interface: p["interface"],
+			forbid: p["forbid"],
+			cost: p["cost"],
+			"without secrets": !p["secrets"],
+		})),
 	};
 };
 const nic = (await target.rows("/interface")).find((i) => i["name"] === "ether2")?.[
@@ -728,12 +762,14 @@ node.onSegment = (s) => {
 	if (own) own.take(s);
 	else strays.push(s);
 };
+const transcripts = join(LAB_DIR, "transcripts/r6");
+mkdirSync(transcripts, { recursive: true });
 try {
 	await runPart({
 		dir: import.meta.dir,
 		leg: "r6",
 		name,
-		transcripts: join(LAB_DIR, "transcripts/r6"),
+		transcripts,
 		commands: part.commands ?? [],
 		snapshot: async () => ({
 			"lab-agent": await romon(agent),
@@ -745,6 +781,14 @@ try {
 					enabled: "true",
 					"without secrets": true,
 					"link port disabled": "false",
+					ports: [
+						{
+							interface: "all",
+							forbid: "false",
+							cost: "100",
+							"without secrets": true,
+						},
+					],
 				}),
 			),
 		body: part.body,
