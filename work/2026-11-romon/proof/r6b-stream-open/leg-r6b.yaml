@@ -10,7 +10,7 @@ tooling:
   node: "harness/node.ts. A second node at the agent's end of the wire makes a pipe: the agent opens a stream to it, and it passes the bytes to the target over a stream of its own. So the login and the traffic are real and the acks are ours"
   capture: "the routers' pcaps, for the two parts without a node (`hops`, `unread`)"
 baseline_snapshot: "RoMON on, no secrets, one default port row, links as lab-setup.ts leaves them; runPart refuses anything else and compares after each part"
-budget: { counted_writes: 40, reboots: 0, note: "the setup of two labs, 10w and 12w; own CHRs" }
+budget: { counted_writes: 60, reboots: 0, note: "the setup of two labs, 10w and 12w; own CHRs" }
 static:
   method: "nova/bin/romon, 7.25.3 x86 (sha256 7014fc6d..., as in source-inventory.yaml), llvm-objdump"
   reads:
@@ -81,4 +81,17 @@ outcomes:
       11 times, and the target gives up; the agent hears of it with a reset to
       its next ack, up to 10 s later. So a client that stops for a few seconds
       under output loses the stream. One that stops shorter than that does not.
+added_after_first_runs:
+  why: "the first runs of `gap` lost frames that our node never got. The target's own capture did not have them either, and `tx-queue-drop` of its ether2 stood at 9649 beside 8103 sent packets. So U-r6-loss-place could be asked after all, and `gap`, `wrap` and `open-window` need a link that loses nothing"
+  write: "/queue/interface/set numbers=ether2 queue=ethernet-default, undone after each part that uses it (two writes for each router)"
+  outcomes:
+    - id: H11
+      part: loss
+      expect: |
+        With the queue the lab has, only-hardware-queue, a burst of segments
+        is longer than what the interface takes, and the rest counts as
+        tx-queue-drop: as many as the sends that the formula makes and the
+        target's capture does not have. With ethernet-default, a software queue
+        of 50 packets, which is more than the 46 segments that can be in
+        flight, nothing is dropped and nothing is sent again.
 stop_conditions: ["a router that does not come back to the baseline", "frames of ours seen anywhere but on the lab's link", "an r6b name that exists before the lab is built"]
