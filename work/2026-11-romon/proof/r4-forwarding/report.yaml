@@ -1,0 +1,77 @@
+# cspell:ignore npk
+complete: true
+date: 2026-12-31
+worker: coordinator
+leg: R4-forwarding
+verdict: "COMPLETE, not reviewed yet: a router in the middle changes the hop list, one byte and the two MACs of a frame and nothing else. The WinBox relay works over two hops as over one. Each router picks its way by cost and looks for it anew about every 21.5 s, so a broken way costs up to that long. Secrets hold for one link only"
+spend: { approved: "110w, in leg-r4.yaml", spent: "over budget. The kept runs: hops 14, relay 15, secrets 28, hello 15 twice, avoid 6, paths 16, moves 23, silent 18, and 12 for the lab, 162w+0r. About 85w more for runs that were replaced" }
+tooling:
+  script: "r4.ts, one part per run, on harness/leg.ts and ring.ts, which puts names in place of addresses and reads both ends of each link; trim.ts makes step-r4-frames.jsonl; ways.ts reads the running lab's captures for control-silent-ended.json"
+  shape: "harness/lab.ts up --ring. Each part gives the routers RoMON ids of their own, 02:AA.. agent, 02:BB.. middle, 02:CC.. target, so that no id is an interface MAC"
+  validation: "the commands each part declares passed centrs explain (explain-*.json); ids, secrets, port rows, interfaces and MTUs read back equal to the start"
+coverage: "three x86 CHRs, RouterOS 7.25.3, two hops or a ring of three, one Mac. In `hello` and `avoid` some frames are our own, sent to the middle router as the agent's"
+static:
+  method: "llvm-objdump of nova/bin/romon, 7.25.3 x86 (sha256 7014fc6d..., as in source-inventory.yaml). Read before the runs and written down as hypotheses in leg-r4.yaml, but for the last row"
+  reads:
+    requests: "0x8050d39 to 0x80511b1: the hop, the flood with one record 1 more, `avoid`, `looped`, and the reply"
+    timers: "nv::Timer takes 10 ms units: the hello period is 0x1f4 (0x804f816) and is 5 s on the wire. So 0x7d0 for a port's hello (0x8052615) is 20 s"
+    keepalive: "0x8057645: every 0x3e8, 10 s, a side compares the time since it last heard from the other one with 0xbb7. From 30 s on it ends the stream as `timeout`, else it sends its ack"
+hypotheses:
+  held: [H1, H2, H3, H4, H5, H6, H7, H8, H9]
+  partly: "H10: a stream does move to another way, but only if it lives until both routers have asked anew"
+proven:
+  - "P-r4-ids: in data frames 42 has the id of the router where the stream starts and 48 the one where it ends, the same on both links (hops)"
+  - "P-r4-pointer: byte 55 is the index of the hop in use. It is 0 on the first link and 1 on the second. A discovery reply goes back with the request's value and the router in between lowers it (hops)"
+  - "P-r4-hop: a hop that is still ahead has the interface id of the router that will send and the MAC of the next router. The router that receives the frame writes over it: its own incoming interface's id, and the MAC the frame came from. So at the last router the list is the way back. The ids were 5 for ether2 and 6 for ether3, on every router (hops)"
+  - "P-r4-flood: byte 56 of a discovery says how many more times it is to be flooded. The asker sends one request without hops and 0 to the multicast address, and one with 1 to each router it knows, along the hops to it. That router answers, and sends the request on to the multicast address on its other ports, with 0 (hops)"
+  - "P-r4-record-1: the router that floods adds its route record: side a is the port the request came in on, side b the one it leaves by, each with interface id, 1500, cost and MAC. Told apart by four different costs and by asking from both ends. A reply goes back to the asker with these records and the responder's own; the CLI's path is their nodes and its cost the sum of the sending port of each router and the receiving port of the next, 111 + 222 + 333 + 444 = 1110 (hops)"
+  - "P-r4-record-2: a router does not answer and does not forward a request with a record 2, 6 bytes, that has its id. With the target's id the middle router answers and forwards, and the target is silent. A route record with the router's own id does the same. No router sent a record 2, in the chain or in the ring (avoid, paths)"
+  - "P-r4-padding: with two hops 2 zero bytes stand between the hops and the ports, with one hop none. A datagram goes whole up to 1432 bytes with its ports, a frame of 1514, and its pieces have 1432. The router in the middle passes pieces on as they are and does not join them (hops, sizes 1428, 1429, 2860 and 2861)"
+  - "P-r4-relay: a WinBox link to a target two hops away opened as over one hop, answered reads in 2 ms and carried a terminal with 400 lines. The middle router has no session for it, and the trace of a reply has the same two msg-proxy strings as over one hop, so neither shows that there is a router in between (relay)"
+  - "P-r4-relay-lost: with the far link down, or RoMON off on the middle router, a read got no answer, the link was logged out after 5.8 s, and a new connect was refused as `timeout` after 5.0 s: the same as a break next to the agent. With the far link down for 2 s the read was answered after 2.7 s on the same link (relay)"
+  - "P-r4-secrets: each router hashes a frame it passes on again, with its own count and the first secret of the port it leaves by. One secret on the near link and another on the far one work, and so does none on the near link. A middle router without the secret of its neighbors passes nothing (secrets)"
+  - "P-r4-hello-timeout: a port with a secret stops sending 20 s after the last hello it accepted: between 19.6 and 20.8 s in one run, 18.9 and 20.1 in the other. It still takes frames in, and passes them on by other ports (hello, hello-rerun)"
+  - "P-r4-hello-replay: a hello the port had seen is refused, with a sequence-error, also after the list changed. The target's hello, recorded on the other link with the same secret, was new to the port and opened it. Twice each (hello, hello-rerun)"
+  - "P-r4-cost: of two ways the routers take the one with the lower sum (paths)"
+  - "P-r4-refresh: a changed cost, a link that went down and one that came up were noticed by pings after 21.2 to 22.2 s, 4 of 4. With the way in use down 43 of 44 pings were lost until then (paths)"
+  - "P-r4-two-ways: each end asks for its ways itself and sends by its own, so for a time the two directions can take different ones. A discover on the agent moved only the agent's frames (moves)"
+  - "P-r4-moves: a link that was read when its way broke ended after 5.9 s, and new connects were refused until both routers had asked anew, 21.5 s after the break. With a discover on the agent at 1 s the link ended all the same, and new connects worked no earlier than the target's own refresh. With a discover on both routers the same link went on, and the read was answered after 2.8 s. One run each (moves)"
+  - "P-r4-silent: a link that nobody used when its way broke 12 s after its open moved by itself and answered a read 30 s later. One whose way broke right after the open ended 30.0 s after it. In the code a side looks every 10 s when it last heard from the other one, and ends the stream if that was 30 s ago or more. The second link had last heard at its open and was asked for a new way at 21 s, after its ack at 20 s. Two more such links in a run not kept ended the same way (silent)"
+  - "P-r4-silent-other-links: the news of another link's end is data on this one. In an earlier run the target had moved already and sent it; the agent got it and sent its acks by the broken way; the target gave the stream up after it had sent that data 11 times in 4.8 s, said nothing, and answered the agent's next ack, 25 s after the first sending, with a reset (control-silent-ended.json)"
+disproven:
+  - "the ledger's O-tlv-2, that tag 2 is not used: that is the parser of replies"
+  - "the ledger's 2 s for a hello timeout: it is 20 s"
+  - "that an idle link ends 30.0 s after the first bare ack without an answer, as in W3's report and profiles/romon `lost-peer`. What counts is the last time the other end was heard: the stream ends at the first look, every 10 s, that is 30 s or more after it, so between 30 and 40 s. W3's stream fits: last answer at 848.0 s, end at 880.0 s"
+for_centrs:
+  - "A target behind other routers needs nothing else in a connect, and nothing in the answers says how many routers there are. /tool/romon/discover on the agent does, in `path`"
+  - "After a link was lost a new connect can fail for up to about 22 s though another way exists. Retry for that long before saying that the target is gone. A discover on the agent does not shorten it, as the target has to look too"
+  - "A link that nobody reads has a better chance to live through a change of ways than one in use. Do not probe a link only to see whether it is there"
+  - "RoMON secrets are between neighbors. Every router on the way reads and can change what it passes on, and without a secret on one of the links so can anyone on that link. The WinBox login inside has its own encryption, the framing 01 has none"
+unresolved:
+  - "U-r4-three-hops: an odd count above 1 was not tried. The code has the same rule, no padding for 3"
+  - "U-r4-mtu: where a router cuts when a link further on has a smaller MTU"
+  - "U-r4-avoid-sender: whether any version sends record 2. Next: version-reruns"
+  - "U-r4-tie: which way is taken with equal sums, and whether an old way is kept until it is confirmed gone"
+  - "U-r4-answers-itself: the middle router answers each pair of requests twice, once for the one without hops and once for the one with itself as the last hop; that is the count 2 in `hello`, not a repeat"
+  - "U-r4-ssh: /tool/romon/ssh over two hops was not tried; the stream layer is the same"
+  - "U-r4-versions: 7.25.3 on all three"
+corrections:
+  - "The first run of `hello` read the capture before the last frames were in it, and the first `relay` counted the tcp-msg strings of the trace too. Both parts ran again"
+  - "The first runs of `moves` had a silent link last, beside the dead links of the cases before it. It lived once and ended once. The second is kept as control-silent-ended.json; `silent` is a part of its own since, with no other link"
+  - "In the first run of `silent` both cases broke the way right after the open, just after our discover. Both ended, as the refresh came after the ack at 20 s. The case with 12 s was added with the prediction that it lives"
+  - "In `hello` the far port passed a request on 0.3 s after the list changed, in `hello-rerun` it did not. The target's hello had just come in the first one (read in the raw capture)"
+evidence_paths:
+  - work/2026-11-romon/proof/r4-forwarding/step-r4-frames.jsonl
+  - work/2026-11-romon/proof/r4-forwarding/control-hops.json
+  - work/2026-11-romon/proof/r4-forwarding/control-relay.json
+  - work/2026-11-romon/proof/r4-forwarding/control-secrets.json
+  - work/2026-11-romon/proof/r4-forwarding/control-hello.json
+  - work/2026-11-romon/proof/r4-forwarding/control-hello-rerun.json
+  - work/2026-11-romon/proof/r4-forwarding/control-avoid.json
+  - work/2026-11-romon/proof/r4-forwarding/control-paths.json
+  - work/2026-11-romon/proof/r4-forwarding/control-moves.json
+  - work/2026-11-romon/proof/r4-forwarding/control-silent.json
+  - work/2026-11-romon/proof/r4-forwarding/control-silent-ended.json
+  - work/2026-11-romon/proof/r4-forwarding/control-captures.json
+vm_state: "all three removed after the leg, with their links"
+tiers: "TIER 1: step-r4-frames.jsonl, whole frames without a secret. The control files are read from the raw captures, which are not committed"

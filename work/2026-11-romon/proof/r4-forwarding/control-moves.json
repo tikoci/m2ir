@@ -1,0 +1,271 @@
+{
+	"cases": [
+		{
+			"case": "nobody asks for the ways",
+			"logout, ms after the break": 5889,
+			"reads": [
+				{
+					"sent at, ms": 0,
+					"status": "timeout",
+					"ms": 3000
+				},
+				{
+					"sent at, ms": 3204,
+					"status": "timeout",
+					"ms": 3000
+				}
+			],
+			"new connects": [
+				{
+					"sent at, ms": 6406,
+					"status": "refused",
+					"ms": 5010
+				},
+				{
+					"sent at, ms": 11418,
+					"status": "refused",
+					"ms": 5012
+				},
+				{
+					"sent at, ms": 16432,
+					"status": "refused",
+					"ms": 5019
+				},
+				{
+					"sent at, ms": 21452,
+					"status": "open",
+					"ms": 15
+				}
+			],
+			"agent": [
+				"0.00 to 5.01 s, l1 stream 13572: data, 212 bytes, 19 times",
+				"6.41 to 10.41 s, l1 stream 26060: connect, 5 times",
+				"11.42 to 15.43 s, l1 stream 24647: connect, 5 times",
+				"16.43 to 20.44 s, l1 stream 10994: connect, 5 times",
+				"19.95 to 20.95 s, asks for the ways, 9 times",
+				"21.45 s, l3 stream 6522: connect",
+				"21.45 to 21.47 s, l3 stream 6522: ack, 3 times",
+				"21.46 s, l3 stream 6522: data, 46 bytes",
+				"21.46 s, l3 stream 6522: data, 34 bytes"
+			],
+			"target": [
+				"0.00 s, l2 stream 13572: ack",
+				"10.00 s, l2 stream 13572: ack",
+				"10.33 to 11.33 s, asks for the ways, 6 times",
+				"11.86 s, l3 stream 6522: accept",
+				"11.87 to 11.87 s, l3 stream 6522: ack, 2 times",
+				"11.87 s, l3 stream 6522: data, 51 bytes",
+				"11.88 s, l3 stream 6522: data, 34 bytes"
+			]
+		},
+		{
+			"case": "a discover on the agent, 1 s after the break and before each connect",
+			"logout, ms after the break": 5857,
+			"reads": [
+				{
+					"sent at, ms": 0,
+					"status": "timeout",
+					"ms": 3000
+				},
+				{
+					"sent at, ms": 3204,
+					"status": "timeout",
+					"ms": 3000
+				}
+			],
+			"new connects": [
+				{
+					"sent at, ms": 6405,
+					"status": "refused",
+					"ms": 5015
+				},
+				{
+					"sent at, ms": 12429,
+					"status": "refused",
+					"ms": 5013
+				},
+				{
+					"sent at, ms": 18450,
+					"status": "open",
+					"ms": 4019
+				}
+			],
+			"agent": [
+				"0.00 to 1.77 s, l1 stream 27157: data, 212 bytes, 8 times",
+				"1.00 to 2.02 s, asks for the ways, 12 times",
+				"2.78 to 4.97 s, l3 stream 27157: data, 212 bytes, 11 times",
+				"6.41 to 10.42 s, l3 stream 28246: connect, 5 times",
+				"11.42 to 12.43 s, asks for the ways, 12 times",
+				"12.43 to 16.44 s, l3 stream 13302: connect, 5 times",
+				"17.44 to 18.45 s, asks for the ways, 12 times",
+				"18.45 to 21.46 s, l3 stream 25340: connect, 4 times",
+				"22.46 to 22.47 s, l3 stream 25340: ack, 3 times",
+				"22.46 s, l3 stream 25340: data, 46 bytes",
+				"22.47 s, l3 stream 25340: data, 34 bytes"
+			],
+			"target": [
+				"0.00 s, l2 stream 13572: close",
+				"2.28 to 4.47 s, l2 stream 27157: ack, 11 times",
+				"2.28 to 7.48 s, l2 stream 27157: data, 148 bytes, 22 times",
+				"5.91 to 9.92 s, l2 stream 28246: accept, 9 times",
+				"11.93 to 15.94 s, l2 stream 13302: accept, 9 times",
+				"17.95 to 20.96 s, l2 stream 25340: accept, 7 times",
+				"19.57 to 20.57 s, asks for the ways, 6 times",
+				"21.96 s, l3 stream 25340: accept",
+				"21.96 to 21.97 s, l3 stream 25340: ack, 2 times",
+				"21.96 s, l3 stream 25340: data, 51 bytes",
+				"21.97 s, l3 stream 25340: data, 34 bytes"
+			]
+		},
+		{
+			"case": "the same on the agent and the target",
+			"logout, ms after the break": null,
+			"reads": [
+				{
+					"sent at, ms": 0,
+					"status": "ok",
+					"ms": 2778
+				},
+				{
+					"sent at, ms": 2979,
+					"status": "ok",
+					"ms": 3
+				},
+				{
+					"sent at, ms": 3184,
+					"status": "ok",
+					"ms": 2
+				}
+			],
+			"new connects": [],
+			"agent": [
+				"0.00 to 1.77 s, l1 stream 31813: data, 212 bytes, 8 times",
+				"1.00 to 2.02 s, asks for the ways, 12 times",
+				"2.78 to 3.18 s, l3 stream 31813: data, 212 bytes, 3 times",
+				"2.78 to 3.19 s, l3 stream 31813: ack, 3 times"
+			],
+			"target": [
+				"0.00 to 1.00 s, asks for the ways, 12 times",
+				"1.77 to 2.18 s, l3 stream 31813: ack, 3 times",
+				"1.77 to 2.18 s, l3 stream 31813: data, 148 bytes, 3 times"
+			]
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [
+				"ether3"
+			],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"middle": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [
+				"ether3"
+			],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"middle": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		}
+	},
+	"writes": 23
+}

@@ -1,0 +1,217 @@
+{
+	"cases": [
+		{
+			"case": "no more hellos of the agent",
+			"probes": 24,
+			"changes": [
+				{
+					"s after the last hello": 3.92,
+					"answers itself": 2,
+					"floods to l2": 1,
+					"target answers on l2": 1,
+					"and that comes back": 1
+				},
+				{
+					"s after the last hello": 18.9,
+					"answers itself": 2,
+					"floods to l2": 1,
+					"target answers on l2": 1,
+					"and that comes back": 1
+				},
+				{
+					"s after the last hello": 20.05,
+					"answers itself": 0,
+					"floods to l2": 1,
+					"target answers on l2": 1,
+					"and that comes back": 0
+				},
+				{
+					"s after the last hello": 27.97,
+					"answers itself": 0,
+					"floods to l2": 1,
+					"target answers on l2": 1,
+					"and that comes back": 0
+				}
+			]
+		},
+		{
+			"case": "the agent's last hello once more",
+			"answer to it, types": [
+				4
+			],
+			"answers itself": 0,
+			"floods to l2": 1,
+			"target answers on l2": 1,
+			"and that comes back": 0
+		},
+		{
+			"case": "the target's last hello, from the other link",
+			"answer to it, types": [],
+			"answers itself": 2,
+			"floods to l2": 1,
+			"target answers on l2": 1,
+			"and that comes back": 1
+		},
+		{
+			"case": "a new hello of the agent",
+			"answer to it, types": [],
+			"answers itself": 2,
+			"floods to l2": 1,
+			"target answers on l2": 1,
+			"and that comes back": 1
+		},
+		{
+			"case": "the middle router's list changed",
+			"answer to it, types": [],
+			"answers itself": 0,
+			"floods to l2": 0,
+			"target answers on l2": 0,
+			"and that comes back": 0
+		},
+		{
+			"case": "the agent's last hello after that",
+			"answer to it, types": [
+				4
+			],
+			"answers itself": 0,
+			"floods to l2": 0,
+			"target answers on l2": 0,
+			"and that comes back": 0
+		},
+		{
+			"case": "the target's last hello after that",
+			"answer to it, types": [
+				4
+			],
+			"answers itself": 0,
+			"floods to l2": 0,
+			"target answers on l2": 0,
+			"and that comes back": 0
+		},
+		{
+			"case": "a new hello of the agent after that",
+			"answer to it, types": [],
+			"answers itself": 2,
+			"floods to l2": 0,
+			"target answers on l2": 0,
+			"and that comes back": 0
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [
+				"ether3"
+			],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"middle": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [
+				"ether3"
+			],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"middle": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		}
+	},
+	"writes": 15
+}

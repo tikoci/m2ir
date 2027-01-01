@@ -1,0 +1,184 @@
+{
+	"cases": [
+		{
+			"case": "the way breaks right after the open",
+			"logout, ms after the break": 29700,
+			"a read after the watch": null,
+			"watched, ms": 42000,
+			"agent": [
+				"0.00 s, l1 stream 13302: connect",
+				"0.00 to 0.02 s, l1 stream 13302: ack, 3 times",
+				"0.00 s, l1 stream 13302: data, 46 bytes",
+				"0.01 s, l1 stream 13302: data, 34 bytes",
+				"10.00 s, l1 stream 13302: ack",
+				"20.01 s, l1 stream 13302: ack",
+				"20.33 to 21.34 s, asks for the ways, 9 times"
+			],
+			"target": [
+				"0.00 s, l2 stream 13302: accept",
+				"0.01 to 0.01 s, l2 stream 13302: ack, 2 times",
+				"0.01 s, l2 stream 13302: data, 51 bytes",
+				"0.01 s, l2 stream 13302: data, 34 bytes",
+				"10.00 s, l2 stream 13302: ack",
+				"20.01 s, l2 stream 13302: ack",
+				"20.34 to 21.35 s, asks for the ways, 6 times"
+			]
+		},
+		{
+			"case": "12 s after it",
+			"logout, ms after the break": null,
+			"a read after the watch": {
+				"status": "ok",
+				"ms": 3,
+				"errno": null,
+				"errstr": null
+			},
+			"watched, ms": 30000,
+			"agent": [
+				"0.00 s, l1 stream 29974: connect",
+				"0.00 to 0.02 s, l1 stream 29974: ack, 3 times",
+				"0.00 s, l1 stream 29974: data, 46 bytes",
+				"0.01 s, l1 stream 29974: data, 34 bytes",
+				"10.00 s, l1 stream 29974: ack",
+				"20.01 s, l1 stream 29974: ack",
+				"20.47 to 21.48 s, asks for the ways, 9 times",
+				"30.02 s, l3 stream 29974: ack",
+				"40.02 s, l3 stream 29974: ack",
+				"41.98 to 41.98 s, asks for the ways, 3 times",
+				"42.24 s, l3 stream 29974: data, 212 bytes",
+				"42.24 s, l3 stream 29974: ack"
+			],
+			"target": [
+				"0.00 s, l2 stream 29974: accept",
+				"0.01 to 0.02 s, l2 stream 29974: ack, 2 times",
+				"0.01 s, l2 stream 29974: data, 51 bytes",
+				"0.02 s, l2 stream 29974: data, 34 bytes",
+				"10.00 s, l2 stream 29974: ack",
+				"20.01 s, l2 stream 29974: ack",
+				"20.49 to 21.49 s, asks for the ways, 6 times",
+				"30.02 s, l3 stream 29974: ack",
+				"40.02 s, l3 stream 29974: ack",
+				"41.99 to 42.00 s, asks for the ways, 2 times",
+				"42.24 s, l3 stream 29974: ack",
+				"42.24 s, l3 stream 29974: data, 148 bytes"
+			]
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [
+				"ether3"
+			],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"middle": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [
+				"ether3"
+			],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"middle": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		}
+	},
+	"writes": 18
+}

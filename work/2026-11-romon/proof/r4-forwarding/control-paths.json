@@ -1,0 +1,213 @@
+{
+	"cases": [
+		{
+			"case": "discover in the ring",
+			"cli": [
+				{
+					"address": "middle",
+					"cost": "200",
+					"hops": "1",
+					"path": [
+						"middle"
+					],
+					"l2mtu": "1500",
+					"identity": "romon-middle"
+				},
+				{
+					"address": "target",
+					"cost": "200",
+					"hops": "1",
+					"path": [
+						"target"
+					],
+					"l2mtu": "1500",
+					"identity": "romon-target"
+				}
+			],
+			"requests and replies": 70,
+			"with a record 2": 0,
+			"one of them": null,
+			"requests, by link, sender, hops and byte 56": {
+				"l1 agent.ether2 for agent, 0 hops, 0": 5,
+				"l1 agent.ether2 for agent, 1 hops, 1": 5,
+				"l2 target.ether2 for agent, 1 hops, 0": 5,
+				"l2 middle.ether3 for agent, 1 hops, 0": 5,
+				"l3 agent.ether3 for agent, 0 hops, 0": 5,
+				"l3 agent.ether3 for agent, 1 hops, 1": 5
+			}
+		},
+		{
+			"case": "equal costs of 100 a port",
+			"received": 1,
+			"used": {
+				"l3 agent": 1,
+				"l3 target": 1
+			}
+		},
+		{
+			"case": "1000 on the agent's direct port",
+			"wanted": "l1",
+			"ms until a ping took it": 22232,
+			"tries": 109,
+			"lost": 0,
+			"used": {
+				"l1 agent": 1,
+				"l1 middle": 1,
+				"l2 middle": 1,
+				"l2 target": 1
+			}
+		},
+		{
+			"case": "and 100 again",
+			"wanted": "l3",
+			"ms until a ping took it": 21468,
+			"tries": 105,
+			"lost": 0,
+			"used": {
+				"l3 agent": 1,
+				"l3 target": 1
+			}
+		},
+		{
+			"case": "the direct link down at the target",
+			"wanted": "l1",
+			"ms until a ping took it": 21784,
+			"tries": 44,
+			"lost": 43,
+			"used": {
+				"l1 agent": 1,
+				"l1 middle": 1,
+				"l2 middle": 1,
+				"l2 target": 1
+			}
+		},
+		{
+			"case": "and up again",
+			"wanted": "l3",
+			"ms until a ping took it": 21158,
+			"tries": 103,
+			"lost": 0,
+			"used": {
+				"l3 agent": 1,
+				"l3 target": 1
+			}
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [
+				"ether3"
+			],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"middle": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [
+				"ether3"
+			],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"middle": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		}
+	},
+	"writes": 16
+}

@@ -20,8 +20,10 @@ import { parsePcap } from "./pcap.ts";
 export interface CaptureManifest {
 	[router: string]: {
 		createdAt: string;
+		/** MACs, ether1 first. */
 		ether1: string;
 		ether2: string;
+		ether3?: string;
 		captures: Array<{
 			file: string;
 			bytes: number;
@@ -41,13 +43,14 @@ if (import.meta.main) {
 	const [recorded, live] = [recordedMachines(), liveMachines()];
 	const manifest: CaptureManifest = {};
 	for (const { name, createdAt } of recorded) {
-		const [user, link] = requireOwned(name, recorded, live).networks;
+		const [user, link, second] = requireOwned(name, recorded, live).networks;
 		manifest[name] = {
 			createdAt,
 			ether1: user?.mac ?? "",
 			ether2: link?.mac ?? "",
+			...(second ? { ether3: second.mac } : {}),
 			captures: readdirSync(CAPTURE_DIR)
-				.filter((f) => f.startsWith(`${name}-ether2-`))
+				.filter((f) => /-ether[23]-/.test(f) && f.startsWith(`${name}-`))
 				// An earlier lab's captures have the same machine names.
 				.filter((f) => stampOf(f) >= createdAt.replace(/[-:]|\.\d+/g, ""))
 				.sort()

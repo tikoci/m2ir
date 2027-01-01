@@ -1,0 +1,219 @@
+{
+	"cases": [
+		{
+			"request": "no hops",
+			"with": "nothing more",
+			"the middle router answers": 1,
+			"the target answers": 0,
+			"floods to l2": 0
+		},
+		{
+			"request": "no hops",
+			"with": "record 2 with an id nobody has",
+			"the middle router answers": 1,
+			"the target answers": 0,
+			"floods to l2": 0
+		},
+		{
+			"request": "no hops",
+			"with": "record 2 with the middle router's id",
+			"the middle router answers": 0,
+			"the target answers": 0,
+			"floods to l2": 0
+		},
+		{
+			"request": "no hops",
+			"with": "record 2 with the target's id",
+			"the middle router answers": 1,
+			"the target answers": 0,
+			"floods to l2": 0
+		},
+		{
+			"request": "no hops",
+			"with": "a route record of the middle router",
+			"the middle router answers": 0,
+			"the target answers": 0,
+			"floods to l2": 0
+		},
+		{
+			"request": "no hops",
+			"with": "a route record of the target",
+			"the middle router answers": 1,
+			"the target answers": 0,
+			"floods to l2": 0
+		},
+		{
+			"request": "no hops",
+			"with": "nothing more, again",
+			"the middle router answers": 1,
+			"the target answers": 0,
+			"floods to l2": 0
+		},
+		{
+			"request": "one hop",
+			"with": "nothing more",
+			"the middle router answers": 1,
+			"the target answers": 1,
+			"floods to l2": 1
+		},
+		{
+			"request": "one hop",
+			"with": "record 2 with an id nobody has",
+			"the middle router answers": 1,
+			"the target answers": 1,
+			"floods to l2": 1
+		},
+		{
+			"request": "one hop",
+			"with": "record 2 with the middle router's id",
+			"the middle router answers": 0,
+			"the target answers": 0,
+			"floods to l2": 0
+		},
+		{
+			"request": "one hop",
+			"with": "record 2 with the target's id",
+			"the middle router answers": 1,
+			"the target answers": 0,
+			"floods to l2": 1
+		},
+		{
+			"request": "one hop",
+			"with": "a route record of the middle router",
+			"the middle router answers": 0,
+			"the target answers": 0,
+			"floods to l2": 0
+		},
+		{
+			"request": "one hop",
+			"with": "a route record of the target",
+			"the middle router answers": 1,
+			"the target answers": 0,
+			"floods to l2": 1
+		},
+		{
+			"request": "one hop",
+			"with": "nothing more, again",
+			"the middle router answers": 1,
+			"the target answers": 1,
+			"floods to l2": 1
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [
+				"ether3"
+			],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"middle": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [
+				"ether3"
+			],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"middle": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		}
+	},
+	"writes": 6
+}

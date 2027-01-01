@@ -1,3 +1,4 @@
+// cspell:ignore pcaps nics
 /**
  * What the relay legs share from W4 on: the two routers, writes that are
  * undone, WinBox sessions with a redacted transcript, and what the link
@@ -36,7 +37,7 @@ const T0 = Date.now();
 export const now = () => Date.now() - T0;
 
 // ── routers and writes ──────────────────────────────────────────────────
-function machine(name: string) {
+export function machine(name: string) {
 	const m = requireOwned(name, recordedMachines(), liveMachines());
 	const router = new Router(name);
 	const { ports } = m as unknown as {
@@ -47,6 +48,12 @@ function machine(name: string) {
 		rest: router,
 		rows: (path: string) => router.rest("GET", path) as Promise<Row[]>,
 		pcap: m.captures?.["ether2"] ?? "",
+		/** Every captured end, by interface name. */
+		pcaps: m.captures ?? {},
+		/** MACs by interface name. */
+		nics: Object.fromEntries(
+			m.networks.map((n, i) => [`ether${i + 1}`, n.mac.toLowerCase()]),
+		) as Record<string, string>,
 		nic: (m.networks[1]?.mac ?? "").toLowerCase(),
 		winbox: ports.winbox.host,
 		/** REST as another user than the managed one. */

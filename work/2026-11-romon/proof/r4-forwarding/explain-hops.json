@@ -1,0 +1,22 @@
+[
+	{
+		"command": "/tool/romon/set id=02:AA:00:00:00:01",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/tool/romon/port/add interface=ether2 cost=111",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/tool/romon/ping id=02:CC:00:00:00:03 count=1 size=1428",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/tool/romon/discover duration=2s",
+		"ok": true,
+		"verdict": "pass"
+	}
+]

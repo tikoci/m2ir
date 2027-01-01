@@ -7,6 +7,7 @@
  *   bun s1.ts refused     right logins after a wrong password, 3 minutes
  *   bun s1.ts command     command= and output-to-file=
  *   bun s1.ts failures    every failure of #26, with its time
+ *   bun s1.ts secrets     two different RoMON secrets, and one side only
  *   bun s1.ts lost        the overlay path goes away during a session
  *   bun s1.ts ends        what is left on each router after each end
  *   bun s1.ts stream      port 3 on the overlay
@@ -573,6 +574,46 @@ async function failures(report: Report): Promise<void> {
 	await n.c.close();
 	await run("none, again", line);
 }
+
+// ── secrets ─────────────────────────────────────────────────────────────
+/** The cell of #26 that `failures` had with a secret on the agent only. */
+async function secrets(report: Report): Promise<void> {
+	await everything();
+	const d = await console_();
+	const line = await relay(`user=${KEY}`);
+	const romon = "/tool/romon/set";
+	const [one, two] = [labSecret("romon-s1"), labSecret("romon-s2")];
+	const CASES: Array<[string, string, string]> = [
+		["none", "", ""],
+		["a secret on the target only", "", one],
+		["two different secrets", one, two],
+		["a secret on the agent only", one, ""],
+		["the same secret on both", one, one],
+		["none, again", "", ""],
+	];
+	onRestore(async () => {
+		for (const m of [agent, target])
+			await write(m, "POST", romon, { secrets: "" });
+	});
+	for (const [case_, a, t] of CASES) {
+		await write(agent, "POST", romon, { secrets: a });
+		await write(target, "POST", romon, { secrets: t });
+		// Two hello periods, so that no port waits for a first hello.
+		await Bun.sleep(11_000);
+		const answered = (await ping()) > 0;
+		const [since, log] = [mark(), await lastLog(target)];
+		await d.line(line, 30_000);
+		await Bun.sleep(200);
+		await d.leave();
+		report({
+			case: case_,
+			"a ping was answered": answered,
+			steps: take(d),
+			"port 3": countBy(dataSince(since, SSH)),
+			"target's log": await logged(target, KEY, log),
+		});
+	}
+}
 const agentId = async () =>
 	((await agent.rest.rest("GET", "/tool/romon")) as Record<string, string>)[
 		"current-id"
@@ -793,6 +834,10 @@ const PARTS: Record<string, Pick<Part, "body" | "commands">> = {
 			"/interface/set numbers=ether2 disabled=yes",
 			"/ip/service/set numbers=ssh disabled=yes",
 		],
+	},
+	secrets: {
+		body: secrets,
+		commands: ["/tool/romon/set secrets=PLACEHOLDER"],
 	},
 	lost: {
 		body: lost,
