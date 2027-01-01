@@ -215,7 +215,7 @@ overlay:
     promoted_to: "profiles/romon/profile.yaml ports 4"
     tested_by: R6
   - id: O-path-refresh
-    claim: "while a stream is open each end sends discoveries in bursts of 3 rounds, 0.5 s apart, about every 21.5 s; with none open the link is silent. Ten streams to one peer bring no more multicast requests"
+    claim: "while a stream is open each end sends discoveries in bursts of 3 rounds, 0.5 s apart, about every 21.5 s; with none open the link is silent. A target with ten streams to one peer sends its multicast requests as often as with one"
     sources: ["proof/r1-r2-header-discovery/control-refresh.json"]
     status: promoted
     promoted_to: "profiles/romon/profile.yaml discovery while-a-stream-is-open"

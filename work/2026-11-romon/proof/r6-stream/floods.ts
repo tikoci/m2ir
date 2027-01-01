@@ -116,7 +116,9 @@ for (let i = 0; i + 1 < files.length; i += 2) {
 				arrived: came(next),
 			},
 			"ranges in its last ack with any": named?.ranges.length ?? 0,
-			"that ack, ms after the last data": +(((taken?.t ?? last) - last) * 1000).toFixed(1),
+			"that ack, ms after the last data": taken
+				? +((taken.t - last) * 1000).toFixed(1)
+				: null,
 			"segments that arrived and that ack did not name": unnamed.size,
 			"the segment sent most often": {
 				"sent, at least": most.length,

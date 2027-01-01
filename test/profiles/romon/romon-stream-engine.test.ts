@@ -6,13 +6,14 @@
 // withheld acks and sent what a router would not.
 
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import {
 	decodeFrame,
 	decodeWhole,
-	namedRecords,
 	physical,
 	profile,
 	readFixture,
+	repoPath,
 	type Struct,
 } from "./romon-frames";
 
@@ -244,29 +245,18 @@ test("a segment that does not fit the MTU goes in pieces", () => {
 	}
 });
 
-test("the longest segment is the MTU of the route entry less the overhead", () => {
-	const told = readFixture<{ frameHex: string }>(
-		"fixtures/romon/7.25.3-discovery.jsonl",
-	).records.flatMap((r) =>
-		namedRecords(decodeFrame(r.frameHex).body)
-			.filter((x) => x.name === "route")
-			.flatMap(({ value }) => [
-				(value as Struct)["a-mtu"],
-				(value as Struct)["b-mtu"],
-			]),
-	);
-	// 0 on a side that is not there.
-	expect(new Set(told)).toEqual(new Set([0, 1500]));
-	const lengths = readFixture<{ frameHex: string }>(
-		"fixtures/romon/7.25.3-stream-acks.jsonl",
-	).records.map((r) => {
-		const payload = decodeFrame(r.frameHex).body["payload"] as string;
-		const s = decodeWhole(
-			"segment",
-			new Uint8Array(Buffer.from(payload, "hex")),
-		);
-		return (s["data"] as string).length / 2;
-	});
-	const less = stream["segment-size"]["path-mtu-less"]["1"] ?? 0;
-	expect(Math.max(...lengths)).toBe(1500 - less);
+test("the longest segment is the MTU less the overhead, or 1300", () => {
+	const { "path-mtu-less": less, "never-below": least } =
+		stream["segment-size"];
+	const { cases } = JSON.parse(
+		readFileSync(
+			repoPath("work/2026-11-romon/proof/r6-stream/control-size.json"),
+			"utf8",
+		),
+	) as { cases: Record<string, string | number>[] };
+	expect(cases.length).toBe(6);
+	for (const c of cases) {
+		const mtu = Number(c["l2mtu in the target's discover"]);
+		expect(c["longest segment"]).toBe(Math.max(least, mtu - (less["1"] ?? 0)));
+	}
 });
