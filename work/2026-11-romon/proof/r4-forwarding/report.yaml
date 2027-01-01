@@ -3,7 +3,7 @@ complete: true
 date: 2026-12-31
 worker: coordinator
 leg: R4-forwarding
-verdict: "COMPLETE, reviewed blind and accepted with corrections (proof/r4-reviewer): a router in the middle changes the hop list, one byte and the two MACs of a frame and nothing else. The WinBox relay works over two hops as over one. Each router picks its way by cost and looks for it anew about every 21.5 s, so a broken way cost up to 22.2 s here. Secrets hold for one link only"
+verdict: "COMPLETE, reviewed blind and accepted with corrections (proof/r4-reviewer): in a plain data frame that it passes on, a router in the middle changes the hop just used, one byte and the two MACs, and nothing else. The WinBox relay works over two hops as over one. Each router picks its way by cost and looks for it anew about every 21.5 s, so a broken way cost up to 22.2 s here. Secrets hold for one link only"
 spend: { approved: "110w, in leg-r4.yaml", spent: "over budget. The kept runs: hops 14, relay 15, secrets 28, hello 15 twice, avoid 6, paths 16, moves 23, silent 18, and 12 for the lab, 162w+0r. About 85w more for runs that were replaced" }
 tooling:
   script: "r4.ts, one part per run, on harness/leg.ts and ring.ts, which puts names in place of addresses and reads both ends of each link; trim.ts makes step-r4-frames.jsonl; ways.ts reads the running lab's captures for control-silent-ended.json"

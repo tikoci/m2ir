@@ -878,6 +878,28 @@ async function snapshot(): Promise<Json> {
 		"ssh service disabled": await row("/ip/service", "ssh"),
 	};
 }
+/** What the parts set and put back as constants: each must be there before. */
+function atBaseline(before: Json): boolean {
+	const wanted: Record<string, Json> = {
+		romon: { enabled: "true", "without secrets": true },
+		ssh: {
+			"password-authentication": "yes-if-no-key",
+			"known-hosts-validation": "true",
+			"known-hosts-trusted-subnets": "",
+		},
+	};
+	return (
+		[before["agent"], before["target"]].every((router) =>
+			Object.entries(wanted).every(([menu, values]) =>
+				Object.entries(values).every(
+					([k, v]) => (router as Record<string, Json>)[menu]?.[k] === v,
+				),
+			),
+		) &&
+		before["link port disabled"] === "false" &&
+		before["ssh service disabled"] === "false"
+	);
+}
 const transcripts = join(LAB_DIR, "transcripts/s1");
 mkdirSync(transcripts, { recursive: true });
 await runPart({
@@ -886,15 +908,7 @@ await runPart({
 	name,
 	transcripts,
 	snapshot,
-	ready: (before) =>
-		[before["agent"], before["target"]].every((r) =>
-			Bun.deepEquals((r as Json)["romon"], {
-				enabled: "true",
-				"without secrets": true,
-			}),
-		) &&
-		before["link port disabled"] === "false" &&
-		before["ssh service disabled"] === "false",
+	ready: atBaseline,
 	body: async (report) => {
 		// Trusted keys carry no name; there are none before a part.
 		if ((await known()).length > 0) throw new Error("s1: a trusted key is there");
