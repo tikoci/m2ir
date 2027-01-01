@@ -2,16 +2,21 @@
 /**
  * W6: WinBox 4 against a RoMON agent, through the decrypting proxy.
  *
- *   bun w6.ts files <dir>      write w6-cases.cdb, the saved list WinBox opens
+ *   bun w6.ts users <file>     add a user per case on the target, log the writes
+ *   bun w6.ts files <file>     write the saved list WinBox opens
  *   bun w6.ts sample <file>    log changes of /user/active on both routers
  *   bun w6.ts summary <dir>    one line per event of <dir>/capture.jsonl
  *   bun w6.ts cdb <file>       the records of a saved list, without passwords
  *
  * The list holds lab passwords, so it is written for this user only and
  * never into the repo.
+ *
+ * Each case has a target user of its own, `case-a` and so on: WinBox keeps one
+ * row for an address and user. The first list had `lab-target` in all of them,
+ * and only the last one, H, was left.
  */
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import {
 	decodeM2,
 	type EncEntry,
@@ -22,7 +27,8 @@ import {
 	findEntry,
 } from "../../../2026-10-chr-extraction/ws3c/m2.ts";
 import { AGENT, TARGET } from "../../harness/lab.ts";
-import { readSecrets } from "../../harness/lab-secrets.ts";
+import { labSecret, readSecrets } from "../../harness/lab-secrets.ts";
+import { explain } from "../../harness/lab-setup.ts";
 import { type Json, machine } from "../../harness/leg.ts";
 import { CMD_ROMON_CONNECT, REDACTED } from "../../harness/redact.ts";
 
@@ -51,6 +57,7 @@ interface SavedRow {
 }
 /** The first port of the proxy; case A, H and I use it, the others count on. */
 const PORT = 18291;
+const CASES = ["a", "b", "c", "d", "e", "f", "g"];
 const at = (n: number, host = "127.0.0.1") => `${host}:${PORT + n}`;
 
 function encodeRow(r: SavedRow): Uint8Array {
@@ -102,11 +109,25 @@ function rows(targetId: string): SavedRow[] {
 	): SavedRow => ({
 		id: ++id,
 		host: targetId,
-		login: "lab-target",
-		password: secret("lab-target"),
+		login: `case-${c.toLowerCase()}`,
+		password: secret(`case-${c.toLowerCase()}`),
 		note: `CASE ${c}`,
 		agent: via,
 		...more,
+	});
+	const merge = (
+		c: "X" | "Y",
+		note: string,
+		via: string,
+		rowId: number,
+		spell = (host: string) => host,
+	): SavedRow => ({
+		id: rowId,
+		host: spell(c === "X" ? "02:00:00:00:00:AA" : "02:00:00:00:00:BB"),
+		login: "nobody",
+		password: null,
+		note: `${c}: ${note}`,
+		agent: via,
 	});
 	const c2 = agent("C", at(2), "lab-agent");
 	const c1 = agent("C", at(2), "lab-agent-noromon");
@@ -127,8 +148,13 @@ function rows(targetId: string): SavedRow[] {
 		target("F", at(5)),
 		agent("G", at(6), "lab-agent", { agent: at(6) }),
 		target("G", at(6)),
-		target("H", at(0), { password: "Lab-wrong-password" }),
-		target("I", at(0), { host: "02:00:00:00:00:99" }),
+		// Not to connect to, only to see which rows WinBox keeps. X: one address
+		// and user with two agents, the higher id first. Y: the same address in
+		// both cases.
+		merge("X", "first in the file, higher id", at(0), ++id + 1),
+		merge("X", "second in the file, lower id", at(1), id++),
+		merge("Y", "upper case", at(0), ++id),
+		merge("Y", "lower case", at(0), ++id, (host) => host.toLowerCase()),
 	];
 }
 
@@ -236,18 +262,33 @@ function summary(dir: string): void {
 }
 
 const [cmd, path] = process.argv.slice(2);
-if (!cmd || !path) throw new Error("usage: w6.ts files|sample|summary|cdb <path>");
-if (cmd === "files") {
+if (!cmd || !path) throw new Error("usage: w6.ts users|files|sample|summary|cdb <path>");
+if (cmd === "users") {
+	const router = machine(TARGET);
+	const writes: Json[] = [];
+	for (const c of CASES) {
+		const body = { name: `case-${c}`, group: "full" };
+		const command = `/user/add name=${body.name} group=full password=PLACEHOLDER`;
+		const checked = explain(command);
+		if (checked["verdict"] !== "pass") throw new Error(`w6: ${command} refused`);
+		await router.rest.rest("PUT", "/user", {
+			...body,
+			password: labSecret(body.name),
+		});
+		writes.push({ router: TARGET, command, accepted: true });
+	}
+	writeFileSync(path, `${JSON.stringify({ writes }, null, "\t")}\n`);
+	console.log(`${writes.length}w`);
+} else if (cmd === "files") {
 	const id = (await machine(TARGET).rest.rest("GET", "/tool/romon")) as Json;
 	const targetId = String(id["current-id"]).toUpperCase();
-	mkdirSync(path, { recursive: true, mode: 0o700 });
-	const file = join(path, "w6-cases.cdb");
+	mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
 	writeFileSync(
-		file,
+		path,
 		Buffer.concat([Buffer.from(MAGIC), ...rows(targetId).map(encodeRow)]),
 		{ mode: 0o600, flag: "wx" },
 	);
-	console.log(`${file}: target ${targetId}`);
+	console.log(`${path}: target ${targetId}`);
 } else if (cmd === "sample") await sample(path);
 else if (cmd === "summary") summary(path);
 else if (cmd === "cdb")

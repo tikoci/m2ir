@@ -1,4 +1,4 @@
-# cspell:ignore noromon
+# cspell:ignore noromon lldb
 id: W6-winbox4-cdb
 kind: write-leg
 status: "predictions, written before the first run"
@@ -9,7 +9,7 @@ vm: "romon-agent and romon-target as in handoff.yaml lab.machines, 7.25.3 x86 CH
 tooling:
   proxy: "winbox4/proxy.ts between WinBox and the agent, one port per case, so the capture names the case. Credentials are redacted before anything is written"
   script: "w6.ts: writes the list of cases, samples /user/active on both routers, sums up the capture"
-budget: { counted_writes: 10, reboots: 0, note: "own CHRs; lab-setup.ts only" }
+budget: { counted_writes: 17, reboots: 0, note: "own CHRs; lab-setup.ts, and a target user for each case after the first list" }
 static:
   method: "lldb, WinBox 4.5 for macOS, x86_64 slice (source-inventory.yaml S14)"
   reads:
@@ -19,6 +19,8 @@ static:
     reconnect: "WinBoxConnection::reconnect 0x10183b5a0 calls loginRomon again, so the list is searched again"
 before_the_gui:
   - "found while testing the proxy with our own client: the agent refuses `lab-agent-noromon+r` at the login itself, `std failure: not allowed (9)`; without `+r` the login works and 2001 is refused (W3). So for case B the refusal is expected at the login, and 2001 never sent"
+after_the_first_list:
+  - "the first list had 17 rows, WinBox showed 10: of the eight for the target, with one address and user and five agents between them, only the last was left. Cases H and I ran; A to G did not. The second list gives each case a user of its own and adds X and Y"
 outcomes:
   - { id: P1, case: A, expect: "login to the agent as lab-agent+r, then 2001 with keys 4, 6, 7, 8 and key 6 true; the target's window opens" }
   - { id: P2, case: B, expect: "two rows for the agent, the first with a user that lacks the romon policy: WinBox takes the first, is refused, and does not try the second" }
@@ -32,4 +34,6 @@ outcomes:
   - { id: P10, case: J, expect: "a target saved from WinBox's own RoMON view has its RoMON id in HOST and the agent's text in ROMON_AGENT; what the agent's own row then holds there is open" }
   - { id: P11, case: K, expect: "each window has a TCP session and a link of its own; closing a window leaves the target's session until the agent ends it, as in W4" }
   - { id: P12, case: L, expect: "on a full agent a MAC login ends only links silent for 100 s, a TCP login those silent for 1.5 s (O-mac-login-evicts). Needs a network with the Mac on it" }
+  - { id: P13, case: X, expect: "written after the first list and before the second: of two rows with one address and user and two agents WinBox keeps the one that is last in the file, not the one with the higher id" }
+  - { id: P14, case: Y, expect: "written with P13: an address in upper and in lower case makes two rows" }
 stop_conditions: ["a password in anything the proxy or w6.ts writes", "WinBox connects to anything but the ports of the proxy"]
