@@ -1,0 +1,383 @@
+{
+	"r6b-agent": {
+		"/tool/romon": {
+			"enabled": "false",
+			"id": "00:00:00:00:00:00",
+			"secrets": ""
+		},
+		"/tool/romon/port": [
+			{
+				".id": "*1",
+				"cost": "100",
+				"default": "true",
+				"disabled": "false",
+				"dynamic": "false",
+				"forbid": "false",
+				"interface": "all",
+				"secrets": ""
+			}
+		],
+		"/system/device-mode": {
+			"allowed-versions": "7.24.4..7.*,7.23.7..7.23.*,6.49.22..6.49.*",
+			"attempt-count": "0",
+			"bandwidth-test": "true",
+			"container": "false",
+			"email": "true",
+			"fetch": "true",
+			"flagged": "false",
+			"flagging-enabled": "true",
+			"hotspot": "true",
+			"install-any-version": "false",
+			"ipsec": "true",
+			"l2tp": "true",
+			"mode": "advanced",
+			"partitions": "false",
+			"pptp": "true",
+			"proxy": "true",
+			"romon": "true",
+			"routerboard": "false",
+			"scheduler": "true",
+			"smb": "true",
+			"sniffer": "true",
+			"socks": "true",
+			"traffic-gen": "false",
+			"zerotier": "true"
+		},
+		"/user/active": [
+			{
+				".id": "*1",
+				"address": "10.0.2.2",
+				"group": "full",
+				"name": "admin",
+				"radius": "false",
+				"via": "rest-api"
+			},
+			{
+				".id": "*2",
+				"group": "full",
+				"name": "admin",
+				"radius": "false",
+				"via": "api"
+			},
+			{
+				".id": "*3",
+				"address": "10.0.2.2",
+				"group": "full",
+				"name": "quickchr",
+				"radius": "false",
+				"via": "rest-api"
+			},
+			{
+				".id": "*4",
+				"group": "full",
+				"name": "quickchr",
+				"radius": "false",
+				"via": "api"
+			},
+			{
+				".id": "*5",
+				"group": "full",
+				"name": "admin",
+				"radius": "false",
+				"via": "console"
+			}
+		],
+		"/user/group": [
+			{
+				".id": "*1",
+				"name": "read",
+				"policy": "local,telnet,ssh,reboot,read,test,winbox,password,web,sniff,sensitive,api,romon,rest-api,!ftp,!write,!policy",
+				"skin": "default"
+			},
+			{
+				".id": "*2",
+				"name": "write",
+				"policy": "local,telnet,ssh,reboot,read,write,test,winbox,password,web,sniff,sensitive,api,romon,rest-api,!ftp,!policy",
+				"skin": "default"
+			},
+			{
+				".id": "*3",
+				"name": "full",
+				"policy": "local,telnet,ssh,ftp,reboot,read,write,policy,test,winbox,password,web,sniff,sensitive,api,romon,rest-api",
+				"skin": "default"
+			}
+		],
+		"/user": [
+			{
+				".id": "*1",
+				"address": "",
+				"comment": "system default user",
+				"disabled": "false",
+				"expired": "true",
+				"group": "full",
+				"inactivity-policy": "none",
+				"inactivity-timeout": "10m",
+				"name": "admin"
+			},
+			{
+				".id": "*2",
+				"address": "",
+				"disabled": "false",
+				"expired": "false",
+				"group": "full",
+				"inactivity-policy": "none",
+				"inactivity-timeout": "10m",
+				"name": "quickchr"
+			}
+		]
+	},
+	"r6b-middle": {
+		"/tool/romon": {
+			"enabled": "false",
+			"id": "00:00:00:00:00:00",
+			"secrets": ""
+		},
+		"/tool/romon/port": [
+			{
+				".id": "*1",
+				"cost": "100",
+				"default": "true",
+				"disabled": "false",
+				"dynamic": "false",
+				"forbid": "false",
+				"interface": "all",
+				"secrets": ""
+			}
+		],
+		"/system/device-mode": {
+			"allowed-versions": "7.24.4..7.*,7.23.7..7.23.*,6.49.22..6.49.*",
+			"attempt-count": "0",
+			"bandwidth-test": "true",
+			"container": "false",
+			"email": "true",
+			"fetch": "true",
+			"flagged": "false",
+			"flagging-enabled": "true",
+			"hotspot": "true",
+			"install-any-version": "false",
+			"ipsec": "true",
+			"l2tp": "true",
+			"mode": "advanced",
+			"partitions": "false",
+			"pptp": "true",
+			"proxy": "true",
+			"romon": "true",
+			"routerboard": "false",
+			"scheduler": "true",
+			"smb": "true",
+			"sniffer": "true",
+			"socks": "true",
+			"traffic-gen": "false",
+			"zerotier": "true"
+		},
+		"/user/active": [
+			{
+				".id": "*1",
+				"address": "10.0.2.2",
+				"group": "full",
+				"name": "admin",
+				"radius": "false",
+				"via": "rest-api"
+			},
+			{
+				".id": "*2",
+				"group": "full",
+				"name": "admin",
+				"radius": "false",
+				"via": "api"
+			},
+			{
+				".id": "*3",
+				"address": "10.0.2.2",
+				"group": "full",
+				"name": "quickchr",
+				"radius": "false",
+				"via": "rest-api"
+			},
+			{
+				".id": "*4",
+				"group": "full",
+				"name": "quickchr",
+				"radius": "false",
+				"via": "api"
+			},
+			{
+				".id": "*5",
+				"group": "full",
+				"name": "admin",
+				"radius": "false",
+				"via": "console"
+			}
+		],
+		"/user/group": [
+			{
+				".id": "*1",
+				"name": "read",
+				"policy": "local,telnet,ssh,reboot,read,test,winbox,password,web,sniff,sensitive,api,romon,rest-api,!ftp,!write,!policy",
+				"skin": "default"
+			},
+			{
+				".id": "*2",
+				"name": "write",
+				"policy": "local,telnet,ssh,reboot,read,write,test,winbox,password,web,sniff,sensitive,api,romon,rest-api,!ftp,!policy",
+				"skin": "default"
+			},
+			{
+				".id": "*3",
+				"name": "full",
+				"policy": "local,telnet,ssh,ftp,reboot,read,write,policy,test,winbox,password,web,sniff,sensitive,api,romon,rest-api",
+				"skin": "default"
+			}
+		],
+		"/user": [
+			{
+				".id": "*1",
+				"address": "",
+				"comment": "system default user",
+				"disabled": "false",
+				"expired": "true",
+				"group": "full",
+				"inactivity-policy": "none",
+				"inactivity-timeout": "10m",
+				"name": "admin"
+			},
+			{
+				".id": "*2",
+				"address": "",
+				"disabled": "false",
+				"expired": "false",
+				"group": "full",
+				"inactivity-policy": "none",
+				"inactivity-timeout": "10m",
+				"name": "quickchr"
+			}
+		]
+	},
+	"r6b-target": {
+		"/tool/romon": {
+			"enabled": "false",
+			"id": "00:00:00:00:00:00",
+			"secrets": ""
+		},
+		"/tool/romon/port": [
+			{
+				".id": "*1",
+				"cost": "100",
+				"default": "true",
+				"disabled": "false",
+				"dynamic": "false",
+				"forbid": "false",
+				"interface": "all",
+				"secrets": ""
+			}
+		],
+		"/system/device-mode": {
+			"allowed-versions": "7.24.4..7.*,7.23.7..7.23.*,6.49.22..6.49.*",
+			"attempt-count": "0",
+			"bandwidth-test": "true",
+			"container": "false",
+			"email": "true",
+			"fetch": "true",
+			"flagged": "false",
+			"flagging-enabled": "true",
+			"hotspot": "true",
+			"install-any-version": "false",
+			"ipsec": "true",
+			"l2tp": "true",
+			"mode": "advanced",
+			"partitions": "false",
+			"pptp": "true",
+			"proxy": "true",
+			"romon": "true",
+			"routerboard": "false",
+			"scheduler": "true",
+			"smb": "true",
+			"sniffer": "true",
+			"socks": "true",
+			"traffic-gen": "false",
+			"zerotier": "true"
+		},
+		"/user/active": [
+			{
+				".id": "*1",
+				"address": "10.0.2.2",
+				"group": "full",
+				"name": "admin",
+				"radius": "false",
+				"via": "rest-api"
+			},
+			{
+				".id": "*2",
+				"group": "full",
+				"name": "admin",
+				"radius": "false",
+				"via": "api"
+			},
+			{
+				".id": "*3",
+				"address": "10.0.2.2",
+				"group": "full",
+				"name": "quickchr",
+				"radius": "false",
+				"via": "rest-api"
+			},
+			{
+				".id": "*4",
+				"group": "full",
+				"name": "quickchr",
+				"radius": "false",
+				"via": "api"
+			},
+			{
+				".id": "*5",
+				"group": "full",
+				"name": "admin",
+				"radius": "false",
+				"via": "console"
+			}
+		],
+		"/user/group": [
+			{
+				".id": "*1",
+				"name": "read",
+				"policy": "local,telnet,ssh,reboot,read,test,winbox,password,web,sniff,sensitive,api,romon,rest-api,!ftp,!write,!policy",
+				"skin": "default"
+			},
+			{
+				".id": "*2",
+				"name": "write",
+				"policy": "local,telnet,ssh,reboot,read,write,test,winbox,password,web,sniff,sensitive,api,romon,rest-api,!ftp,!policy",
+				"skin": "default"
+			},
+			{
+				".id": "*3",
+				"name": "full",
+				"policy": "local,telnet,ssh,ftp,reboot,read,write,policy,test,winbox,password,web,sniff,sensitive,api,romon,rest-api",
+				"skin": "default"
+			}
+		],
+		"/user": [
+			{
+				".id": "*1",
+				"address": "",
+				"comment": "system default user",
+				"disabled": "false",
+				"expired": "true",
+				"group": "full",
+				"inactivity-policy": "none",
+				"inactivity-timeout": "10m",
+				"name": "admin"
+			},
+			{
+				".id": "*2",
+				"address": "",
+				"disabled": "false",
+				"expired": "false",
+				"group": "full",
+				"inactivity-policy": "none",
+				"inactivity-timeout": "10m",
+				"name": "quickchr"
+			}
+		]
+	}
+}

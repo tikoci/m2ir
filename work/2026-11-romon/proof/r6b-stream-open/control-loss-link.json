@@ -1,0 +1,137 @@
+{
+	"cases": [
+		{
+			"case": "100 requests, the bare link, run 1",
+			"replies": 100,
+			"from the agent": {
+				"frames": 170,
+				"not in the other's capture": 1
+			},
+			"from the target": {
+				"frames": 169,
+				"not in the other's capture": 0
+			}
+		},
+		{
+			"case": "100 requests, the bare link, run 2",
+			"replies": 100,
+			"from the agent": {
+				"frames": 187,
+				"not in the other's capture": 20
+			},
+			"from the target": {
+				"frames": 172,
+				"not in the other's capture": 5
+			}
+		},
+		{
+			"case": "100 requests, with wire.py in it, run 1",
+			"replies": 100,
+			"from the agent": {
+				"frames": 227,
+				"not in the other's capture": 0
+			},
+			"from the target": {
+				"frames": 227,
+				"not in the other's capture": 0
+			}
+		},
+		{
+			"case": "100 requests, with wire.py in it, run 2",
+			"replies": 100,
+			"from the agent": {
+				"frames": 194,
+				"not in the other's capture": 0
+			},
+			"from the target": {
+				"frames": 194,
+				"not in the other's capture": 0
+			}
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"writes": 8
+}

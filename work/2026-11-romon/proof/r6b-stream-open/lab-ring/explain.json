@@ -1,0 +1,62 @@
+[
+	{
+		"command": "/interface/set numbers=ether3 disabled=yes",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/tool/romon/set enabled=yes",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/tool/romon/set enabled=yes",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/tool/romon/set enabled=yes",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/user/group/add name=lab-noromon policy=local,telnet,ssh,ftp,reboot,read,write,policy,test,winbox,password,web,sniff,sensitive,api,rest-api",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/user/group/add name=lab-nowinbox policy=local,telnet,ssh,ftp,reboot,read,write,policy,test,password,web,sniff,sensitive,api,romon,rest-api",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/user/group/add name=lab-nossh policy=local,telnet,ftp,reboot,read,write,policy,test,winbox,password,web,sniff,sensitive,api,romon,rest-api",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/user/add name=lab-agent group=full password=PLACEHOLDER",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/user/add name=lab-agent-noromon group=lab-noromon password=PLACEHOLDER",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/user/add name=lab-target group=full password=PLACEHOLDER",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/user/add name=lab-target-nowinbox group=lab-nowinbox password=PLACEHOLDER",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/user/add name=lab-target-nossh group=lab-nossh password=PLACEHOLDER",
+		"ok": true,
+		"verdict": "pass"
+	}
+]

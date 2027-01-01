@@ -1,7 +1,7 @@
 # cspell:ignore srtt WAITCONNECT worktree pcaps
 id: R6b-stream-open
 kind: write-leg
-status: "predictions, written and committed before the first run; outcomes go to report.yaml"
+status: "run; the outcomes are in report.yaml. H1 to H10 were committed before the first run (236451b), H11 and H12 after the first runs of `gap` and `loss`"
 question: "What R6 left open about streams: the limit of 8 ranges, the router as the one that opens, two hops, numbers that pass 2^32, and a service that does not read"
 vm: "r6b-agent, r6b-target and for `hops` r6b-middle, 7.25.3 x86 CHRs, as in handoff.yaml lab.machines while they run. Removed at the end"
 tooling:

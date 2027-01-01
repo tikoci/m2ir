@@ -1,0 +1,12 @@
+[
+	{
+		"command": "/queue/interface/set numbers=ether2 queue=ethernet-default",
+		"ok": true,
+		"verdict": "pass"
+	},
+	{
+		"command": "/queue/type/add name=r6b-long kind=pfifo pfifo-limit=2000",
+		"ok": true,
+		"verdict": "pass"
+	}
+]

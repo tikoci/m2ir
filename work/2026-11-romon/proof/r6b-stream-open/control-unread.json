@@ -1,0 +1,211 @@
+{
+	"cases": [
+		{
+			"case": "the client reads all the time, run 1",
+			"the longest the agent sent no RoMON frame of any kind, ms": 131,
+			"from the start of that, data past the last ack": {
+				"its start, the furthest": -1,
+				"times sent, the most": 0,
+				"ms to the last of it": null
+			},
+			"ranges in the acks, the most": 0,
+			"closes and resets": [],
+			"a relay connect through the agent, asked 1000 ms after the client stopped": {
+				"status": "open",
+				"loggedIn": false,
+				"ms": 2655,
+				"its connect left the agent, ms": 1282
+			},
+			"all output came": true,
+			"back at the agent's prompt by itself": false,
+			"bytes the client got": 291377
+		},
+		{
+			"case": "the client does not read for 3000 ms, run 1",
+			"the longest the agent sent no RoMON frame of any kind, ms": 2465,
+			"from the start of that, data past the last ack": {
+				"its start, the furthest": 65302,
+				"times sent, the most": 3,
+				"ms to the last of it": 2463
+			},
+			"ranges in the acks, the most": 8,
+			"closes and resets": [],
+			"a relay connect through the agent, asked 1000 ms after the client stopped": {
+				"status": "open",
+				"loggedIn": false,
+				"ms": 4461,
+				"its connect left the agent, ms": 2471
+			},
+			"all output came": true,
+			"back at the agent's prompt by itself": false,
+			"bytes the client got": 291394
+		},
+		{
+			"case": "the client does not read for 20000 ms, run 1",
+			"the longest the agent sent no RoMON frame of any kind, ms": 19621,
+			"from the start of that, data past the last ack": {
+				"its start, the furthest": 64454,
+				"times sent, the most": 11,
+				"ms to the last of it": 9475
+			},
+			"ranges in the acks, the most": 0,
+			"closes and resets": [
+				"target reset x5, first at 19630 ms"
+			],
+			"a relay connect through the agent, asked 1000 ms after the client stopped": {
+				"status": "timeout",
+				"ms": 12002,
+				"its connect left the agent, ms": 19624
+			},
+			"all output came": false,
+			"back at the agent's prompt by itself": true,
+			"bytes the client got": 88134
+		},
+		{
+			"case": "the client reads all the time, run 2",
+			"the longest the agent sent no RoMON frame of any kind, ms": 141,
+			"from the start of that, data past the last ack": {
+				"its start, the furthest": -1,
+				"times sent, the most": 0,
+				"ms to the last of it": null
+			},
+			"ranges in the acks, the most": 0,
+			"closes and resets": [],
+			"a relay connect through the agent, asked 1000 ms after the client stopped": {
+				"status": "open",
+				"loggedIn": false,
+				"ms": 2792,
+				"its connect left the agent, ms": -512
+			},
+			"all output came": true,
+			"back at the agent's prompt by itself": false,
+			"bytes the client got": 291377
+		},
+		{
+			"case": "the client does not read for 3000 ms, run 2",
+			"the longest the agent sent no RoMON frame of any kind, ms": 2296,
+			"from the start of that, data past the last ack": {
+				"its start, the furthest": 54590,
+				"times sent, the most": 3,
+				"ms to the last of it": 2293
+			},
+			"ranges in the acks, the most": 8,
+			"closes and resets": [],
+			"a relay connect through the agent, asked 1000 ms after the client stopped": {
+				"status": "open",
+				"loggedIn": false,
+				"ms": 4436,
+				"its connect left the agent, ms": 2299
+			},
+			"all output came": true,
+			"back at the agent's prompt by itself": false,
+			"bytes the client got": 291411
+		},
+		{
+			"case": "the client does not read for 20000 ms, run 2",
+			"the longest the agent sent no RoMON frame of any kind, ms": 19772,
+			"from the start of that, data past the last ack": {
+				"its start, the furthest": 64300,
+				"times sent, the most": 6,
+				"ms to the last of it": 4835
+			},
+			"ranges in the acks, the most": 0,
+			"closes and resets": [
+				"target reset x5, first at 19782 ms"
+			],
+			"a relay connect through the agent, asked 1000 ms after the client stopped": {
+				"status": "timeout",
+				"ms": 12001,
+				"its connect left the agent, ms": 19776
+			},
+			"all output came": false,
+			"back at the agent's prompt by itself": true,
+			"bytes the client got": 97843
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"writes": 8
+}
