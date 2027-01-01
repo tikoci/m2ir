@@ -108,8 +108,9 @@ class FrameReader {
 
 function readHops(r: FrameReader, count: number): void {
 	for (let i = 0; i < count; i++) {
-		// Rewritten hop by hop: ahead of the pointer, the next router's
-		// interface; behind it, the one the frame came from.
+		// A hop ahead: the id of the sending router's own interface, and the MAC
+		// of the next router. A used one: the receiving router's own incoming
+		// interface, and the MAC the frame came from.
 		r.u32(`route.hop[${i}].interface-id`);
 		r.mac(`route.hop[${i}].mac`);
 	}

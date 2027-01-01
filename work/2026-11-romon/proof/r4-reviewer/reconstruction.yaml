@@ -1,0 +1,169 @@
+# cspell:ignore neighbour
+# Phase 1, blind. Written before report.yaml, leg-r4.yaml, candidates.yaml,
+# handoff.yaml, the PR text and the commit messages were opened. Not edited after.
+# Times "t" are s after the first RoMON frame of the agent's ether2 file (18:42:19 local).
+# Tools: frames.py and story.py beside this file, and llvm-objdump on nova/bin/romon 7.25.3.
+runs_in_the_captures:
+  note: control files name one run of each part; the captures hold more
+  hops: t 0 to 9
+  relay: [t 92 to 126 (not kept), t 1003 to 1037 (kept)]
+  secrets: t 128 to 168
+  hello: [t 196 to 238 (control-hello), t 770 to 814 (control-hello-rerun)]
+  paths: t 251 to 342
+  avoid: t 457 to 466
+  moves: [t 364 to 431 (not kept), t 473 to 524 (control-silent-ended is its last case), t 632 to 691 (kept)]
+  silent: [t 701 to 760 (not kept), t 876 to 956 (kept)]
+
+1_header_and_hops:
+  data_header: >-
+    type 3, flags at 15, length at 16, sequence at 18, digest at 26, sender id at 42,
+    destination id at 48, count at 54, byte 55, datagram id at 56, offset and flags at 58, hops of 10 B at 60
+  byte_55: index of the hop entry that the receiver of this frame has to take. 0 when the first router sends, +1 per router
+  hop_entry: >-
+    u32 interface id, then a MAC. The id is an interface of the router that stands at this place of
+    the way; the MAC is its neighbour there. Ahead of byte 55 it says how to go on, behind it how to go back
+  agent_to_target:
+    l1: {from: agent ether2, to: middle ether2, byte_55: 0, hops: [[5, middle ether2], [6, target ether2]]}
+    l2: {from: middle ether3, to: target ether2, byte_55: 1, hops: [[5, agent ether2], [6, target ether2]]}
+  target_to_agent:
+    l2: {from: target ether2, to: middle ether3, byte_55: 0, hops: [[5, middle ether3], [5, agent ether2]]}
+    l1: {from: middle ether2, to: agent ether2, byte_55: 1, hops: [[6, target ether2], [5, agent ether2]]}
+  what_the_middle_changes: >-
+    the two Ethernet MACs, byte 55 and the 10 B of hop 0. Nothing else in 1655 of the
+    1658 plain data frames it sent in all runs; 3 have no frame to compare with
+  count: never changed on the way. The sender sets it
+  reply_data: a new list from the target's point of view, not the request's list turned round
+  padding: >-
+    zeros up to the next multiple of 4 counted from offset 42. 2 B with two hops, none with one.
+    All 2064 two-hop data frames on l1 and all 1886 on l2 have 0000. Binary 0x804f4ef to 0x804f4f5 is (10n + 21) & -4
+  fragments: >-
+    at 1514 B, 1432 B of datagram a piece with two hops (ping of 1428 is one frame, 1429 two, 2861 three).
+    The middle router passes pieces on as they are, it does not put them together
+  binary: >-
+    recvData writes the receiving interface's id and the sender's MAC into hop[byte 55] (0x8052024 to 0x8052043),
+    then goes on with hop[byte 55 + 1] and raises byte 55 (0x8050dc2)
+
+2_discovery:
+  flood: >-
+    type 1 to multicast, count 0, byte 56 = 0, one route record of the sender. It reaches the next routers only;
+    they answer and do not send it on (t 462.84, and "floods to l2" 0 in all seven "no hops" rows)
+  next_ring: >-
+    the requester sends a second request by unicast along each way it knows, with the hop list, byte 56 = 1
+    and no record. The last router of the list answers it, and sends it on as a multicast out of its other ports
+  what_the_last_router_changes: >-
+    hop[0] to the way back, byte 55 + 1, byte 56 from 1 to 0, and it adds its own route
+    record with both sides. It replaces no record, because the request along the list carries none
+  three_hops: in the ring the multicast after two known hops has count 2, byte 55 = 2, and one record, of the last router
+  byte_56: >-
+    how many more times the request may be sent on. Compared with 0 and lowered by one (0x8050f81, 0x8051050).
+    The sender writes only 0 (no list) or 1 (a list), 0x804fceb and 0x804fda3. A reply keeps the request's value
+  bytes_57_to_61: 0 in all 3449 discovery frames of l1, l2 and l3
+  reply_way: the reply keeps the request's list. Byte 55 counts down; each router sends to the entry it points at after
+  cost: >-
+    the CLI adds both ports of every link. 111+222+333+444 = 1110 to the target, 333 to the middle from the agent,
+    777 from the target. Each answer has only the last router's sides, the rest the requester knows already
+  path: ids in order, without the requester
+  route_entry_bytes: >-
+    a and b are id, u16, u16 cost, MAC. The first u16 is 1500 at first. After a port was disabled and
+    enabled again it is 0 (middle ether3 from t 463, agent ether3 from t 251, target ether3 from t 457). It looks like the
+    interface's L2 MTU, and 0 is "not known". The CLI still says 1500. Nobody tested another MTU
+  record_2: >-
+    "do not answer if you are this router". The router with that id neither answers nor sends on; others
+    answer, send it on and copy the record into their replies. An id nobody has changes nothing. A route record of the
+    router itself has the same effect (0x8050e8d "avoid", 0x8050ede "looped")
+  record_2_limit: >-
+    read from the binary, records are looked at only by the last router of the list; a router that only
+    passes a request on does not look (0x8050d6b to 0x8050dec come first). R4 sent no request that could show this
+  who_sends_record_2: no router in the captures. All come from our own frames. No code in the binary writes tag 2
+  own_request_comes_back: >-
+    when the direct port costs 1000, the agent's request returns to it over l3 after three hops
+    and the agent answers itself ("A" to "A", 30 on l3)
+
+3_relay:
+  works: one connect 17 ms, read 2 ms, terminal with 400 lines, target's session by-romon, none on the middle router
+  largest: 1396 B, 1300 B of stream payload, never in pieces
+  far_link_down_2_s: a read sent at the break is answered after 2732 ms, the link stays
+  far_link_down: read times out, logout 5846 ms after the break, new connect refused "timeout" 0xfe0006 after 5003 ms
+  romon_off_on_middle: same, 5850 and 5009 ms
+  why_5.85: >-
+    data is sent again after 0.03, 0.04, 0.07 s and so on, doubled up to 1 s, 11 times in 4.8 s, then 1 s more.
+    A property of the stream with unacknowledged data, not of the number of hops
+  runs: one kept, one earlier with the same shape in the captures
+  watched_ms: 10754 and 10816 hold the 5 s of the new connect too, so the name is wrong
+
+4_secrets_hello_replay:
+  per_link: the middle router checks on one port and signs anew on the other. S1 and S2, and none and S2, work
+  port_list: an empty list on the port row falls back to the main list (case 2, the middle's frames to the target are S1)
+  waits: 4931 and 5520 ms are the script's order of writes plus the 5 s hello interval. 2 ms is "no gate on a plain port"
+  case_2: >-
+    the middle router still sent the ping to a target without a secret 11.4 s after the target's last good hello.
+    The wait of 11 s is shorter than the 20 s timeout, so this row shows a port that had not shut yet
+  hello_interval: 5 s per port
+  timeout: >-
+    run 1 last hello t 206.05, answers until 19.62 s, none at 20.75 s. Run 2 last hello t 780.72, until 18.90 s,
+    none at 20.05 s. So between 19.62 and 20.05 s. Binary 0x8052615 sets a timer of 2000, in units of 10 ms
+  unit: the stream timer with 1000 at 0x805769c fires every 10.00 s on the wire, so the unit is 10 ms
+  what_renews: only a hello. Right signed requests of ours arrived every 1.1 s and did not keep the port open
+  what_shuts: >-
+    only sending on that port. The middle still took our requests and sent them on to l2, and the target
+    answered; the answers did not come back to l1
+  replays:
+    own_last_hello: SeqErr (type 4), the port stays shut, before and after the list was changed
+    hello_of_another_link: >-
+      the target's hello, recorded on l2, opens l1, once. The sequence is kept per sender MAC and
+      port, and it had none for that MAC. The second time it is a SeqErr
+    after_a_new_list: the port shuts at once, the sequences are kept
+  two_runs_differ: >-
+    in the rerun nothing went to l2 in the four rows after the list change. The change shuts all ports of
+    the middle, and the target's next hello was 0.26 s later in run 1 and due 4.4 s later in run 2
+  limit: both links had the same secret. With a secret per link the other hello would not fit
+
+5_ways:
+  choice: lowest sum of port costs, not fewest hops. 200 direct against 400 is taken, 1100 direct against 400 is not
+  never_tested: two ways of equal cost
+  refresh: >-
+    an end that uses a way asks again about 20.5 s after its last round, three rounds 0.5 s apart, and changes
+    about 0.5 s after the last round. Period 21.5 s (t 276.17, 297.67, 319.18, 340.69). Binary 0x804faa8, timer 2000
+  measured_changes: >-
+    22232, 21468, 21784, 21158 ms. The script changes the cost right after the last change, so this is
+    the longest wait, not a typical one. A change at another moment would be seen after 1 to 21.5 s
+  each_end_by_itself: >-
+    the target changed 2.9 s before the agent in the first two. For that time the two directions
+    took different ways
+  a_broken_way: 43 of 44 pings lost in 21.8 s. Nothing tells the end earlier; the ends' own ports stay up
+  used_link:
+    nobody_asks: >-
+      logout 5889 ms, connects refused (5010, 5012, 5019) until the agent's own refresh, open at 21452 ms.
+      The moment is set by the script's discover just before the break
+    agent_asks: >-
+      agent sends on l3 from 2.78 s on, the target answers on l2 until its own refresh. Logout 5857 ms. New
+      connects fail until the target's refresh; the third is answered after 4019 ms
+    both_ask: read answered after 2778 ms, no logout
+  silent_link:
+    broken_right_after_open: >-
+      logout 29700 ms after the break, 30.0 s after the open. No segment of either end at that time.
+      Same picture in the earlier run at t 734.9, no segment on any link
+    broken_12_s_after: both ways are refreshed at about 20.5 s, acks at 30 and 40 s go over l3, link lives, read ok
+    rule: >-
+      an ack every 10 s; at that moment the end stops if it heard nothing for 3000 units of 10 ms (0x8057645, cmp 2999).
+      So the end comes 30 to 40 s after the last thing heard, at a tick
+    no_word: this end sends nothing. 0x8057228 has no call that sends a segment
+    the_reset: >-
+      control-silent-ended shows a reset at 30.61 s. It answers the agent's ack 0.3 ms before it (t 523.945).
+      The target's stream was gone since about t 504.9, from data of its own sent 11 times without an ack, not from silence
+
+6_s1_secrets:
+  works: none, the same secret, none again (ms 237, 144, 139)
+  one_side_or_different: the console comes back after 5015 to 5024 ms, without an error text, no line in the target's log
+  port_3: >-
+    five connects, plain, only when the agent has no secret and the target has one. With a secret on the agent
+    there is no frame on port 3 at all
+  why: a port with a list sends nothing before the first good hello; a port without a list does not wait
+  target: sent no answer to the five connects. Its only frames then are hellos
+  ping: no answer in the three cases that fail
+  runs: one run each
+faults_seen_in_scripts:
+  - r4.ts relay "watched, ms" includes the new connect
+  - r4.ts secrets waits 11 s, less than the 20 s timeout, and calls it enough
+  - r4.ts paths always changes right after a refresh, so it measures the maximum
+  - trim.ts and ring.ts change no result I could find

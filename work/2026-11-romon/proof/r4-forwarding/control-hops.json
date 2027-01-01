@@ -1,0 +1,3301 @@
+{
+	"cases": [
+		{
+			"case": "discover from romon-agent",
+			"cli": [
+				{
+					"address": "middle",
+					"cost": "333",
+					"hops": "1",
+					"path": [
+						"middle"
+					],
+					"l2mtu": "1500",
+					"identity": "romon-middle"
+				},
+				{
+					"address": "target",
+					"cost": "1110",
+					"hops": "2",
+					"path": [
+						"middle",
+						"target"
+					],
+					"l2mtu": "1500",
+					"identity": "romon-target"
+				}
+			],
+			"l1": [
+				{
+					"times": 5,
+					"type": 1,
+					"from": "agent.ether2",
+					"to": "multicast",
+					"id at 42": "agent",
+					"id at 48": "all",
+					"hops": [],
+					"byte 55": 0,
+					"byte 56": 0,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "agent",
+							"a": [
+								0,
+								0,
+								0,
+								"zero"
+							],
+							"b": [
+								5,
+								1500,
+								111,
+								"agent.ether2"
+							]
+						}
+					]
+				},
+				{
+					"times": 5,
+					"type": 2,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "agent",
+					"id at 48": "middle",
+					"hops": [],
+					"byte 55": 0,
+					"byte 56": 0,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "agent",
+							"a": [
+								0,
+								0,
+								0,
+								"zero"
+							],
+							"b": [
+								5,
+								1500,
+								111,
+								"agent.ether2"
+							]
+						},
+						{
+							"route": "middle",
+							"a": [
+								5,
+								1500,
+								222,
+								"middle.ether2"
+							],
+							"b": [
+								0,
+								0,
+								0,
+								"zero"
+							]
+						},
+						{
+							"identity": "romon-middle"
+						},
+						{
+							"tag": 4,
+							"length": 4
+						},
+						{
+							"tag": 5,
+							"length": 3
+						},
+						{
+							"tag": 6,
+							"length": 4
+						}
+					]
+				},
+				{
+					"times": 5,
+					"type": 1,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "all",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						]
+					],
+					"byte 55": 0,
+					"byte 56": 1,
+					"bytes 57 to 61": "0000000000",
+					"records": []
+				},
+				{
+					"times": 5,
+					"type": 2,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "agent",
+					"id at 48": "middle",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"byte 56": 1,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "middle",
+							"a": [
+								5,
+								1500,
+								222,
+								"middle.ether2"
+							],
+							"b": [
+								0,
+								0,
+								0,
+								"zero"
+							]
+						},
+						{
+							"identity": "romon-middle"
+						},
+						{
+							"tag": 4,
+							"length": 4
+						},
+						{
+							"tag": 5,
+							"length": 3
+						},
+						{
+							"tag": 6,
+							"length": 4
+						}
+					]
+				},
+				{
+					"times": 5,
+					"type": 2,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"byte 56": 0,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "middle",
+							"a": [
+								5,
+								1500,
+								222,
+								"middle.ether2"
+							],
+							"b": [
+								6,
+								1500,
+								333,
+								"middle.ether3"
+							]
+						},
+						{
+							"route": "target",
+							"a": [
+								5,
+								1500,
+								444,
+								"target.ether2"
+							],
+							"b": [
+								0,
+								0,
+								0,
+								"zero"
+							]
+						},
+						{
+							"identity": "romon-target"
+						},
+						{
+							"tag": 4,
+							"length": 4
+						},
+						{
+							"tag": 5,
+							"length": 3
+						},
+						{
+							"tag": 6,
+							"length": 4
+						}
+					]
+				},
+				{
+					"times": 5,
+					"type": 1,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "all",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"byte 56": 1,
+					"bytes 57 to 61": "0000000000",
+					"records": []
+				},
+				{
+					"times": 5,
+					"type": 2,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							5,
+							"middle.ether3"
+						]
+					],
+					"byte 55": 0,
+					"byte 56": 1,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "target",
+							"a": [
+								5,
+								1500,
+								444,
+								"target.ether2"
+							],
+							"b": [
+								0,
+								0,
+								0,
+								"zero"
+							]
+						},
+						{
+							"identity": "romon-target"
+						},
+						{
+							"tag": 4,
+							"length": 4
+						},
+						{
+							"tag": 5,
+							"length": 3
+						},
+						{
+							"tag": 6,
+							"length": 4
+						}
+					]
+				}
+			],
+			"l2": [
+				{
+					"times": 5,
+					"type": 1,
+					"from": "middle.ether3",
+					"to": "multicast",
+					"id at 42": "agent",
+					"id at 48": "all",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 1,
+					"byte 56": 0,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "middle",
+							"a": [
+								5,
+								1500,
+								222,
+								"middle.ether2"
+							],
+							"b": [
+								6,
+								1500,
+								333,
+								"middle.ether3"
+							]
+						}
+					]
+				},
+				{
+					"times": 5,
+					"type": 2,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 1,
+					"byte 56": 0,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "middle",
+							"a": [
+								5,
+								1500,
+								222,
+								"middle.ether2"
+							],
+							"b": [
+								6,
+								1500,
+								333,
+								"middle.ether3"
+							]
+						},
+						{
+							"route": "target",
+							"a": [
+								5,
+								1500,
+								444,
+								"target.ether2"
+							],
+							"b": [
+								0,
+								0,
+								0,
+								"zero"
+							]
+						},
+						{
+							"identity": "romon-target"
+						},
+						{
+							"tag": 4,
+							"length": 4
+						},
+						{
+							"tag": 5,
+							"length": 3
+						},
+						{
+							"tag": 6,
+							"length": 4
+						}
+					]
+				},
+				{
+					"times": 5,
+					"type": 1,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "agent",
+					"id at 48": "all",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"byte 56": 1,
+					"bytes 57 to 61": "0000000000",
+					"records": []
+				},
+				{
+					"times": 5,
+					"type": 2,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							5,
+							"middle.ether3"
+						]
+					],
+					"byte 55": 1,
+					"byte 56": 1,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "target",
+							"a": [
+								5,
+								1500,
+								444,
+								"target.ether2"
+							],
+							"b": [
+								0,
+								0,
+								0,
+								"zero"
+							]
+						},
+						{
+							"identity": "romon-target"
+						},
+						{
+							"tag": 4,
+							"length": 4
+						},
+						{
+							"tag": 5,
+							"length": 3
+						},
+						{
+							"tag": 6,
+							"length": 4
+						}
+					]
+				}
+			],
+			"not decoded": 0
+		},
+		{
+			"case": "discover from romon-target",
+			"cli": [
+				{
+					"address": "agent",
+					"cost": "1110",
+					"hops": "2",
+					"path": [
+						"middle",
+						"agent"
+					],
+					"l2mtu": "1500",
+					"identity": "romon-agent"
+				},
+				{
+					"address": "middle",
+					"cost": "777",
+					"hops": "1",
+					"path": [
+						"middle"
+					],
+					"l2mtu": "1500",
+					"identity": "romon-middle"
+				}
+			],
+			"l1": [
+				{
+					"times": 5,
+					"type": 1,
+					"from": "middle.ether2",
+					"to": "multicast",
+					"id at 42": "target",
+					"id at 48": "all",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"byte 56": 0,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "middle",
+							"a": [
+								6,
+								1500,
+								333,
+								"middle.ether3"
+							],
+							"b": [
+								5,
+								1500,
+								222,
+								"middle.ether2"
+							]
+						}
+					]
+				},
+				{
+					"times": 5,
+					"type": 2,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"byte 56": 0,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "middle",
+							"a": [
+								6,
+								1500,
+								333,
+								"middle.ether3"
+							],
+							"b": [
+								5,
+								1500,
+								222,
+								"middle.ether2"
+							]
+						},
+						{
+							"route": "agent",
+							"a": [
+								5,
+								1500,
+								111,
+								"agent.ether2"
+							],
+							"b": [
+								0,
+								0,
+								0,
+								"zero"
+							]
+						},
+						{
+							"identity": "romon-agent"
+						},
+						{
+							"tag": 4,
+							"length": 4
+						},
+						{
+							"tag": 5,
+							"length": 3
+						},
+						{
+							"tag": 6,
+							"length": 4
+						}
+					]
+				},
+				{
+					"times": 5,
+					"type": 1,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "target",
+					"id at 48": "all",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 1,
+					"byte 56": 1,
+					"bytes 57 to 61": "0000000000",
+					"records": []
+				},
+				{
+					"times": 5,
+					"type": 2,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						],
+						[
+							5,
+							"middle.ether2"
+						]
+					],
+					"byte 55": 1,
+					"byte 56": 1,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "agent",
+							"a": [
+								5,
+								1500,
+								111,
+								"agent.ether2"
+							],
+							"b": [
+								0,
+								0,
+								0,
+								"zero"
+							]
+						},
+						{
+							"identity": "romon-agent"
+						},
+						{
+							"tag": 4,
+							"length": 4
+						},
+						{
+							"tag": 5,
+							"length": 3
+						},
+						{
+							"tag": 6,
+							"length": 4
+						}
+					]
+				},
+				{
+					"times": 1,
+					"type": 1,
+					"from": "agent.ether2",
+					"to": "multicast",
+					"id at 42": "agent",
+					"id at 48": "all",
+					"hops": [],
+					"byte 55": 0,
+					"byte 56": 0,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "agent",
+							"a": [
+								0,
+								0,
+								0,
+								"zero"
+							],
+							"b": [
+								5,
+								1500,
+								111,
+								"agent.ether2"
+							]
+						}
+					]
+				},
+				{
+					"times": 1,
+					"type": 1,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "all",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						]
+					],
+					"byte 55": 0,
+					"byte 56": 1,
+					"bytes 57 to 61": "0000000000",
+					"records": []
+				},
+				{
+					"times": 1,
+					"type": 1,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "all",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"byte 56": 1,
+					"bytes 57 to 61": "0000000000",
+					"records": []
+				},
+				{
+					"times": 1,
+					"type": 2,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "agent",
+					"id at 48": "middle",
+					"hops": [],
+					"byte 55": 0,
+					"byte 56": 0,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "agent",
+							"a": [
+								0,
+								0,
+								0,
+								"zero"
+							],
+							"b": [
+								5,
+								1500,
+								111,
+								"agent.ether2"
+							]
+						},
+						{
+							"route": "middle",
+							"a": [
+								5,
+								1500,
+								222,
+								"middle.ether2"
+							],
+							"b": [
+								0,
+								0,
+								0,
+								"zero"
+							]
+						},
+						{
+							"identity": "romon-middle"
+						},
+						{
+							"tag": 4,
+							"length": 4
+						},
+						{
+							"tag": 5,
+							"length": 3
+						},
+						{
+							"tag": 6,
+							"length": 4
+						}
+					]
+				},
+				{
+					"times": 1,
+					"type": 2,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "agent",
+					"id at 48": "middle",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"byte 56": 1,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "middle",
+							"a": [
+								5,
+								1500,
+								222,
+								"middle.ether2"
+							],
+							"b": [
+								0,
+								0,
+								0,
+								"zero"
+							]
+						},
+						{
+							"identity": "romon-middle"
+						},
+						{
+							"tag": 4,
+							"length": 4
+						},
+						{
+							"tag": 5,
+							"length": 3
+						},
+						{
+							"tag": 6,
+							"length": 4
+						}
+					]
+				},
+				{
+					"times": 1,
+					"type": 2,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"byte 56": 0,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "middle",
+							"a": [
+								5,
+								1500,
+								222,
+								"middle.ether2"
+							],
+							"b": [
+								6,
+								1500,
+								333,
+								"middle.ether3"
+							]
+						},
+						{
+							"route": "target",
+							"a": [
+								5,
+								1500,
+								444,
+								"target.ether2"
+							],
+							"b": [
+								0,
+								0,
+								0,
+								"zero"
+							]
+						},
+						{
+							"identity": "romon-target"
+						},
+						{
+							"tag": 4,
+							"length": 4
+						},
+						{
+							"tag": 5,
+							"length": 3
+						},
+						{
+							"tag": 6,
+							"length": 4
+						}
+					]
+				},
+				{
+					"times": 1,
+					"type": 2,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							5,
+							"middle.ether3"
+						]
+					],
+					"byte 55": 0,
+					"byte 56": 1,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "target",
+							"a": [
+								5,
+								1500,
+								444,
+								"target.ether2"
+							],
+							"b": [
+								0,
+								0,
+								0,
+								"zero"
+							]
+						},
+						{
+							"identity": "romon-target"
+						},
+						{
+							"tag": 4,
+							"length": 4
+						},
+						{
+							"tag": 5,
+							"length": 3
+						},
+						{
+							"tag": 6,
+							"length": 4
+						}
+					]
+				}
+			],
+			"l2": [
+				{
+					"times": 5,
+					"type": 1,
+					"from": "target.ether2",
+					"to": "multicast",
+					"id at 42": "target",
+					"id at 48": "all",
+					"hops": [],
+					"byte 55": 0,
+					"byte 56": 0,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "target",
+							"a": [
+								0,
+								0,
+								0,
+								"zero"
+							],
+							"b": [
+								5,
+								1500,
+								444,
+								"target.ether2"
+							]
+						}
+					]
+				},
+				{
+					"times": 5,
+					"type": 2,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "target",
+					"id at 48": "middle",
+					"hops": [],
+					"byte 55": 0,
+					"byte 56": 0,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "target",
+							"a": [
+								0,
+								0,
+								0,
+								"zero"
+							],
+							"b": [
+								5,
+								1500,
+								444,
+								"target.ether2"
+							]
+						},
+						{
+							"route": "middle",
+							"a": [
+								6,
+								1500,
+								333,
+								"middle.ether3"
+							],
+							"b": [
+								0,
+								0,
+								0,
+								"zero"
+							]
+						},
+						{
+							"identity": "romon-middle"
+						},
+						{
+							"tag": 4,
+							"length": 4
+						},
+						{
+							"tag": 5,
+							"length": 3
+						},
+						{
+							"tag": 6,
+							"length": 4
+						}
+					]
+				},
+				{
+					"times": 5,
+					"type": 1,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "target",
+					"id at 48": "all",
+					"hops": [
+						[
+							5,
+							"middle.ether3"
+						]
+					],
+					"byte 55": 0,
+					"byte 56": 1,
+					"bytes 57 to 61": "0000000000",
+					"records": []
+				},
+				{
+					"times": 5,
+					"type": 2,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "target",
+					"id at 48": "middle",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"byte 56": 1,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "middle",
+							"a": [
+								6,
+								1500,
+								333,
+								"middle.ether3"
+							],
+							"b": [
+								0,
+								0,
+								0,
+								"zero"
+							]
+						},
+						{
+							"identity": "romon-middle"
+						},
+						{
+							"tag": 4,
+							"length": 4
+						},
+						{
+							"tag": 5,
+							"length": 3
+						},
+						{
+							"tag": 6,
+							"length": 4
+						}
+					]
+				},
+				{
+					"times": 5,
+					"type": 2,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"byte 56": 0,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "middle",
+							"a": [
+								6,
+								1500,
+								333,
+								"middle.ether3"
+							],
+							"b": [
+								5,
+								1500,
+								222,
+								"middle.ether2"
+							]
+						},
+						{
+							"route": "agent",
+							"a": [
+								5,
+								1500,
+								111,
+								"agent.ether2"
+							],
+							"b": [
+								0,
+								0,
+								0,
+								"zero"
+							]
+						},
+						{
+							"identity": "romon-agent"
+						},
+						{
+							"tag": 4,
+							"length": 4
+						},
+						{
+							"tag": 5,
+							"length": 3
+						},
+						{
+							"tag": 6,
+							"length": 4
+						}
+					]
+				},
+				{
+					"times": 5,
+					"type": 1,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "target",
+					"id at 48": "all",
+					"hops": [
+						[
+							5,
+							"middle.ether3"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"byte 56": 1,
+					"bytes 57 to 61": "0000000000",
+					"records": []
+				},
+				{
+					"times": 5,
+					"type": 2,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						],
+						[
+							5,
+							"middle.ether2"
+						]
+					],
+					"byte 55": 0,
+					"byte 56": 1,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "agent",
+							"a": [
+								5,
+								1500,
+								111,
+								"agent.ether2"
+							],
+							"b": [
+								0,
+								0,
+								0,
+								"zero"
+							]
+						},
+						{
+							"identity": "romon-agent"
+						},
+						{
+							"tag": 4,
+							"length": 4
+						},
+						{
+							"tag": 5,
+							"length": 3
+						},
+						{
+							"tag": 6,
+							"length": 4
+						}
+					]
+				},
+				{
+					"times": 1,
+					"type": 1,
+					"from": "middle.ether3",
+					"to": "multicast",
+					"id at 42": "agent",
+					"id at 48": "all",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 1,
+					"byte 56": 0,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "middle",
+							"a": [
+								5,
+								1500,
+								222,
+								"middle.ether2"
+							],
+							"b": [
+								6,
+								1500,
+								333,
+								"middle.ether3"
+							]
+						}
+					]
+				},
+				{
+					"times": 1,
+					"type": 1,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "agent",
+					"id at 48": "all",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"byte 56": 1,
+					"bytes 57 to 61": "0000000000",
+					"records": []
+				},
+				{
+					"times": 1,
+					"type": 2,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 1,
+					"byte 56": 0,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "middle",
+							"a": [
+								5,
+								1500,
+								222,
+								"middle.ether2"
+							],
+							"b": [
+								6,
+								1500,
+								333,
+								"middle.ether3"
+							]
+						},
+						{
+							"route": "target",
+							"a": [
+								5,
+								1500,
+								444,
+								"target.ether2"
+							],
+							"b": [
+								0,
+								0,
+								0,
+								"zero"
+							]
+						},
+						{
+							"identity": "romon-target"
+						},
+						{
+							"tag": 4,
+							"length": 4
+						},
+						{
+							"tag": 5,
+							"length": 3
+						},
+						{
+							"tag": 6,
+							"length": 4
+						}
+					]
+				},
+				{
+					"times": 1,
+					"type": 2,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							5,
+							"middle.ether3"
+						]
+					],
+					"byte 55": 1,
+					"byte 56": 1,
+					"bytes 57 to 61": "0000000000",
+					"records": [
+						{
+							"route": "target",
+							"a": [
+								5,
+								1500,
+								444,
+								"target.ether2"
+							],
+							"b": [
+								0,
+								0,
+								0,
+								"zero"
+							]
+						},
+						{
+							"identity": "romon-target"
+						},
+						{
+							"tag": 4,
+							"length": 4
+						},
+						{
+							"tag": 5,
+							"length": 3
+						},
+						{
+							"tag": 6,
+							"length": 4
+						}
+					]
+				}
+			],
+			"not decoded": 0
+		},
+		{
+			"case": "ping of 32",
+			"received": 1,
+			"l1": [
+				{
+					"type": 3,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 118,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"padding": "0000",
+					"ports": [
+						32311,
+						1
+					]
+				},
+				{
+					"type": 3,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 118,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"padding": "0000",
+					"ports": [
+						1,
+						32311
+					]
+				}
+			],
+			"l2": [
+				{
+					"type": 3,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 118,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"padding": "0000",
+					"ports": [
+						32311,
+						1
+					]
+				},
+				{
+					"type": 3,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							5,
+							"middle.ether3"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 118,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"padding": "0000",
+					"ports": [
+						1,
+						32311
+					]
+				}
+			]
+		},
+		{
+			"case": "ping of 1428",
+			"received": 1,
+			"l1": [
+				{
+					"type": 3,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 1514,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"padding": "0000",
+					"ports": [
+						19905,
+						1
+					]
+				},
+				{
+					"type": 3,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 1514,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"padding": "0000",
+					"ports": [
+						1,
+						19905
+					]
+				}
+			],
+			"l2": [
+				{
+					"type": 3,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 1514,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"padding": "0000",
+					"ports": [
+						19905,
+						1
+					]
+				},
+				{
+					"type": 3,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							5,
+							"middle.ether3"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 1514,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"padding": "0000",
+					"ports": [
+						1,
+						19905
+					]
+				}
+			]
+		},
+		{
+			"case": "ping of 1429",
+			"received": 1,
+			"l1": [
+				{
+					"type": 3,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 1514,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						10625,
+						1
+					]
+				},
+				{
+					"type": 3,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 83,
+					"datagram": 0,
+					"offset": 1432,
+					"flags": 3,
+					"padding": "0000"
+				},
+				{
+					"type": 3,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 1514,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						1,
+						10625
+					]
+				},
+				{
+					"type": 3,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 83,
+					"datagram": 0,
+					"offset": 1432,
+					"flags": 3,
+					"padding": "0000"
+				}
+			],
+			"l2": [
+				{
+					"type": 3,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 1514,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						10625,
+						1
+					]
+				},
+				{
+					"type": 3,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 83,
+					"datagram": 0,
+					"offset": 1432,
+					"flags": 3,
+					"padding": "0000"
+				},
+				{
+					"type": 3,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							5,
+							"middle.ether3"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 1514,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						1,
+						10625
+					]
+				},
+				{
+					"type": 3,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							5,
+							"middle.ether3"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 83,
+					"datagram": 0,
+					"offset": 1432,
+					"flags": 3,
+					"padding": "0000"
+				}
+			]
+		},
+		{
+			"case": "ping of 1436",
+			"received": 1,
+			"l1": [
+				{
+					"type": 3,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 1514,
+					"datagram": 1,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						17817,
+						1
+					]
+				},
+				{
+					"type": 3,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 90,
+					"datagram": 1,
+					"offset": 1432,
+					"flags": 3,
+					"padding": "0000"
+				},
+				{
+					"type": 3,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 1514,
+					"datagram": 1,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						1,
+						17817
+					]
+				},
+				{
+					"type": 3,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 90,
+					"datagram": 1,
+					"offset": 1432,
+					"flags": 3,
+					"padding": "0000"
+				}
+			],
+			"l2": [
+				{
+					"type": 3,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 1514,
+					"datagram": 1,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						17817,
+						1
+					]
+				},
+				{
+					"type": 3,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 90,
+					"datagram": 1,
+					"offset": 1432,
+					"flags": 3,
+					"padding": "0000"
+				},
+				{
+					"type": 3,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							5,
+							"middle.ether3"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 1514,
+					"datagram": 1,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						1,
+						17817
+					]
+				},
+				{
+					"type": 3,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							5,
+							"middle.ether3"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 90,
+					"datagram": 1,
+					"offset": 1432,
+					"flags": 3,
+					"padding": "0000"
+				}
+			]
+		},
+		{
+			"case": "ping of 1440",
+			"received": 1,
+			"l1": [
+				{
+					"type": 3,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 1514,
+					"datagram": 2,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						7796,
+						1
+					]
+				},
+				{
+					"type": 3,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 94,
+					"datagram": 2,
+					"offset": 1432,
+					"flags": 3,
+					"padding": "0000"
+				},
+				{
+					"type": 3,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 1514,
+					"datagram": 2,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						1,
+						7796
+					]
+				},
+				{
+					"type": 3,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 94,
+					"datagram": 2,
+					"offset": 1432,
+					"flags": 3,
+					"padding": "0000"
+				}
+			],
+			"l2": [
+				{
+					"type": 3,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 1514,
+					"datagram": 2,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						7796,
+						1
+					]
+				},
+				{
+					"type": 3,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 94,
+					"datagram": 2,
+					"offset": 1432,
+					"flags": 3,
+					"padding": "0000"
+				},
+				{
+					"type": 3,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							5,
+							"middle.ether3"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 1514,
+					"datagram": 2,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						1,
+						7796
+					]
+				},
+				{
+					"type": 3,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							5,
+							"middle.ether3"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 94,
+					"datagram": 2,
+					"offset": 1432,
+					"flags": 3,
+					"padding": "0000"
+				}
+			]
+		},
+		{
+			"case": "ping of 2860",
+			"received": 1,
+			"l1": [
+				{
+					"type": 3,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 1514,
+					"datagram": 3,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						28563,
+						1
+					]
+				},
+				{
+					"type": 3,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 1514,
+					"datagram": 3,
+					"offset": 1432,
+					"flags": 3,
+					"padding": "0000"
+				},
+				{
+					"type": 3,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 1514,
+					"datagram": 3,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						1,
+						28563
+					]
+				},
+				{
+					"type": 3,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 1514,
+					"datagram": 3,
+					"offset": 1432,
+					"flags": 3,
+					"padding": "0000"
+				}
+			],
+			"l2": [
+				{
+					"type": 3,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 1514,
+					"datagram": 3,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						28563,
+						1
+					]
+				},
+				{
+					"type": 3,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 1514,
+					"datagram": 3,
+					"offset": 1432,
+					"flags": 3,
+					"padding": "0000"
+				},
+				{
+					"type": 3,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							5,
+							"middle.ether3"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 1514,
+					"datagram": 3,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						1,
+						28563
+					]
+				},
+				{
+					"type": 3,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							5,
+							"middle.ether3"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 1514,
+					"datagram": 3,
+					"offset": 1432,
+					"flags": 3,
+					"padding": "0000"
+				}
+			]
+		},
+		{
+			"case": "ping of 2861",
+			"received": 1,
+			"l1": [
+				{
+					"type": 3,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 1514,
+					"datagram": 4,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						26386,
+						1
+					]
+				},
+				{
+					"type": 3,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 1514,
+					"datagram": 4,
+					"offset": 1432,
+					"flags": 1,
+					"padding": "0000"
+				},
+				{
+					"type": 3,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 83,
+					"datagram": 4,
+					"offset": 2864,
+					"flags": 3,
+					"padding": "0000"
+				},
+				{
+					"type": 3,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 1514,
+					"datagram": 4,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						1,
+						26386
+					]
+				},
+				{
+					"type": 3,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 1514,
+					"datagram": 4,
+					"offset": 1432,
+					"flags": 1,
+					"padding": "0000"
+				},
+				{
+					"type": 3,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 83,
+					"datagram": 4,
+					"offset": 2864,
+					"flags": 3,
+					"padding": "0000"
+				}
+			],
+			"l2": [
+				{
+					"type": 3,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 1514,
+					"datagram": 4,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						26386,
+						1
+					]
+				},
+				{
+					"type": 3,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 1514,
+					"datagram": 4,
+					"offset": 1432,
+					"flags": 1,
+					"padding": "0000"
+				},
+				{
+					"type": 3,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 83,
+					"datagram": 4,
+					"offset": 2864,
+					"flags": 3,
+					"padding": "0000"
+				},
+				{
+					"type": 3,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							5,
+							"middle.ether3"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 1514,
+					"datagram": 4,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						1,
+						26386
+					]
+				},
+				{
+					"type": 3,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							5,
+							"middle.ether3"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 1514,
+					"datagram": 4,
+					"offset": 1432,
+					"flags": 1,
+					"padding": "0000"
+				},
+				{
+					"type": 3,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							5,
+							"middle.ether3"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 83,
+					"datagram": 4,
+					"offset": 2864,
+					"flags": 3,
+					"padding": "0000"
+				}
+			]
+		},
+		{
+			"case": "ping of 3000",
+			"received": 1,
+			"l1": [
+				{
+					"type": 3,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 1514,
+					"datagram": 5,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						18330,
+						1
+					]
+				},
+				{
+					"type": 3,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 1514,
+					"datagram": 5,
+					"offset": 1432,
+					"flags": 1,
+					"padding": "0000"
+				},
+				{
+					"type": 3,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 222,
+					"datagram": 5,
+					"offset": 2864,
+					"flags": 3,
+					"padding": "0000"
+				},
+				{
+					"type": 3,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 1514,
+					"datagram": 5,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						1,
+						18330
+					]
+				},
+				{
+					"type": 3,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 1514,
+					"datagram": 5,
+					"offset": 1432,
+					"flags": 1,
+					"padding": "0000"
+				},
+				{
+					"type": 3,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 222,
+					"datagram": 5,
+					"offset": 2864,
+					"flags": 3,
+					"padding": "0000"
+				}
+			],
+			"l2": [
+				{
+					"type": 3,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 1514,
+					"datagram": 5,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						18330,
+						1
+					]
+				},
+				{
+					"type": 3,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 1514,
+					"datagram": 5,
+					"offset": 1432,
+					"flags": 1,
+					"padding": "0000"
+				},
+				{
+					"type": 3,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 222,
+					"datagram": 5,
+					"offset": 2864,
+					"flags": 3,
+					"padding": "0000"
+				},
+				{
+					"type": 3,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							5,
+							"middle.ether3"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 1514,
+					"datagram": 5,
+					"offset": 0,
+					"flags": 1,
+					"padding": "0000",
+					"ports": [
+						1,
+						18330
+					]
+				},
+				{
+					"type": 3,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							5,
+							"middle.ether3"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 1514,
+					"datagram": 5,
+					"offset": 1432,
+					"flags": 1,
+					"padding": "0000"
+				},
+				{
+					"type": 3,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							5,
+							"middle.ether3"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 222,
+					"datagram": 5,
+					"offset": 2864,
+					"flags": 3,
+					"padding": "0000"
+				}
+			]
+		},
+		{
+			"case": "ping of the middle router",
+			"received": 1,
+			"l1": [
+				{
+					"type": 3,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "middle",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 106,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"padding": "",
+					"ports": [
+						26526,
+						1
+					]
+				},
+				{
+					"type": 3,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "middle",
+					"id at 48": "agent",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 106,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"padding": "",
+					"ports": [
+						1,
+						26526
+					]
+				}
+			],
+			"on l2": 0
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [
+				"ether3"
+			],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"middle": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [
+				"ether3"
+			],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"middle": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		}
+	},
+	"writes": 14
+}

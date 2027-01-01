@@ -77,14 +77,18 @@ export const profile = readYaml<{
 	"records-not-seen": { tags: number[] };
 	layouts: Scoped & { rows: Layout[] };
 	datagrams: Scoped & {
-		sent: { "whole-up-to": number; "piece-bytes": number };
+		sent: { hops: number; "whole-up-to": number; "piece-bytes": number }[];
 	};
 	ports: Record<string, Scoped & { name: string; payload: string }>;
 	"segment-types": Record<string, Scoped & { name: string; data?: string }>;
-	authentication: Scoped & { rules: Record<string, string> };
+	authentication: Scoped & {
+		rules: Record<string, string>;
+		"hello-timeout-ms": number;
+	};
 	stream: Scoped & {
 		"lost-peer": {
-			"unanswered-ack-ms": number;
+			"silence-ms": number;
+			"looked-at-every-ms": number;
 			"unacknowledged-data": { port: number; "gave-up-after-ms": number }[];
 		};
 		"port-gone": { "source-port-offset": number; payload: string };
@@ -222,6 +226,13 @@ export function decodeFrame(frameHex: string): Frame {
 			`length ${frame.length}, frame ${bytes.length}, end ${end}`,
 		);
 	return frame;
+}
+
+/** What routers cut a datagram to, by the number of hops. */
+export function sentOver(hops: number) {
+	const row = profile.datagrams.sent.find((s) => s.hops === hops);
+	if (!row) throw new Error(`no sizes for ${hops} hops`);
+	return { whole: row["whole-up-to"], cut: row["piece-bytes"] };
 }
 
 export interface NamedRecord {

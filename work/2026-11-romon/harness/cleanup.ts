@@ -177,6 +177,16 @@ export class UndoStack {
 	push(step: () => Promise<unknown>): void {
 		this.steps.push(step);
 	}
+	/** run(), and again for the steps that failed, until none does. */
+	async runAgain(times: number, pauseMs: number): Promise<void> {
+		for (let left = times - 1; ; left--)
+			try {
+				return await this.run();
+			} catch (e) {
+				if (left <= 0) throw e;
+				await Bun.sleep(pauseMs);
+			}
+	}
 	/** Every step is tried; one that fails stays for the next call. */
 	async run(): Promise<void> {
 		const failures: unknown[] = [];

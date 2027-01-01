@@ -85,31 +85,31 @@ overlay:
   - id: O-hello-needs-secret
     claim: "a hello counts only when authenticated and on a port with secrets; a port without one for 2 s stops forwarding"
     sources: ["static: 0x805258b, timer 0x7d0", "strings 'first hello', 'hello timeout'"]
-    status: observed
-    promoted_part: "profiles/romon/profile.yaml authentication hello-gate, without the timeout"
-    tested_by: R3
-    result: "with a list without an empty entry a router neither asks nor answers on a port, after a change of that list, until it gets a hello hashed with an entry, from any MAC. With an empty entry it does not wait. A port still answered 8.4 s after its last hello, so 2 s do not stop answers; forwarding was not tried (R3-open, control-hello.json and control-lists.json)"
+    status: discriminated
+    promoted_to: "profiles/romon/profile.yaml authentication hello-gate, hello-timeout"
+    tested_by: R3, R4
+    result: "with a list without an empty entry a router neither asks nor answers on a port, after a change of that list, until it gets a hello hashed with an entry, from any MAC. With an empty entry it does not wait. A port still answered 8.4 s after its last hello, so 2 s do not stop answers; forwarding was not tried (R3-open, control-hello.json and control-lists.json). R4: the port stops sending between 19.6 and 20.8 s after the last accepted hello. The timer counts in 10 ms, so 0x7d0 is 20 s, not 2. It still takes frames in and forwards them to other ports. A hello seen before is refused as a replay, but one of another router, recorded on another link with the same secret, opens the port"
   - id: O-ids
     claim: "types 1, 2 and 3 have the source RoMON id at 42 and the destination id at 48; ff:ff:ff:ff:ff:ff for a flood"
     sources: [S4, "static: 0x8050cad, 0x80520da"]
     status: contradicted
-    promoted_part: "profiles/romon/profile.yaml message-types 1 to 3, one hop"
-    tested_by: R1
-    result: "type 1: requester at 42, ff at 48. Type 2 keeps that order: requester at 42, responder at 48, so 42 is not the sender. Type 3, found in D-pilot after the review: sender at 42, receiver at 48, and both are RoMON ids. In capture 2 the ids are 02:f9:56:a3:3a:0c and 02:3c:e6:da:55:ac, neither an ether2 MAC, in 229 of 229 frames (control-d-ids.json; 32 of them are in fixtures/romon/7.25.3-streams.jsonl). codex read the same from the frames alone before it saw this row (PR 28). One hop, so end of the stream and previous router are not told apart"
+    promoted_to: "profiles/romon/profile.yaml message-types"
+    tested_by: R1, R4
+    result: "type 1: requester at 42, ff at 48. Type 2 keeps that order: requester at 42, responder at 48, so 42 is not the sender. Type 3, found in D-pilot after the review: sender at 42, receiver at 48, and both are RoMON ids. In capture 2 the ids are 02:f9:56:a3:3a:0c and 02:3c:e6:da:55:ac, neither an ether2 MAC, in 229 of 229 frames (control-d-ids.json; 32 of them are in fixtures/romon/7.25.3-streams.jsonl). codex read the same from the frames alone before it saw this row (PR 28). One hop, so end of the stream and previous router are not told apart. Two hops (R4): in data both ids stay the same on both links, so they are the two ends and not the routers of this hop"
   - id: O-route-header
     claim: "at 54 a u8 hop count and a u8 pointer to the current hop, below the count"
     sources: [S4, "static: 0x8052012"]
-    status: observed
-    promoted_part: "physical/romon.yaml hop-count only"
-    tested_by: R1
-    result: "count 0 or 1, pointer always 0 on one hop; byte 56 is 0 without a hop and 1 with one, not told from the count"
+    status: promoted
+    promoted_to: "physical/romon.yaml hop-count, hop-index, floods-left; profiles/romon/profile.yaml hops, discovery"
+    tested_by: R1, R4
+    result: "count 0 or 1, pointer always 0 on one hop; byte 56 is 0 without a hop and 1 with one, not told from the count. R4, two hops: byte 55 is 0 on the first link and 1 on the second, going up by one at the router in between, and a discovery reply comes back with it going down. Byte 56 of a discovery is not the count: a request with one hop has 1 at the asker and 0 after the router at the end of its hops flooded it. Values above 1 were not seen"
   - id: O-route-hop
     claim: "each hop is a u32 interface id and a 6-byte interface MAC, not a RoMON id. Each router on the way overwrites its hop with its own incoming interface and the MAC the frame came from, so the reply's route is the request's, reversed."
     sources: ["static: 0x8052024-0x8052091", "S4 calls them 'link id?' and 'link MAC?'"]
-    status: observed
-    promoted_part: "profiles/romon/profile.yaml hops, the MAC only"
+    status: promoted
+    promoted_to: "physical/romon.yaml hop; profiles/romon/profile.yaml hops, without the reversal for data"
     tested_by: R1, R4
-    result: "the MAC stayed the interface MAC when the target RoMON id changed; the reversal needs two hops (R4). The id is 5 for ether2 on both routers, whose .id is *3, so it is not that"
+    result: "the MAC stayed the interface MAC when the target RoMON id changed; the reversal needs two hops (R4). The id is 5 for ether2 on both routers, whose .id is *3, so it is not that. R4, two hops: the rewriting is confirmed. The reversal is so for a discovery reply only: data of the other end goes by the way that end chose, which can be another one. Until a hop is used it has the interface id of the router that will send and the MAC of the next one; the router that receives it writes its own incoming interface and the MAC the frame came from. Ids 5 for ether2 and 6 for ether3"
   - id: O-fragment
     claim: "in type 3, bytes 56-57 are a datagram id and 58-59 a word: bit 0 fragment, bit 1 last, bits 3-15 the byte offset. S4 has them as 4 unknown zero bytes."
     sources: ["static: 0x80520fb-0x8052188, Fwd::selfData strings"]
@@ -120,8 +120,10 @@ overlay:
   - id: O-data-alignment
     claim: "a type 3 payload starts on a multiple of 4 from the ids, so an even hop count is followed by 2 bytes of padding. S4 only had 3-hop samples."
     sources: ["static: 0x8051ff4"]
-    status: candidate
+    status: promoted
+    promoted_to: "physical/romon.yaml data padding"
     tested_by: R4
+    result: "R4: with two hops 2 zero bytes come before the ports, with one hop none. Whole datagrams go up to 1432 bytes then, pieces have 1432"
   - id: O-tlv-framing
     claim: "types 1 and 2 continue with u8 tag, u8 length, value"
     sources: [S4, "static: 0x804cfc8"]
@@ -132,17 +134,17 @@ overlay:
   - id: O-tlv-route
     claim: "tag 1, 34 bytes: node RoMON id, then two sides of u32 interface id, u16 L2MTU, u16 cost, interface MAC. One per router passed."
     sources: [S4, "static: 0x8051eff, 0x8051f4f"]
-    status: discriminated
-    promoted_part: "profiles/romon/profile.yaml records 1: node, costs and MACs"
-    tested_by: R2
-    result: "discriminated: node follows the RoMON id, and each side holds the cost of that router port (1234 and 777 landed apart; the CLI cost is the sum). Observed only: the interface id, the in and out reading of sides a and b, and the u16 before the cost (1500, then 0 after an MTU change and still 0 after the restore; do not call it L2MTU)"
+    status: promoted
+    promoted_to: "physical/romon.yaml route-entry; profiles/romon/profile.yaml records 1, all but the u16 before the cost"
+    tested_by: R2, R4
+    result: "discriminated: node follows the RoMON id, and each side holds the cost of that router port (1234 and 777 landed apart; the CLI cost is the sum). Observed only: the interface id, the in and out reading of sides a and b, and the u16 before the cost (1500, then 0 after an MTU change and still 0 after the restore; do not call it L2MTU). R4: the router in the middle has both sides filled, a with the port the request came in on and b with the one it left by, told apart by four different costs and by asking from both ends. The u16 is also 0 once the port was disabled and enabled"
   - id: O-tlv-2
     claim: "tag 2 is not used: the 7.25.3 parser handles 1, 3, 4, 5 and 6 and skips the rest"
     sources: ["static: 0x804df4a-0x804dfca", "S4 never saw it"]
-    status: promoted
-    promoted_to: "profiles/romon/profile.yaml records-not-seen"
-    tested_by: R2
-    result: "absent from 984 discovery messages on 7.25.3"
+    status: contradicted
+    promoted_to: "profiles/romon/profile.yaml records 2 and records-not-seen"
+    tested_by: R2, R4
+    result: "absent from 984 discovery messages on 7.25.3. R4: only the parser of replies skips it. In a request it is the id of a router that is to ignore the request: a request of ours with the middle router's id got no answer and was not flooded on, with another id it was. That router was the last of the hops; one in the middle of them passes it on first, by the code (control-avoid.json; static: 0x8050e42, `avoid`). No router sent one, also not in a ring of three, and the code has no place that writes it that we found"
   - id: O-tlv-text
     claim: "tag 3 is the identity and tag 5 the board, both text"
     sources: [S4, "static: 0x804df54, 0x804df89"]
@@ -297,8 +299,8 @@ relay:
     sources: [S11]
     status: promoted
     promoted_to: "profiles/winbox-ipc/mproxy.yaml romon-relay link-end; profiles/romon/profile.yaml stream lost-peer"
-    tested_by: W3
-    result: "a message without an ack, also one of the agent, ends the link 5.7 s after it was sent; an idle link ends 30 s after its first ack without an answer, so it outlived a break of 24 s. The logout goes to every session. A dead link id gets ERROR_BRKPATH (W3, control-lost.json)"
+    tested_by: W3, R4
+    result: "a message without an ack, also one of the agent, ends the link 5.7 s after it was sent; an idle link outlived a break of 24 s. It ends at the first look, every 10 s from the open, that comes 30 s or more after the last frame heard from the other end (R4, P-r4-silent; W3 had it as 30 s after the first ack without an answer). The logout goes to every session. A dead link id gets ERROR_BRKPATH (W3, control-lost.json)"
   - id: W-close
     claim: "nothing the client sends ends a link; the agent reaps dead ones after 30 s to minutes, or when its slots fill"
     sources: [S11]

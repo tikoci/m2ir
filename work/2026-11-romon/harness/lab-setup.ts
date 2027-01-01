@@ -1,6 +1,8 @@
 // cspell:ignore centrs noromon nowinbox nossh
 /**
- * L0: enable RoMON and create the lab's groups and users, over REST.
+ * L0: enable RoMON and create the lab's groups and users, over REST. In the
+ * ring (lab.ts) also RoMON on the middle router, and the direct link between
+ * agent and target disabled, so that the way to the target has two hops.
  *
  *   bun lab-setup.ts <evidence dir>
  *
@@ -11,7 +13,7 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { AGENT, TARGET } from "./lab.ts";
+import { AGENT, MIDDLE, TARGET } from "./lab.ts";
 import {
 	liveMachines,
 	recordedMachines,
@@ -82,7 +84,18 @@ const enable = (router: string): Write => ({
 	body: { enabled: "yes" },
 });
 
+const recorded = recordedMachines().map((m) => m.name);
+const RING_WRITES: Write[] = [
+	{
+		router: AGENT,
+		method: "POST",
+		path: "/interface/set",
+		body: { numbers: "ether3", disabled: "yes" },
+	},
+	enable(MIDDLE),
+];
 const WRITES: Write[] = [
+	...(recorded.includes(MIDDLE) ? RING_WRITES : []),
 	enable(AGENT),
 	enable(TARGET),
 	group(AGENT, "lab-noromon", "romon"),
@@ -144,7 +157,7 @@ if (import.meta.main) {
 	if (explained.some((e) => e["ok"] !== true || e["verdict"] !== "pass"))
 		throw new Error("centrs rejected a command; see explain.json");
 
-	const routers = new Map([AGENT, TARGET].map((n) => [n, new Router(n)]));
+	const routers = new Map(recorded.map((n) => [n, new Router(n)]));
 	const snapshots = async () =>
 		Object.fromEntries(
 			await Promise.all(

@@ -15,6 +15,7 @@ import {
 	readFixture,
 	repoPath,
 	type Struct,
+	sentOver,
 } from "./romon-frames";
 
 interface Row {
@@ -100,9 +101,9 @@ describe("romon ping", () => {
 
 	test("a large one goes in pieces that join to the whole", () => {
 		const rows = pingOf("size 3000");
-		const size = profile.datagrams.sent["piece-bytes"];
+		const { whole, cut: size } = sentOver(1);
 		const total = 3000 + 4;
-		expect(total).toBeGreaterThan(profile.datagrams.sent["whole-up-to"]);
+		expect(total).toBeGreaterThan(whole);
 		for (const direction of ["tx", "rx"] as const) {
 			const of = rows.filter((r) => r.direction === direction);
 			expect(of.map((r) => [r.offset, r.bytes, r.isPiece, r.last])).toEqual([
@@ -146,7 +147,7 @@ describe("romon ping", () => {
 			),
 		) as { cases: { case: string; frames: Sent[] }[] };
 		const head = (pings[0]?.frameHex.length ?? 0) / 2 - (32 + 4);
-		const { "whole-up-to": whole, "piece-bytes": cut } = profile.datagrams.sent;
+		const { whole, cut } = sentOver(1);
 		const sent = (bytes: number, from: string) =>
 			cases
 				.find((c) => c.case === `size ${bytes - 4}`)

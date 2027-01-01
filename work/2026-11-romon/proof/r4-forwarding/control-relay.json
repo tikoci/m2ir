@@ -1,0 +1,427 @@
+{
+	"cases": [
+		{
+			"case": "a link over two hops",
+			"connect": {
+				"status": "open",
+				"loggedIn": true,
+				"ms": 17
+			},
+			"identity": {
+				"status": "ok",
+				"ms": 2,
+				"errno": null,
+				"errstr": null
+			},
+			"msg-proxy strings in the reply's trace": 2,
+			"sessions on agent, middle, target": [
+				[
+					"lab-agent winbox"
+				],
+				[],
+				[
+					"lab-target winbox by-romon",
+					"lab-target winbox by-romon"
+				]
+			],
+			"first frames": [
+				{
+					"type": 3,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 96,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"padding": "0000",
+					"ports": [
+						5171,
+						4
+					]
+				},
+				{
+					"type": 3,
+					"from": "middle.ether2",
+					"to": "agent.ether2",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							6,
+							"target.ether2"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 96,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"padding": "0000",
+					"ports": [
+						4,
+						5171
+					]
+				},
+				{
+					"type": 3,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 96,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"padding": "0000",
+					"ports": [
+						5171,
+						4
+					]
+				},
+				{
+					"type": 3,
+					"from": "agent.ether2",
+					"to": "middle.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"middle.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 142,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"padding": "0000",
+					"ports": [
+						5171,
+						4
+					]
+				},
+				{
+					"type": 3,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 96,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"padding": "0000",
+					"ports": [
+						5171,
+						4
+					]
+				},
+				{
+					"type": 3,
+					"from": "target.ether2",
+					"to": "middle.ether3",
+					"id at 42": "target",
+					"id at 48": "agent",
+					"hops": [
+						[
+							5,
+							"middle.ether3"
+						],
+						[
+							5,
+							"agent.ether2"
+						]
+					],
+					"byte 55": 0,
+					"bytes": 96,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"padding": "0000",
+					"ports": [
+						4,
+						5171
+					]
+				},
+				{
+					"type": 3,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 96,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"padding": "0000",
+					"ports": [
+						5171,
+						4
+					]
+				},
+				{
+					"type": 3,
+					"from": "middle.ether3",
+					"to": "target.ether2",
+					"id at 42": "agent",
+					"id at 48": "target",
+					"hops": [
+						[
+							5,
+							"agent.ether2"
+						],
+						[
+							6,
+							"target.ether2"
+						]
+					],
+					"byte 55": 1,
+					"bytes": 142,
+					"datagram": 0,
+					"offset": 0,
+					"flags": 0,
+					"padding": "0000",
+					"ports": [
+						5171,
+						4
+					]
+				}
+			]
+		},
+		{
+			"case": "a terminal through it, 400 lines",
+			"all lines came": true,
+			"largest frames of the target": [
+				{
+					"bytes": 1396,
+					"times": 25
+				},
+				{
+					"bytes": 1284,
+					"times": 1
+				},
+				{
+					"bytes": 888,
+					"times": 2
+				}
+			],
+			"flags of pieces": [
+				0
+			]
+		},
+		{
+			"case": "the far link down for 2 s",
+			"a read sent right after it": {
+				"status": "ok",
+				"ms": 2732,
+				"errno": null,
+				"errstr": null
+			},
+			"logout, ms after the break": null,
+			"watched, ms": 11756,
+			"a new connect": null
+		},
+		{
+			"case": "the far link down",
+			"a read sent right after it": {
+				"status": "timeout",
+				"ms": 3000
+			},
+			"logout, ms after the break": 5846,
+			"watched, ms": 10754,
+			"a new connect": {
+				"status": "refused",
+				"errno": "0xfe0006",
+				"errstr": "timeout",
+				"ms": 5003
+			}
+		},
+		{
+			"case": "RoMON off on the middle router",
+			"a read sent right after it": {
+				"status": "timeout",
+				"ms": 3000
+			},
+			"logout, ms after the break": 5850,
+			"watched, ms": 10816,
+			"a new connect": {
+				"status": "refused",
+				"errno": "0xfe0006",
+				"errstr": "timeout",
+				"ms": 5009
+			}
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [
+				"ether3"
+			],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"middle": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [
+				"ether3"
+			],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"middle": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"without secrets": true,
+			"ports": [
+				[
+					"all",
+					"100",
+					true
+				]
+			],
+			"disabled links": [],
+			"mtu": [
+				"1500",
+				"1500",
+				"1500"
+			]
+		}
+	},
+	"writes": 15
+}

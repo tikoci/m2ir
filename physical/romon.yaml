@@ -22,9 +22,10 @@ transport:
 scope:
   versions-observed: ["7.25.3"]
   notes: |
-    Untagged frames between two x86_64 CHRs on one link, with and without
-    RoMON secrets: pings, SSH and WinBox streams. No frame with more than one hop
-    and none with trailing Ethernet padding was seen.
+    Untagged frames between x86_64 CHRs, with and without RoMON secrets: pings,
+    SSH and WinBox streams over one hop, pings and WinBox streams over two. The
+    only frames with three hops were discovery frames in a ring, not checked
+    against this grammar. None had trailing Ethernet padding.
 
 endian-policy: "every multi-byte integer is big-endian"
 
@@ -37,11 +38,17 @@ evidence:
   - source: sample
     ref: "m2ir RoMON pilot, 7.25.3; see work/2026-11-romon/proof/r1-r2-header-discovery/control-census.json and work/2026-11-romon/proof/r1-r2-header-discovery/report.yaml"
   - source: sample
-    ref: "fixtures/romon/7.25.3-discovery.jsonl, fixtures/romon/7.25.3-streams.jsonl"
+    ref: "fixtures/romon/7.25.3-discovery.jsonl, fixtures/romon/7.25.3-streams.jsonl, fixtures/romon/7.25.3-two-hops.jsonl"
   - source: code
     ref: "grawity/wireshark-romon, rom.txt and the Lua dissectors: the first map of the header, the hops and the records"
     url: "https://github.com/grawity/wireshark-romon"
 revision-history:
+  - date: 2027-01-01
+    belief: "offset 56 of a discovery frame is the hop count once more"
+    outcome: superseded
+    evidence:
+      - source: sample
+        ref: "fixtures/romon/7.25.3-two-hops.jsonl: 1 with two hops, and 0 with one hop after a router flooded the request"
   - date: 2026-12-29
     belief: "a u16 packet type at 14, a u16 length, then the two ids (grawity, rom.txt)"
     outcome: superseded
@@ -78,22 +85,27 @@ structure:
     seq:
       - { name: first-id, offset: 42, encoding: mac48, profile-naming: required }
       - { name: second-id, offset: 48, encoding: mac48, profile-naming: required }
-      - { name: hop-count, offset: 54, encoding: u8, supported: [0, 1] }
-      - { name: unexplained-55, offset: 55, encoding: bytes, size: 7, unexplained: true }
+      - { name: hop-count, offset: 54, encoding: u8, supported: [0, 1, 2] }
+      - { name: hop-index, offset: 55, encoding: u8, role: "from 0 up to hop-count. Equal to hop-count it names no hop, see `hops` in profiles/romon" }
+      - { name: floods-left, offset: 56, encoding: u8, role: "see `discovery` in profiles/romon" }
+      - { name: unexplained-57, offset: 57, encoding: bytes, size: 5, unexplained: true }
       - { name: hops, offset: 62, kind: hop, repeat: hop-count }
       - { name: records, kind: record, repeat: eos }
   data:
     seq:
       - { name: first-id, offset: 42, encoding: mac48, profile-naming: required }
       - { name: second-id, offset: 48, encoding: mac48, profile-naming: required }
-      - { name: hop-count, offset: 54, encoding: u8, supported: [1] }
-      - { name: unexplained-55, offset: 55, encoding: bytes, size: 1, unexplained: true }
+      - { name: hop-count, offset: 54, encoding: u8, supported: [1, 2] }
+      - { name: hop-index, offset: 55, encoding: u8, role: "from 0, always below hop-count, see `hops` in profiles/romon" }
       - { name: datagram-id, offset: 56, encoding: u16be, role: "the same in all pieces of one datagram. Routers send 0 in a whole one, but also in the first one they send in pieces" }
       - { name: piece, offset: 58, encoding: u16be, role: "see `piece` below. Routers send 0 in a whole datagram" }
       - { name: hops, offset: 60, kind: hop, repeat: hop-count }
-      # At 70 and 72 with one hop, the only count seen (2094 of 2094 frames).
-      # Whether they follow an even number of hops directly is open. A later
-      # piece has no ports: its payload starts right here.
+      # Brings what follows to a multiple of 4, counted from the body at 42 and
+      # not from the frame: two zero bytes after an even number of hops, so the
+      # ports are at 82 with two, and none after an odd one, 70 with one. Seen with 1 and 2 hops; for more
+      # it is the rule in the code.
+      - { name: padding, encoding: bytes, size: 2, present-when: { field: hop-count, mask: 0x01, equals: 0 } }
+      # A later piece has no ports: its payload starts right here.
       - { name: source-port, encoding: u16be, present-when: { field: piece, mask: 0xfff8, equals: 0 } }
       - { name: destination-port, encoding: u16be, present-when: { field: piece, mask: 0xfff8, equals: 0 } }
       # Can be empty: see port-gone in profiles/romon/profile.yaml.
@@ -108,7 +120,7 @@ structure:
   hop:
     size: 10
     seq:
-      - { name: unexplained-0, encoding: bytes, size: 4, unexplained: true }
+      - { name: interface-id, encoding: u32be, role: "a number of one router for its own interface" }
       - { name: mac, encoding: mac48 }
   record:
     seq:
@@ -120,11 +132,11 @@ structure:
     size: 34
     seq:
       - { name: node, encoding: mac48 }
-      - { name: a-unexplained-6, encoding: bytes, size: 4, unexplained: true }
+      - { name: a-interface-id, encoding: u32be, role: "the same number as in a hop" }
       - { name: a-unexplained-10, encoding: bytes, size: 2, unexplained: true }
       - { name: a-cost, encoding: u16be }
       - { name: a-mac, encoding: mac48 }
-      - { name: b-unexplained-20, encoding: bytes, size: 4, unexplained: true }
+      - { name: b-interface-id, encoding: u32be }
       - { name: b-unexplained-24, encoding: bytes, size: 2, unexplained: true }
       - { name: b-cost, encoding: u16be }
       - { name: b-mac, encoding: mac48 }
@@ -159,8 +171,8 @@ piece:
   confidence: observed-only
   versions-seen: ["7.25.3"]
   notes: |
-    Routers sent pieces for pings of more than 1444 bytes, ports included. A
-    router never sent bit 0x0004.
+    Routers sent pieces for pings of more than 1444 bytes over one hop and 1432
+    over two, ports included. A router never sent bit 0x0004.
   evidence:
     - source: sample
       ref: "fixtures/romon/7.25.3-ping.jsonl, case size 3000"
@@ -209,12 +221,10 @@ unexplained:
   versions-seen: ["7.25.3"]
   observed:
     hello.unexplained-42: "different in each of 242 hellos; zero in the committed frames because the value might derive from the secret"
-    unexplained-55: "in discovery the second byte (offset 56) equals the hop count, 0 or 1, and the rest up to offset 59 is zero. In data offset 55 is zero, also in pieces; offsets 56 to 59 are datagram-id and piece there"
-    hop.unexplained-0: "00000005 in every hop, on both routers"
-    route-entry.a-unexplained-6: "00000005 on a filled side, zero on an empty one; same at b"
-    route-entry.a-unexplained-10: "1500 on a filled side; 0 on the target's side after its interface MTU changed, and still 0 after the MTU was restored. Same place at b, where it stayed 1500. Do not call it an MTU or L2MTU"
+    unexplained-57: "zero in every discovery frame"
+    route-entry.a-unexplained-10: "1500 on a filled side; 0 after the interface MTU changed or the interface was disabled, and still 0 after that was undone. The same at b. Do not call it an MTU or L2MTU"
     segment.unexplained-1: "0 in every segment"
-  open: "Claims about these bytes from reading the romon binary are in work/2026-11-romon/candidates.yaml (overlay). They wait for captures with more than one hop."
+  open: "Claims about these bytes from reading the romon binary are in work/2026-11-romon/candidates.yaml (overlay)."
   evidence:
     - source: sample
       ref: "work/2026-11-romon/proof/r1-r2-header-discovery/control-census.json"

@@ -174,7 +174,9 @@ describe("romon discovery frames", () => {
 		for (const { frame, records } of frames) {
 			const i = profile.layouts.rows.findIndex(
 				(l) =>
-					l.type === frame.type && l["hop-count"] === frame.body["hop-count"],
+					l.type === frame.type &&
+					l["hop-count"] === frame.body["hop-count"] &&
+					!l.route.includes("forwarder"),
 			);
 			const layout = profile.layouts.rows[i];
 			if (!layout) throw new Error("no layout for this frame");
@@ -193,14 +195,19 @@ describe("romon discovery frames", () => {
 				layout.route.map((role) => id.get(role) as string),
 			);
 		}
-		expect(used.size).toBe(profile.layouts.rows.length);
+		const oneHop = profile.layouts.rows.filter(
+			(l) => l["hop-count"] < 2 && !l.route.includes("forwarder"),
+		);
+		expect(used.size).toBe(oneHop.length);
 	});
 
 	test("no record tag is unknown, and the unseen ones are absent", () => {
 		const tags = new Set(frames.flatMap((f) => f.records.map((r) => r.tag)));
-		expect([...tags].map(String).sort()).toEqual(Object.keys(profile.records));
-		for (const t of profile["records-not-seen"].tags)
-			expect(tags.has(t)).toBe(false);
+		const unseen = profile["records-not-seen"].tags;
+		expect([...tags, ...unseen].map(String).sort()).toEqual(
+			Object.keys(profile.records),
+		);
+		for (const t of unseen) expect(tags.has(t)).toBe(false);
 	});
 
 	test("a request asks everyone, a reply keeps the requester first", () => {
@@ -632,12 +639,12 @@ describe("romon consumer check", () => {
 	});
 
 	test("an unknown tag keeps its number and bytes", () => {
-		// The board record 05 03 "CHR" with its tag changed to 2.
-		const changed = reply.replace("0503434852", "0203434852");
+		// The board record 05 03 "CHR" with its tag changed to 7.
+		const changed = reply.replace("0503434852", "0703434852");
 		expect(changed).not.toBe(reply);
 		const records = namedRecords(decodeFrame(changed).body);
 		expect(explain(records[4] as NamedRecord, "7.25.3")).toEqual({
-			label: "tag 2",
+			label: "tag 7",
 			value: "434852",
 			versionOk: false,
 			evidence: [],
@@ -656,9 +663,9 @@ describe("romon consumer check", () => {
 		expect(() =>
 			decodeFrame(`${reply.slice(0, 28)}06${reply.slice(30)}`),
 		).toThrow("no body for type 6");
-		// A data frame that claims no hop, or two.
+		// A data frame that claims no hop, or three.
 		const data = streams.records[0]?.frameHex ?? "";
-		for (const count of ["00", "02"])
+		for (const count of ["00", "03"])
 			expect(() =>
 				decodeFrame(`${data.slice(0, 108)}${count}${data.slice(110)}`),
 			).toThrow("not supported");

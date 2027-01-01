@@ -1,0 +1,32 @@
+# R4, forwarding: three routers in a ring, two ways to the target.
+id: R4-forwarding
+kind: write-leg
+status: done, see report.yaml
+question: "What does a router in the middle do to a RoMON frame, does the WinBox relay work over two hops, and what happens to a link when the way changes?"
+# Written before the first run. The code is nova/bin/romon of 7.25.3 x86, sha256 7014fc6d...
+hypotheses:
+  - "H1 O-ids: the ids at 42 and 48 of a data frame are the ends of the stream and do not change on the way (0x80520a2 compares 48 with the own id at the last hop only)"
+  - "H2 O-route-header: byte 55 is the index of the current hop, and each router adds 1 (0x8050dc2)"
+  - "H3: byte 56 of a discovery is how many more times it may be flooded, not a copy of the hop count: a router at the end of the hop list floods it only if this is not 0, and lowers it (0x8050f81, 0x8051050)"
+  - "H4 O-route-hop: each router overwrites its hop with its own incoming interface's id and the MAC the frame came from (0x8052024), so the target holds the way back"
+  - "H5 O-tlv-route: a router that floods adds one route record; side a is the port the request came in on, side b the one it leaves by (0x8050f00, 0x80510b0). A reply finds its way back by these records, not by the hop list"
+  - "H6 O-tlv-2: record 2 is the id of a router that is to ignore the request, `avoid` in its log text (0x8050e42). The ledger says tag 2 is not used; that was the parser of replies"
+  - "H7 O-data-alignment: with two hops 2 bytes of padding come before the ports (0x8051ff7), so a ping goes whole up to 1432 bytes with its ports, and its pieces have 1432"
+  - "H8 O-hello-needs-secret: a port shuts 20 s after the last accepted hello, not 2 s. Timers count in 10 ms: the hello period is 0x1f4 in the code and 5 s on the wire, the timeout is 0x7d0"
+  - "H9: each router hashes again with its own count and the secret of the port it sends from"
+  - "H10: a stream moves to another way when the one in use breaks, at the latest with the next refresh, about 21.5 s"
+vm: { agent: romon-agent, middle: romon-middle, target: romon-target, routeros: 7.25.3 }
+topology: "agent ether2 - middle ether2, middle ether3 - target ether2, agent ether3 - target ether3. The last one is disabled but in `paths`, `moves` and `silent`"
+budget: { counted_writes: 110, reboots: 0, sessions: 10, itemized: "lab 12, hops 18, relay 15, secrets 25, hello 15, paths 25" }
+parts:
+  - { id: hops, do: "a RoMON id and port costs of their own for each router; discover from both ends, one ping, pings around the size where pieces begin; frames of both links" }
+  - { id: relay, do: "a WinBox link to the target two hops away: connect, read, terminal output, session lists of all three routers; then the far link breaks, for 2 s and for good" }
+  - { id: secrets, do: "one secret everywhere; another one on each link; the middle router without; the far link only" }
+  - { id: hello, do: "with the agent's RoMON off, frames of our own as the agent's to the middle router: when does the port stop answering and forwarding; does an old hello open it" }
+  - { id: paths, do: "the direct link too: which way is taken by cost, and what a link and a ping do when the way in use breaks and comes back" }
+  # Added during the leg, past the budget above:
+  - { id: avoid, do: "requests of our own with record 2, or with a route record of the middle router" }
+  - { id: moves, do: "split from paths: a WinBox link in use when its way breaks, and the next one, with and without a discover on one or both ends" }
+  - { id: silent, do: "the same for a link that nobody uses, broken right after its open and 12 s after it" }
+stop_conditions: ["ownership does not match", "a part does not restore", "check-redaction.ts finds a credential"]
+restore: "every part puts settings back and compares; lab.ts down removes the machines"
