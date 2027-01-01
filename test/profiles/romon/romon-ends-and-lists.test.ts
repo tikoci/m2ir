@@ -58,15 +58,21 @@ describe("romon stream ends", () => {
 		expect(frames.filter((f) => f.type === "unknown")).toEqual([]);
 	});
 
-	test("an ack without an answer ends the stream 30 s later", () => {
+	test("30 s without a frame of the other end, and the next look ends the stream", () => {
 		const [answer, ...rest] = scene("acks unanswered");
 		const logout = rest.pop();
 		expect([answer?.direction, logout?.direction]).toEqual(["rx", "tx"]);
 		expect(rest.map((f) => f.type)).toEqual(["ack", "ack", "ack"]);
 		// The logout goes out on another link.
 		expect(logout?.link).not.toBe(answer?.link);
-		const waited = (logout?.tMs ?? 0) - (rest[0]?.tMs ?? 0);
-		expect(Math.abs(waited - lostPeer["unanswered-ack-ms"])).toBeLessThan(100);
+		const { "silence-ms": silence, "looked-at-every-ms": look } = lostPeer;
+		const end = logout?.tMs ?? 0;
+		// Every look but the last sends an ack.
+		const looks = [...rest.map((f) => f.tMs), end];
+		for (const [i, at] of looks.slice(1).entries())
+			expect(Math.abs(at - (looks[i] ?? 0) - look)).toBeLessThan(100);
+		const silent = looks.map((at) => at - (answer?.tMs ?? 0));
+		expect(silent.findIndex((ms) => ms >= silence)).toBe(looks.length - 1);
 	});
 
 	test("data without an ack is resent and ends the stream after 5.7 s", () => {
@@ -205,7 +211,7 @@ function predict(rules: Record<string, string>): (string | null)[] {
 		known("list-in-force", "port-list-if-set");
 		const inForce = r.port.length ? r.port : r.global;
 		if (JSON.stringify(inForce) !== JSON.stringify(list)) {
-			known("shuts-on", "change-of-list-in-force");
+			known("shuts-on", "change-of-list-in-force-or-hello-timeout");
 			open = false;
 		}
 		list = inForce;

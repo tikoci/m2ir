@@ -16,7 +16,7 @@ hypotheses:
   - "H9: each router hashes again with its own count and the secret of the port it sends from"
   - "H10: a stream moves to another way when the one in use breaks, at the latest with the next refresh, about 21.5 s"
 vm: { agent: romon-agent, middle: romon-middle, target: romon-target, routeros: 7.25.3 }
-topology: "agent ether2 - middle ether2, middle ether3 - target ether2, agent ether3 - target ether3. The last one is disabled but in `paths`"
+topology: "agent ether2 - middle ether2, middle ether3 - target ether2, agent ether3 - target ether3. The last one is disabled but in `paths`, `moves` and `silent`"
 budget: { counted_writes: 110, reboots: 0, sessions: 10, itemized: "lab 12, hops 18, relay 15, secrets 25, hello 15, paths 25" }
 parts:
   - { id: hops, do: "a RoMON id and port costs of their own for each router; discover from both ends, one ping, pings around the size where pieces begin; frames of both links" }

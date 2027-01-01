@@ -6,9 +6,9 @@
 #
 # Promoted from work/2026-11-romon (pilot legs L0, W1, R1 and R2, checked by
 # a blind review; work/2026-11-romon/proof/pilot-reviewer/report.yaml) and leg R3 on secrets
-# (work/2026-11-romon/proof/w2-r3-reviewer/report.yaml), later from W3, W5, S1 and R5. The scope is narrow: one version, one hop. Opening a link through an agent router is a
-# WinBox message, not a RoMON frame: see romon-relay in
-# profiles/winbox-ipc/mproxy.yaml.
+# (work/2026-11-romon/proof/w2-r3-reviewer/report.yaml), later from W3, W5, S1, R5 and R4. The scope is narrow: one
+# version, up to two hops. Opening a link through an agent router is a WinBox
+# message, not a RoMON frame: see romon-relay in profiles/winbox-ipc/mproxy.yaml.
 ---
 m2ir-version: 0.1
 schema-version: 0.1
@@ -31,9 +31,9 @@ physical-ref: ../../physical/romon.yaml
 scope:
   versions-observed: ["7.25.3"]
   architectures-observed: [x86_64]
-  topology: "two CHRs, one socket link on ether2, one hop"
+  topology: "two CHRs on one socket link, one hop; for R4 three CHRs, in a row and in a ring, up to two hops"
   secrets: "types 4 and 5 and `authentication` come from routers with secrets, the rest from routers without"
-  not-covered: "more than one hop, any other version"
+  not-covered: "more than two hops, any other version"
 
 evidence:
   - source: sample
@@ -126,12 +126,12 @@ message-types:
     versions-seen: ["7.25.3"]
     notes: |
       Both are RoMON ids, and they swap with the direction. Capture 2 tells
-      them from the link's MACs: there neither id is one. On one hop the
-      sender is both the end of the stream and the router before this one, so
-      which of the two the field means waits for three routers.
+      them from the link's MACs: there neither id is one. They name the two
+      ends, not the routers of this hop: over two hops both are the same on
+      either link.
     evidence:
       - source: sample
-        ref: "fixtures/romon/7.25.3-streams.jsonl, capture 2: 32 frames"
+        ref: "fixtures/romon/7.25.3-streams.jsonl, capture 2: 32 frames; fixtures/romon/7.25.3-two-hops.jsonl, cases ping"
       - source: sample
         ref: "work/2026-11-romon/proof/d-pilot/control-d-ids.json: every data frame of both captures, counted by direction, ids and MACs"
   4:
@@ -192,6 +192,18 @@ authentication:
     in force starts this again. The next hello comes within 5 s, so expect
     silence for that long after a change of secrets on both sides. A router
     whose list has an empty entry does not wait.
+  hello-timeout: |
+    Without another accepted hello the port stops sending again after 20 s. It
+    still takes frames in, and passes them on by its other ports. In two runs
+    it still answered after 19.6 s and no more after 20.1 s; the code has 20 s.
+    Other frames with a good digest do not keep it open. A hello the port had
+    accepted before is refused as a replay and opens nothing. One of another
+    router, recorded on another link with the same secret, opened it once.
+  per-link: |
+    A secret protects one link, not the way. Each router on it checks a frame,
+    then hashes it again with its own count and the secret of the port it sends
+    from. The two links of one way can have different secrets, or one of them
+    none. Each router in the middle can read and change what it passes on.
   # The same rules in a closed set of words, for a consumer and the tests.
   rules:
     list-in-force: port-list-if-set
@@ -202,7 +214,8 @@ authentication:
     hashed-0: plain-frame
     opens-on: accepted-hello
     waits: list-without-empty-entry
-    shuts-on: change-of-list-in-force
+    shuts-on: change-of-list-in-force-or-hello-timeout
+  hello-timeout-ms: 20000
   sequence: |
     One count per router, for all message types and all its ports, so on one
     port it can rise by more than one. A plain frame holds 0. The count goes
@@ -225,6 +238,8 @@ authentication:
     - source: sample
       ref: "work/2026-11-romon/proof/w3-failures/control-stream-ends.json (the count after RoMON was off)"
     - source: sample
+      ref: "work/2026-11-romon/proof/r4-forwarding/control-hello.json; work/2026-11-romon/proof/r4-forwarding/control-hello-rerun.json (timeout, old hellos); work/2026-11-romon/proof/r4-forwarding/control-secrets.json (per link)"
+    - source: sample
       ref: "fixtures/romon/7.25.3-secrets.jsonl"
     - source: doc
       ref: "MikroTik manual, RoMON: the procedure for changing secrets, which every step here follows"
@@ -235,8 +250,17 @@ hops:
   versions-seen: ["7.25.3"]
   notes: |
     A hop's `mac` is an interface MAC, not a RoMON id: it stayed the same when
-    the target's id changed. On one hop it always equals the frame's Ethernet
-    destination. What a router in the middle does to the list was not seen.
+    the target's id changed.
+    `hop-index` is the hop in use, from 0. The router in the middle raises it
+    by 1 in a data frame and in a request. A discovery reply goes back with the
+    index of its request, and the middle router lowers it.
+    A hop not yet used has the interface id of the router that will send and
+    the MAC of the next one. The router that receives it overwrites it with its
+    own incoming interface id and the MAC the frame came from. So at the last
+    router the list is the way back. A discovery reply takes it. Data need not:
+    each end sends by the way it chose itself, see `discovery` choice.
+    An interface id is not the number in `.id`: ether2 had 5 and ether3 had 6
+    on all three routers, while ether2 has `.id` *3.
   revision-history:
     - date: 2026-12-29
       belief: "a hop is a link id and a 6-byte router id (grawity, rom.txt)"
@@ -246,7 +270,7 @@ hops:
           ref: "fixtures/romon/7.25.3-discovery.jsonl, step target-romon-id=B"
   evidence:
     - source: sample
-      ref: "fixtures/romon/7.25.3-discovery.jsonl, frames with a hop"
+      ref: "fixtures/romon/7.25.3-discovery.jsonl, frames with a hop; fixtures/romon/7.25.3-two-hops.jsonl"
 
 # ── discovery records ────────────────────────────────────────────────────
 # Keyed by record tag. `length` is the value length in bytes, or `any`.
@@ -261,21 +285,48 @@ records:
     versions-seen: ["7.25.3"]
     fields:
       node: "RoMON id of the router this entry describes; it followed the id when that was changed"
+      a-interface-id: "interface the request came in on, as in a hop; 0 with no such side"
       a-cost: "cost of the port on side a (/tool/romon/port cost)"
       a-mac: "MAC of the interface on side a"
+      b-interface-id: "interface the request left by"
       b-cost: "cost of the port on side b"
       b-mac: "MAC of the interface on side b"
     notes: |
-      Which entries a message has is in `layouts`; one without hops has the
-      requester's and, in a reply, then the responder's. The requester's
-      entry has side b filled, the responder's side a; an empty side is all
-      zero. That fits "a is where the frame came in, b where it leaves", but no router in the
-      middle was seen, so treat that reading as open. The discover column
-      `cost` is the sum of the requester's b-cost and the responder's a-cost,
-      in 12 of 12 steps.
+      Side a is where the request came in and side b where it left. So the
+      requester's entry has side b only, the responder's side a only, and a
+      router that flooded the request on has both; an empty side is all zero.
+      A reply to a flooded request repeats its entries before the responder's
+      own. A reply to one sent along hops has the responder's alone.
+      Which entries a message has is in `layouts`. The discover column `cost`
+      is the sum over the links of the sending port's b-cost and the receiving
+      port's a-cost: 111 + 222 + 333 + 444 = 1110 over two hops. `path` is the
+      nodes without the requester.
+      A router ignores a request that holds its own id in such an entry, with
+      the limit given at record 2.
     evidence:
       - source: sample
         ref: "fixtures/romon/7.25.3-discovery.jsonl: target port cost 1234 shows only in the responder's a-cost, agent port cost 777 only in the requester's b-cost"
+      - source: sample
+        ref: "fixtures/romon/7.25.3-two-hops.jsonl, four different costs; work/2026-11-romon/proof/r4-forwarding/control-avoid.json"
+  2:
+    name: avoid
+    encoding: mac48
+    length: 6
+    repeat: false
+    confidence: observed-only
+    versions-seen: ["7.25.3"]
+    notes: |
+      In a request: the RoMON id of a router that is to ignore it. As the last
+      router of the hops, or when it got the flood, that router neither
+      answered nor flooded. By the code one in the middle of the hops passes
+      the request on before it looks at the records. Only requests of our own
+      had it, see `records-not-seen`. The name is from a log text in the code.
+      The parser of replies skips it.
+    evidence:
+      - source: sample
+        ref: "work/2026-11-romon/proof/r4-forwarding/control-avoid.json"
+      - source: code
+        ref: "RouterOS 7.25.3 x86 nova/bin/romon; see O-tlv-2 in work/2026-11-romon/candidates.yaml"
   3:
     name: identity
     encoding: text
@@ -337,29 +388,42 @@ records-not-seen:
   tags: [2]
   confidence: observed-only
   versions-seen: ["7.25.3"]
-  notes: "Tag 2 is in none of the 984 discovery messages of the pilot. Skip an unknown tag by its length."
+  notes: "No router sent tag 2: it is in none of the 984 discovery messages of the pilot, and in none of R4's with two ways to the target. Skip an unknown tag by its length."
   evidence:
     - source: sample
-      ref: "work/2026-11-romon/proof/r1-r2-header-discovery/control-census.json, 'tlv tags'"
+      ref: "work/2026-11-romon/proof/r1-r2-header-discovery/control-census.json, 'tlv tags'; work/2026-11-romon/proof/r4-forwarding/control-paths.json, 'with a record 2'"
 
 # Record tags in order, by message type and hop count. A route entry's role
-# is requester or responder. These four are all that one hop showed.
+# is requester, responder or forwarder, the router that flooded the request on.
+# These eight are all that one and two hops showed.
 layouts:
   confidence: observed-only
   versions-seen: ["7.25.3"]
   evidence:
     - source: sample
-      ref: "fixtures/romon/7.25.3-discovery.jsonl, every frame"
+      ref: "fixtures/romon/7.25.3-discovery.jsonl, every frame; fixtures/romon/7.25.3-two-hops.jsonl, case discover"
   rows:
     - { type: 1, hop-count: 0, destination: multicast, tags: [1], route: [requester] }
     - { type: 1, hop-count: 1, destination: unicast, tags: [], route: [] }
+    - { type: 1, hop-count: 1, destination: multicast, tags: [1], route: [forwarder] }
+    - { type: 1, hop-count: 2, destination: unicast, tags: [], route: [] }
     - { type: 2, hop-count: 0, destination: unicast, tags: [1, 1, 3, 4, 5, 6], route: [requester, responder] }
     - { type: 2, hop-count: 1, destination: unicast, tags: [1, 3, 4, 5, 6], route: [responder] }
+    - { type: 2, hop-count: 1, destination: unicast, tags: [1, 1, 3, 4, 5, 6], route: [forwarder, responder] }
+    - { type: 2, hop-count: 2, destination: unicast, tags: [1, 3, 4, 5, 6], route: [responder] }
 
-# ── discovery timing ─────────────────────────────────────────────────────
+# ── discovery and the choice of ways ─────────────────────────────────────
 discovery:
   confidence: observed-only
   versions-seen: ["7.25.3"]
+  flooding: |
+    The requester sends one request without hops to the multicast address, with
+    `floods-left` 0, and one to each router it knows, along the hops to it,
+    with 1. No other value was sent. The router at the end of the hops answers.
+    If `floods-left` is not 0 it also sends the request to the multicast
+    address on its other ports, lowered by 1 and with its route entry. So a
+    router learns of one that is two hops away from the second kind of request.
+    A reply keeps the value of its request and goes back along the hops.
   on-command: |
     /tool/romon/discover sends a multicast request without hops, and a unicast
     request with a hop list to a router it already knows. In the 12 observed
@@ -372,9 +436,22 @@ discovery:
     has three rounds, 0.5 s apart. In the first burst after a link opens each
     end sent two requests per round, in the two after it one. With no stream
     open, and before any secret was set, the link was silent for 50 s.
+  choice: |
+    A router sends by the way with the lowest sum of port costs. Equal sums
+    were not tried. Each end chooses for itself and only from its own requests,
+    so for a time the two directions can take different ways.
+  change: |
+    A router notices a changed cost, or a link that went down or came up, at
+    its next burst. Right after a burst that took the agent 21.2 to 22.2 s,
+    4 of 4, which is the longest wait; the target was up to 2.9 s earlier. With
+    the way in use down the pings were lost until then. /tool/romon/discover
+    makes the router it runs on ask at once, and no other. A stream goes on over the new
+    way if neither end has given it up by then, see `stream` lost-peer.
   evidence:
     - source: sample
       ref: "work/2026-11-romon/proof/r1-r2-header-discovery/control-refresh.json (one stream open); fixtures/romon/7.25.3-discovery.jsonl"
+    - source: sample
+      ref: "fixtures/romon/7.25.3-two-hops.jsonl (flooding); work/2026-11-romon/proof/r4-forwarding/control-paths.json (choice, change); work/2026-11-romon/proof/r4-forwarding/control-moves.json (streams)"
 
 # ── datagrams ────────────────────────────────────────────────────────────
 # What two ports send each other is a datagram: ports and payload. A large one
@@ -382,8 +459,8 @@ discovery:
 datagrams:
   # What routers sent. Not a rule for what comes in.
   sent:
-    whole-up-to: 1444
-    piece-bytes: 1440
+    - { hops: 1, whole-up-to: 1444, piece-bytes: 1440 }
+    - { hops: 2, whole-up-to: 1432, piece-bytes: 1432 }
   receive:
     whole: "offset == 0 && (!is-piece || last), whatever the datagram id"
     key: [first-id, second-id, datagram-id]
@@ -392,8 +469,10 @@ datagrams:
   confidence: observed-only
   versions-seen: ["7.25.3"]
   notes: |
-    Both sizes count the ports. They are for one hop and an Ethernet MTU of
-    1500, the only case tried. The first piece starts with the ports, the last
+    The sizes count the ports. They are for an Ethernet MTU of 1500, the only
+    one tried: what is left of it after header, hops and padding, and for a
+    piece the multiple of 8 below that. A router in the middle passes each
+    piece on as it is. The first piece starts with the ports, the last
     one can be shorter. Each router counts its own ids, from 0 and for
     datagrams in pieces only, and again from 0 after its RoMON was off. So both
     ends can use the same id at one time.
@@ -410,7 +489,7 @@ datagrams:
     fit one frame.
   evidence:
     - source: sample
-      ref: "fixtures/romon/7.25.3-ping.jsonl; work/2026-11-romon/proof/r5-ping/control-ask.json (sizes); work/2026-11-romon/proof/r5-ping/control-answer.json (joining, with frames of our own)"
+      ref: "fixtures/romon/7.25.3-ping.jsonl; fixtures/romon/7.25.3-two-hops.jsonl; work/2026-11-romon/proof/r4-forwarding/control-hops.json (sizes, two hops); work/2026-11-romon/proof/r5-ping/control-ask.json (sizes); work/2026-11-romon/proof/r5-ping/control-answer.json (joining, with frames of our own)"
 
 # ── ports and streams ────────────────────────────────────────────────────
 # A data frame goes between two ports; the service has the fixed one. Of the
@@ -505,19 +584,25 @@ stream:
   keepalive: |
     Each side sends a bare ack every 10 s from the open, with or without
     traffic.
-  # Neither end is announced on the wire: the agent just stops.
+  # The end is not announced on the wire: a router just stops.
   lost-peer:
-    unanswered-ack-ms: 30000
+    silence-ms: 30000
+    looked-at-every-ms: 10000
     # One stream each, on different clocks: see `from` and `to`.
     unacknowledged-data:
       - { port: 4, trigger: "a request of a WinBox client", gave-up-after-ms: 5700, from: "the first sending of the segment, on the wire", to: "the logout of the link, on the wire" }
       - { port: 3, trigger: "a key typed into an SSH session", gave-up-after-ms: 4500, from: "the key typed into the console", to: "the agent's prompt on the console" }
     notes: |
-      The agent gave a stream up 30.0 s after the first bare ack that got no
-      answer. With data waiting it resent it 10 times, at growing gaps of up to
+      Each end looks every 10 s, from the open, when it last heard the other.
+      If that is 30 s or more ago it ends the stream and sends nothing, so 30 to
+      40 s after the last frame heard. A frame by a new way counts too: a silent
+      stream outlived a break when both ends had changed ways in time.
+      With data waiting the agent resent it 10 times, at growing gaps of up to
       1 s, over 4.7 s on port 4 and 3.5 s on port 3, and gave up
       about 1 s after the last; for port 3 that is an estimate from two clocks.
-      What sets the time is open.
+      What sets that time is open. The same held over two hops, and for a
+      stream whose far end took another way: its data arrived, the acks did
+      not.
   # A router that no longer has the stream answers in one of two ways.
   reset: |
     A target whose RoMON had been off answered data for its old streams with
@@ -557,6 +642,14 @@ stream:
     - source: sample
       ref: "fixtures/romon/7.25.3-stream-acks.jsonl, and the counts in work/2026-11-romon/proof/w5-terminal-relay/control-streams.json"
   revision-history:
+    - date: 2027-01-01
+      belief: "a silent stream ends 30.0 s after the first bare ack that gets no answer"
+      outcome: superseded
+      evidence:
+        - source: sample
+          ref: "work/2026-11-romon/proof/r4-forwarding/control-silent.json: it ended 10 s before that where the way broke right after the open"
+        - source: code
+          ref: "RouterOS 7.25.3 x86 nova/bin/romon; see P-r4-silent in work/2026-11-romon/proof/r4-forwarding/report.yaml"
     - date: 2026-12-31
       belief: "an ack segment never has a payload"
       outcome: refuted
@@ -567,11 +660,9 @@ stream:
 # Ids like O-hmac are rows of work/2026-11-romon/candidates.yaml.
 open-questions:
   - "How often a sequence-error is sent (O-seqerr-body). Next: R6."
-  - "Whether a port shuts again when hellos stop, and whether an old hello opens one (O-hello-needs-secret). A port still answered 8.4 s after the last. Next: R4."
-  - "Whether the first id of a data frame is the end of the stream or the previous router (O-ids). Next: R4, three routers."
   - "Whether more open streams mean more discovery requests; the review saw no higher rate with ten, in a window no committed file holds."
-  - "Hops: the four bytes before the MAC, the byte after the hop count, how a router in the middle rewrites the list, and which way sides a and b of its route entry point (O-route-header, O-route-hop, O-tlv-route). Next: R4, three routers."
-  - "Padding after an even number of hops (O-data-alignment). Next: R4."
-  - "How many unfinished datagrams a router keeps and for how long (O-piece-limits), and where it cuts with more hops or another MTU. Next: R4 and R6."
+  - "How many unfinished datagrams a router keeps and for how long (O-piece-limits), and where it cuts with another MTU on the way. Next: R6."
   - "The u16 before each cost in a route entry. Next: hardware, or an interface with a settable L2MTU."
   - "Byte 2 of the version record. Next: the 7.26rc4 rerun."
+  - "Three hops or more in data: the code treats them as it does one and two. Next: a longer lab, if a consumer needs it."
+  - "Which of two ways with equal costs is taken, and who sends record 2. Next: version-reruns."

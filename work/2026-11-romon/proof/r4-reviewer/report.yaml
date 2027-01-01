@@ -1,0 +1,260 @@
+# cspell:ignore centrs jiffies objdump psych
+# Blind review of R4-forwarding and the late S1 secrets cells. "t" is seconds after the
+# first RoMON frame of the agent's ether2 file (18:42:19 local). The raw captures are those
+# in control-captures.json. An address is in nova/bin/romon, 7.25.3 x86. a2, m2, m3, t2 and
+# so on are a router's ether2 or ether3. The scripts are beside this file.
+---
+reviewer: claude-opus-5-6, blind evidence reviewer
+date: 2027-01-01
+blind-order: >-
+  Control files, step file, scripts, raw captures and the binary first. reconstruction.yaml
+  was written before report.yaml, leg-r4.yaml, candidates.yaml and handoff.yaml were opened.
+  Two slips. One number in it was corrected after the first writing, still before those files
+  were opened (case_2: 16 s to 11.4 s). And it did not parse as YAML when they were opened.
+  Later I changed its layout only: folded blocks, and the key `runs:` before "one run each"
+  in 6_s1_secrets. No other word changed.
+  sha1 as frozen 8d45ed34505505debba23e886b072bd1790f95bd, as it is now
+  892db33e140cd7d71dd0f104997fb8c5a41aa720. The control files and script of the S1
+  secrets part were read before its report. One statement in the frozen file is not exact: the
+  first times of the 0 before the cost. The right ones are under P-r4-record-1.
+verdict: ACCEPT WITH CORRECTIONS
+summary: >-
+  The main results hold: what a router in the middle changes, the ids, the pointer, the
+  padding, the relay over two hops, the 20 s, the replay, and the way each end picks and
+  renews its ways. Both corrections of earlier results are right, the idle end and the hello
+  timeout. Wrong: H5 as held, and the last part of O-route-hop as confirmed. Wider than the
+  evidence: what the secrets part shows about a middle router without a secret, 1500 and the
+  records of a reply in P-r4-record-1, the reach of record 2, and 21.2 to 22.2 s as the time
+  to notice a change. None of these undoes a main result.
+
+derivation:
+  forwarding: "1658 plain data frames sent on by the middle router, 1655 with a counterpart. In all 1655 only the two MACs, byte 55 and the 10 bytes of hop 0 differ"
+  hops:
+    agent_to_target: "l1 byte 55 = 0, [5 m2, 6 t2]. l2 byte 55 = 1, [5 a2, 6 t2]"
+    target_to_agent: "l2 byte 55 = 0, [5 m3, 5 a2]. l1 byte 55 = 1, [6 t2, 5 a2]"
+  padding: "0000 in 2064 two-hop data frames on l1 and 1886 on l2, none with one hop. The code has (10n + 21) & -4 at 0x804f4ef and 0x8051ff4"
+  sizes: "a ping of 1428 is one frame of 1514, 1429 two, 2861 three"
+  byte_56: "0 without hops, 1 with hops at the asker, 0 after the flood. Tested at 0x8050f81, lowered at 0x8051050. Bytes 57 to 61 are 0 in all 3449 discovery frames"
+  reply_way: >-
+    The reply to a request with two hops and byte 56 = 1 has one record, the target's own. It
+    comes back through the middle router all the same, by the hop list and byte 55
+  hello: >-
+    Last answers 19.62 and 18.90 s after the last good hello, first silence at 20.75 and 20.05 s.
+    Together 19.62 to 20.05 s. The timer is 0x7d0 at 0x8052615. The unit is 10 ms: 0x1f4 is 5 s and
+    0x3e8 is 10.00 s on the wire
+  idle_end: >-
+    An end looks every 10 s, from its open. R4, kept: last heard 0.016 s after the open, acks at
+    10.0 and 20.0, no ack at 30, logout 30.0 s after the open. The older rule, 30 s after the first
+    ack without an answer, gives 40 s. S1: last heard at 1.93 and 0.13 s, acks at 10.0 and 20.0,
+    end at 40.0 s, as at 30 s only 28.1 and 29.9 s had passed. W3: last heard 848.0, looks at 850.0,
+    860.0, 870.0 and 880.0, end at 880.0. The one rule fits all three (idle.py)
+  refresh: >-
+    Three rounds 0.5 s apart. The next set starts 20.5 s after the last round, so every 21.5 s
+    (t 276.17, 297.67, 319.18, 340.69; timer 0x7d0 at 0x804faa8). A new way is used about 0.5 s after the
+    last round
+  two_directions: "the target changed 2.9 s before the agent in 3 of 4 changes (t 274.79 and 277.68, 296.33 and 299.22, 339.37 and 342.32), at the same time in one"
+  silent_ended: >-
+    control-silent-ended.json: the target sent one segment 11 times from t 499.10 to 503.85 and then
+    was gone. Its reset at t 523.945 comes 0.3 ms after an ack of the agent, 24.85 s after the first sending
+  s1_secrets: "5 plain connects only with the secret on the target alone; none in the other two failing cases. The target sent nothing but hellos"
+  spend: "the kept parts sum to 162w, as stated; the control files have 14, 15, 28, 15, 15, 6, 16, 23 and 18"
+
+r4_claims:
+  - { id: P-r4-ids, result: holds, evidence: "control-hops.json and both links of the captures; the RoMON ids are not interface MACs in this leg" }
+  - { id: P-r4-pointer, result: holds, evidence: "0 then 1 in data, and a reply counts down. Three-hop floods in the ring have 2" }
+  - id: P-r4-hop
+    result: holds
+    evidence: "the four lists under derivation"
+    add: "the 6 of ether3 on agent and target comes from paths, not from hops. Name both parts"
+  - { id: P-r4-flood, result: holds, evidence: "control-hops.json, and 3449 frames. Only 0 and 1 were sent, so `how many more times` above 1 is from the code" }
+  - id: P-r4-record-1
+    result: narrow
+    evidence: >-
+      1500 is not constant. After a port was disabled and enabled it is 0. In step-r4-frames.jsonl, paths,
+      ring, l3, the agent's first request has id 6, 0, cost 100. In the captures ether3 of the agent has 0 from its
+      first frame (t 251.6), of the target from t 337.7, of the middle router from t 116.1, again 1500 at t 133.8 and 0 from
+      t 429.1. Between 116 and 134 its RoMON was switched off and on, which would explain the 1500. And `with
+      these records` is true only for a reply to the flood. The reply to a request that came along the hops
+      has the responder's record alone
+    say: >-
+      side a is the port the request came in on, side b the one it leaves by, each with interface id, a
+      u16 (1500, or 0 once the port had been down), cost and MAC. A reply to a flood has the records of
+      the flood and the responder's own; a reply to a request along the hops only the responder's
+  - id: P-r4-record-2
+    result: narrow
+    evidence: >-
+      control-avoid.json: every router that was silent was the last one of the hop list, or got the
+      flood. In the code a router that only passes a request on does so at 0x8050d6b to 0x8050dec, ahead of the
+      look at the records at 0x8050e42. R4 has no frame that tests it
+    say: "a router at the end of a request's hops does not answer and does not flood it. One that only passes it on does not look, from the code"
+  - { id: P-r4-padding, result: holds, evidence: "counts and sizes under derivation; 3 hops not tried, as U-r4-three-hops says" }
+  - id: P-r4-relay
+    result: holds
+    evidence: "control-relay.json: connect 17 ms, 400 lines, largest frame 1396 bytes, no pieces. W2 counted the same two msg-proxy strings over one hop"
+    add: "2 ms is one read, in one kept run"
+  - { id: P-r4-relay-lost, result: holds, evidence: "logout 5846 and 5850 ms, connect 5003 and 5009 ms, the 2 s break 2732 ms. One try each" }
+  - id: P-r4-secrets
+    result: narrow
+    evidence: >-
+      New hash per link, own count, two secrets, and none on the near link: hold. Not shown: `a middle
+      router without the secret of its neighbors passes nothing`. In that case control-secrets.json has l1 [] and
+      l2 []: the agent sent nothing but hellos, as its own port waited for a good one (t 153 to 165), so the
+      middle router had nothing to pass. And `the first secret` was not tried: each list had one entry. It is R3's
+    say: "with no secret on the middle router nothing gets through: the ends do not send, as they get no good hello. The first entry of a list is from R3"
+    left_out: >-
+      With none on the target, l2 still has a hashed ping of the middle router (sequence 36). It was 11.4 s
+      after the target's last good hello, and the port shuts after 20 s. Say so, or it reads as if a port
+      sends to a neighbor without the secret for good
+  - id: P-r4-hello-timeout
+    result: holds
+    evidence: "control-hello.json and control-hello-rerun.json, and the code. Both runs together give 19.62 to 20.05 s"
+    add: "only hellos count: our own rightly hashed requests came every 1.1 s and did not keep the port open"
+  - id: P-r4-hello-replay
+    result: holds
+    evidence: "both runs"
+    add: "the target's hello opens the port once; the second time it gets a sequence-error too. Both links had the same secret"
+  - { id: P-r4-cost, result: holds, evidence: "200 taken over 400, and 400 over 1100. No tie tried" }
+  - id: P-r4-refresh
+    result: narrow
+    evidence: >-
+      control-paths.json: 22232, 21468, 21784 and 21158 ms. r4.ts makes each change right after the one
+      before was noticed, that is right after a refresh. So 4 of 4 are the longest wait, and not a usual one. until() looks
+      at the agent's link only; the target changed up to 2.9 s earlier
+    say: "a change is noticed at the next refresh. Right after one that was 21.2 to 22.2 s, 4 of 4; at another moment it is less, from the period"
+  - { id: P-r4-two-ways, result: holds, evidence: "control-moves.json, and up to 2.9 s in paths as well" }
+  - id: P-r4-moves
+    result: holds
+    evidence: "logout 5889 ms, open again at 21452; agent only 5857; both 2778 ms and no logout"
+    add: "21.5 s too is set by the script's discover just before the break"
+  - id: P-r4-silent
+    result: holds
+    evidence: "control-silent.json: logout 29700 ms after the break, which came 300 ms after the open. No segment of either end at that time; the code sends none (0x8057228)"
+    say: "give both numbers: 29.7 s after the break, 30.0 s after the open"
+    limit: >-
+      The captures have the two streams of the run not kept, with acks at 10 and 20 s and none at 30. That
+      they were logged out then is not in them
+  - { id: P-r4-silent-other-links, result: holds, evidence: "silent_ended under derivation" }
+
+r4_other:
+  - id: H5
+    result: wrong
+    evidence: >-
+      leg-r4.yaml: `A reply finds its way back by these records, not by the hop list`. report.yaml has H5 under `held`.
+      The replies on l2 with two hops and byte 56 = 1 have only the target's record and still come back, with byte 55 going 1 to 0.
+      The report's own P-r4-pointer says the same. The first half of H5 holds
+    say: "partly: the record and its sides hold; the way back is the hop list"
+  - { id: H1 to H4 and H6 to H9, result: holds, evidence: "as the claims that go with them" }
+  - { id: H10, result: holds, evidence: "`partly` is right" }
+  - { id: "disproven 1, tag 2", result: holds, evidence: "0x8050e42, and the reaction of both routers" }
+  - { id: "disproven 2, hello timeout", result: holds, evidence: "20 s, twice on the wire and in the code" }
+  - id: "disproven 3, idle end"
+    result: holds
+    evidence: >-
+      idle_end under derivation. One kept stream decides it against the older rule. W3's and S1's fit both rules,
+      but S1's 29.9 s puts the limit between 29.9 and 30.0 s
+    add: "W3's 4 of 4 is no longer a proof of its own rule. Name P-w3-idle-link and the S1 sentence `30 s after` in P-s1-lost, as both state the old one"
+  - id: unresolved
+    result: narrow
+    evidence: "U-r4-answers-itself is an explanation, not an open question, and it is right. U-r4-three-hops is about data; discovery with three hops is in the ring"
+  - { id: corrections, result: holds, evidence: "the hello difference: the target's next hello was 0.26 s away in the first run and 4.4 s in the rerun. The run with a silent link last is in the captures" }
+  - id: "for_centrs 2, retry for about 22 s"
+    result: holds
+    evidence: "both ends refresh within 21.5 s plus the three rounds"
+  - id: "for_centrs 3, a link nobody reads has a better chance"
+    result: narrow
+    evidence: "one of two kept silent links died, and two more in the run not kept. It lives when both ends have a new way before the first look 30 s or more after the last ack heard"
+    say: "a link in use dies after 5.9 s, one that nobody reads after 30 to 40 s, unless both ends find the new way first"
+  - { id: "for_centrs 1 and 4", result: holds, evidence: "per-link hash and the relay; that the login is encrypted is T1's and W's, not R4's" }
+  - id: tiers
+    result: wrong
+    evidence: "`whole frames`: the stream payload in the relay frames of step-r4-frames.jsonl is zeros. 53 frames; no payload and no digest found in them, which is right"
+  - { id: leg-r4.yaml topology, result: narrow, evidence: "`disabled but in paths`: l3 is also up in moves and silent" }
+
+s1_claims:
+  - id: P-s1-secrets
+    result: holds
+    evidence: "control-secrets.json: 5024, 5016 and 5015 ms, no log line; works after 237, 144 and 139 ms. Captures: 5 plain connects with the secret on the target alone, 0 and 0 in the others"
+    narrow: >-
+      `so that no port waited for a hello`. In the two cases without connects the agent's port did
+      wait: it has a secret and gets no good hello. That is why no connect left
+    say: "11 s after each change, so that a hello had come on each port that could get a good one"
+
+ledger:
+  O-route-hop: >-
+    wrong as `R4: confirmed` for the whole row. Its claim ends with the reply's route being the
+    request's, reversed. True for a discovery reply. Data of the other end has a list of its own: in
+    moves, with a discover on the agent only, the agent sends on l3 and the target answers on l2. P-r4-two-ways says it too
+  O-hello-needs-secret: holds
+  O-ids: holds
+  O-route-header: "holds; add that byte 56 above 1 was never seen"
+  O-data-alignment: holds
+  O-tlv-route: "holds; the u16 also turns 0 after the port was down, no MTU change needed"
+  O-tlv-2: "narrow, as P-r4-record-2: only at the end of the hops"
+  since_r4: "the handoff row on lost-peer has the right rule"
+
+script_faults:
+  - { file: r4.ts, part: paths, fault: "changes the cost or link right after a refresh, each time", changes: "P-r4-refresh, which is a maximum" }
+  - { file: r4.ts, part: paths, fault: "until() looks at the agent's link only", changes: "the 2.9 s between the two directions are not in the result" }
+  - { file: r4.ts, part: secrets, fault: "waits 11 s after a change, less than the 20 s timeout", changes: "the hashed ping to a target without a secret" }
+  - { file: r4.ts, part: secrets, fault: "the last case cannot test the middle router, as the ends do not send", changes: "the last sentence of P-r4-secrets" }
+  - { file: r4.ts, part: relay, fault: "`watched, ms` 10754 and 10816 include the 5 s of the new connect", changes: "the name only" }
+  - { file: r4.ts, part: paths, fault: "the label `equal costs of 100 a port` reads as a tie; the sums are 200 and 400", changes: "the name only" }
+  - { file: r4.ts, part: moves, fault: "sides() starts a clock for each router; in the first case the target's zero is about 9.6 s off the agent's, and the file does not say so", changes: "how the numbers read" }
+  - { file: harness/overlay.ts, part: "comment at the hops", fault: "ahead of the pointer the id is of the sending router's own interface, only the MAC is the next router's", changes: nothing }
+  - { file: "trim.ts, ring.ts, other harness changes", part: all, fault: "none found that changes a result", changes: nothing }
+
+missed:
+  - "The way back of a discovery reply is the hop list. This settles the reversal question for discovery"
+  - "The u16 before the cost turns 0 when a port was disabled and enabled, on three ports, and was 1500 again on one after RoMON went off and on; the CLI still says l2mtu 1500. The code then uses 1514 for the frame (0x804f4ed to 0x804f520)"
+  - "In the ring with the direct way at 1000 the agent's own flood comes back to it and it answers itself: 30 replies from A to A on l3, 22 from T to T"
+  - "Only the last router of the hops reads the records (code)"
+  - "The period is 20.5 s after the last round plus three rounds, 0x7d0 at 0x804faa8"
+  - "A right hash on other frames does not keep a port open, only hellos do"
+  - "An end without a way sends discovery in place of its ack at 30 s (S1 capture, both quiet streams, 30.0 s). So missing acks do not show that the stream is gone"
+
+promotion:
+  ready:
+    - "physical/romon.yaml unexplained-55, first byte, discovery and data: index of the hop in use, 0 at the sender, one more per router; a discovery reply counts down"
+    - "physical/romon.yaml hop.unexplained-0: interface id, u32. At or after the index: of the router that will send there. Before it: the receiving router's own incoming interface. The MAC is the neighbor's at that place"
+    - "physical/romon.yaml route-entry a-unexplained-6 and b-unexplained-20: interface id, u32. Side a is the port the request came in on, side b the one it leaves by; an asker and a responder fill one side"
+    - "hop-count supported: discovery 0, 1 and 2, data 1 and 2"
+    - "data padding: zeros up to a multiple of 4 from offset 42, so 2 bytes with two hops and none with one. Also in later pieces"
+    - "profile data ids: first is the router where the stream starts, second where it ends. The same on each link"
+    - "profile sent sizes: with two hops whole up to 1432 and pieces of 1432, with the ports, at an MTU of 1500"
+    - "profile hello-gate: a port with a list without an empty entry stops sending 20 s after the last accepted hello. It still takes frames in. Add hello-timeout to shuts-on, 20000 ms"
+    - "profile replay: a hello seen before is refused, also after the list changed; a hello of another router, recorded on another link with the same secret, opens the port once"
+  narrow_first:
+    - "byte 56 of discovery: `how many more floods; routers send 0 without hops and 1 with hops, and 0 after the flood. More than 1 from the code only`. A reply keeps the request's value. Bytes 57 to 61 stay unexplained, always 0"
+    - "record 2: `avoid, 6 bytes, a RoMON id. The router with that id, when it is the last of the hops or gets the flood, neither answers nor floods. No router was seen sending it`"
+    - "hop-count 3: seen in no data frame. Padding for it is from the code"
+    - "lost-peer: replace unanswered-ack-ms and the first sentence of its notes by `Each end looks every 10 s, from the open, when it last heard the other. If that is 30 s or more ago it ends the stream and sends nothing, so 30 to 40 s after the last frame heard`. Evidence: control-silent.json, one stream, with S1 and W3 in agreement, and the code at 0x8057645"
+    - "discovery timing: `three rounds 0.5 s apart, the next set 20.5 s after the last round. Each end for itself. A discover on a router starts a set at once`. Not a fixed time to notice a change; 22.2 s was the longest"
+    - "choice of ways: `the lowest sum of port costs`. A tie was not tried"
+    - "secrets over hops: `each router checks on the port a frame comes in by and hashes anew, with its own count, on the port it leaves by`. Leave out the sentence on a middle router without a secret"
+  not_yet:
+    - "the u16 before the cost (a-unexplained-10, b-unexplained-24): 1500, then 0 after an MTU change or after the port was down. Keep it unexplained"
+    - "three or more hops in data, a smaller MTU further on, ties, other versions"
+    - "that a router which only passes a request on ignores the records"
+  questions_next_r4:
+    - "shuts again when hellos stop, old hello opens one: answered, close"
+    - "first id of a data frame: answered, close"
+    - "hops, the byte after the count, sides a and b: answered, close. Three hops in data stay open"
+    - "padding after an even number of hops: answered for two, close"
+    - "unfinished datagrams, and where it cuts: two hops answered, 1432. Another MTU and the limits stay open, next R6"
+
+open_questions:
+  - "Does a router in the middle that is open on one port and shut on the other drop a frame, or tell anyone? One secret on the near link alone would show it"
+  - "Does a passing router look at record 2? A request with two hops and the middle router's id would show it"
+  - "Which way is taken with equal sums"
+  - "What the u16 before the cost is, and whether only a restart of RoMON sets it again after a port was down"
+  - "Does a link that nobody reads live when it breaks just after a refresh? Its look at 30 s and the refresh are then close together"
+
+not_checked:
+  - "about 85w for runs that were replaced, and the commands of those runs: no file has them. The captures show earlier runs of relay, moves and silent"
+  - "the state after each part only from `before` equal to `after` in the control files, 9 of 9; the lab is gone"
+  - "the logout of the two silent links in the run not kept; its transcript was written over"
+  - "the fault of the first hello run, that it read the capture too early"
+  - "timings of logouts and connects are from the client's transcripts, not from the captures"
+  - "check-redaction.ts was not run, as it opens secrets.json. I found no digest and no stream payload in step-r4-frames.jsonl"
+  - "two files in control-captures.json are 178 bytes shorter than on disk (middle-ether3 684243, target-ether2 730691): one later frame that is not RoMON. The RoMON counts agree"
+attestation: "Offline only. No router, git or GitHub change, nothing written outside this directory and the scratch directory, no secret or key opened."

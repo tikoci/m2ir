@@ -82,7 +82,8 @@ replays them against the YAML.
 
 ## RoMON evidence
 
-[`romon/`](romon/) holds whole RoMON frames from two 7.25.3 CHRs, one JSON
+[`romon/`](romon/) holds whole RoMON frames from two 7.25.3 CHRs, and in
+`7.25.3-two-hops.jsonl` from three in a row, one JSON
 record per line after a provenance line: discovery frames with the CLI row of
 the same step, and stream frames whose payload is zeroed after two bytes, and two first payloads
 whole, with the names and the key replaced.

@@ -118,6 +118,40 @@ write(
 	jsonl<object>("d-pilot/step-d-first-payloads.jsonl"),
 );
 
+// ── two hops ────────────────────────────────────────────────────────────
+interface R4Frame extends StreamFrame {
+	part: string;
+	case: string;
+	link: string;
+}
+const twoHops = JSON.parse(text("r4-forwarding/control-hops.json")) as {
+	cases: Array<{ case: string; cli?: object[] }>;
+};
+write(
+	"fixtures/romon/7.25.3-two-hops.jsonl",
+	{
+		...lab,
+		lab: "three x86_64 CHRs in a row, agent ether2 - ether2 middle ether3 - ether2 target, RoMON secrets not set; MACs, ids and names are throwaway lab values",
+		ids: {
+			agent: "02:aa:00:00:00:01",
+			middle: "02:bb:00:00:00:02",
+			target: "02:cc:00:00:00:03",
+		},
+		costs: {
+			"agent ether2": 111,
+			"middle ether2": 222,
+			"middle ether3": 333,
+			"target ether2": 444,
+		},
+		discover: twoHops.cases[0]?.cli,
+		report: `${HERE}/r4-forwarding/report.yaml`,
+		note: "whole Ethernet frames of one /tool/romon/discover, each different one once, and of two /tool/romon/ping on the agent. l1 as the agent's end saw it, l2 as the target's, each with a clock of its own. `discover` is what the command printed",
+	},
+	jsonl<R4Frame>("r4-forwarding/step-r4-frames.jsonl")
+		.filter((r) => r.part === "hops")
+		.map((r) => ({ case: r.case, link: r.link, ...streamFrame(r) })),
+);
+
 // ── ports 1 and 3 ────────────────────────────────────────────────────────
 write(
 	"fixtures/romon/7.25.3-ping.jsonl",
