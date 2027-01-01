@@ -1,0 +1,68 @@
+{
+	"cases": [
+		{
+			"case": "1 open for 47 s",
+			"least open at a look each 4 s": 1,
+			"s at which one ended and was replaced": [
+				30
+			],
+			"ms between the target's multicast requests": [
+				503,
+				20492,
+				502,
+				502,
+				20515,
+				504,
+				504
+			]
+		},
+		{
+			"case": "10 open for 47 s",
+			"least open at a look each 4 s": 10,
+			"s at which one ended and was replaced": [
+				30,
+				30,
+				30,
+				30,
+				30,
+				30,
+				30,
+				30,
+				30,
+				30
+			],
+			"ms between the target's multicast requests": [
+				494,
+				504,
+				20508,
+				501,
+				503
+			]
+		}
+	],
+	"before": {
+		"lab-agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		},
+		"lab-target": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		}
+	},
+	"after": {
+		"lab-agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		},
+		"lab-target": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		}
+	},
+	"writes": 0
+}

@@ -53,7 +53,7 @@ overlay:
     status: discriminated
     promoted_part: "profiles/romon/profile.yaml authentication sequence and replay"
     tested_by: R1, R3
-    result: "rises with every hashed frame over all types; the same or a lower value from one MAC is refused, and single ones got a type 4 (five at once got one); zero without secrets. One counter for all ports: hellos on ether2 step by 2 with RoMON on two ports, by 1 with the other forbidden (R3-open, control-counter.json). It starts again when RoMON is switched off and on (W3, control-stream-ends.json)"
+    result: "rises with every hashed frame over all types; the same or a lower value from one MAC is refused, and single ones got a type 4 (five at once got one; 40 in 8 s got 8, R6); zero without secrets. One counter for all ports: hellos on ether2 step by 2 with RoMON on two ports, by 1 with the other forbidden (R3-open, control-counter.json). It starts again when RoMON is switched off and on (W3, control-stream-ends.json)"
   - id: O-hmac
     claim: "bytes 26-41 are HMAC-MD5 over the whole frame, Ethernet header included, with this field zero. The key is the secret's bytes. Zero without secrets."
     sources: ["static: imports HMAC and MD5; 0x8050790-0x8050860", "S1 says MD5"]
@@ -74,7 +74,7 @@ overlay:
     status: discriminated
     promoted_part: "profiles/romon/profile.yaml message-types 4, without the rate"
     tested_by: R3
-    result: "50 bytes, u64 at 42 is the last accepted value; the receiver raises its counter to it only when it is hashed with its secret. Five replays at once got one; a longer series was not tried (R3)"
+    result: "50 bytes, u64 at 42 is the last accepted value; the receiver raises its counter to it only when it is hashed with its secret. Five replays at once got one (R3); 40 replays 200 ms apart got 8, 1.0 s apart (R6, P-r6-seqerr)"
   - id: O-hello-body
     claim: "type 5 is 58 bytes with no RoMON ids: 16 random-looking bytes at 42, to the multicast address"
     sources: ["static: 0x804f796"]
@@ -116,7 +116,7 @@ overlay:
     status: promoted
     promoted_to: "physical/romon.yaml piece and datagram-id, profiles/romon/profile.yaml datagrams"
     tested_by: R1, R5
-    result: "as claimed, on pings of 1445 bytes and more with the ports (R5): pieces of 1440 bytes, the first with the ports; joined in order, with the last first and with the middle last. A router sends both words as 0 in a whole datagram; it takes others with offset 0 as whole too. No stream sent pieces"
+    result: "as claimed, on pings of 1445 bytes and more with the ports (R5): pieces of 1440 bytes, the first with the ports; joined in order, with the last first and with the middle last. A router sends both words as 0 in a whole datagram; it takes others with offset 0 as whole too. Streams send pieces when the MTU on the way is below 1370 (R6, P-r6-size)"
   - id: O-data-alignment
     claim: "a type 3 payload starts on a multiple of 4 from the ids, so an even hop count is followed by 2 bytes of padding. S4 only had 3-hop samples."
     sources: ["static: 0x8051ff4"]
@@ -190,9 +190,9 @@ overlay:
   - id: O-piece-limits
     claim: "a router keeps up to 257 unfinished datagrams of up to 1024 pieces and drops the oldest, without a timer; a piece that is not the last must have a multiple of 8 bytes"
     sources: ["static: 0x805215b, 0x805223f, 0x8052372"]
-    status: candidate
-    tested_by: R6
-    result: "a datagram was still completed 2.5 s later (R5); the limits were not tried"
+    status: discriminated
+    tested_by: R5, R6
+    result: "a datagram was still completed 2.5 s later (R5). 1024 pieces join and 1025 do not; 257 unfinished ones wait and the next drops the oldest; a first piece of 12 bytes is dropped (R6, P-r6-pieces). That there is no timer is from the code"
   - id: O-stream-header
     claim: "ports 3 and 4 then carry u8 type, u8 unknown, u32 sequence, u32 acknowledgement"
     sources: [S4, "static: Stream::portRecv 0x805859a wants 10 bytes or more"]
@@ -217,8 +217,9 @@ overlay:
     claim: "while a stream is open each end sends discoveries in bursts of 3 rounds, 0.5 s apart, about every 21.5 s; with none open the link is silent. Ten streams do not raise the rate"
     sources: ["proof/r1-r2-header-discovery/control-refresh.json"]
     status: corroborated
-    promoted_part: "profiles/romon/profile.yaml discovery, for one open stream; the rate with ten is deferred, no committed file has that window"
-    tested_by: R6
+    promoted_part: "profiles/romon/profile.yaml discovery, for one open stream; the rate with ten is to be promoted"
+    tested_by: R1, R6
+    result: "the same with ten streams as with one, 47 s each (R6, P-r6-refresh)"
   - id: O-keepalive
     claim: "each side of a stream sends a bare ACK every 10 s from the open, with or without traffic"
     sources: ["proof/r1-r2-header-discovery/step-r1-streams.jsonl"]
@@ -235,14 +236,14 @@ overlay:
   - id: O-stream-recovery
     claim: "a lost segment is sent again, at first after a few ms up to about 1 s, and up to 10 times; segments hold up to 1430 bytes, and up to 66.9 KB were sent past the acknowledged byte, some of it named in ranges"
     sources: ["proof/w5-terminal-relay/control-streams.json, on a link that drops bursts of frames"]
-    status: candidate
-    tested_by: R6
-    result: "of 12631 segments sent again 27 % were within 100 ms and 47 % at about 1.0 s. What decides between the two is open. The ranges in acks are promoted: profiles/romon stream ack-ranges"
+    status: discriminated
+    tested_by: W5, R6
+    result: "R6: the wait is 1.5 times the smoothed round trip, doubled for each send, 1 s at most, 11 sends in all; sends on below 65536 bytes in flight; 1430 is the MTU less 70 (P-r6-resend, P-r6-ahead, P-r6-size). That decides between the two below. W5: of 12631 segments sent again 27 % were within 100 ms and 47 % at about 1.0 s. The ranges in acks are promoted: profiles/romon stream ack-ranges"
   - id: O-mac-login-evicts
     claim: "a MAC login to a full agent ends only links silent for 100 s, where a TCP login ends those silent for 1.5 s"
     sources: ["7.25.3 nova/bin/mproxy: 0x8050f60 takes 150 or 10000 jiffies, called at 0x8051c30 and 0x80531c1. The same code has the 100 sessions, the 120 s and the 180 s that W4 measured"]
     status: candidate
-    tested_by: R6
+    tested_by: W6
 
 relay:
   - id: W-connect

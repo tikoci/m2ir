@@ -1,0 +1,233 @@
+{
+	"cases": [
+		{
+			"case": "no segment is ever acknowledged",
+			"sent, times": 11,
+			"ms between": [
+				33,
+				42,
+				71,
+				132,
+				244,
+				493,
+				972,
+				998,
+				1002,
+				996
+			],
+			"by the formula": [
+				30,
+				40,
+				70,
+				130,
+				250,
+				490,
+				970,
+				1000,
+				1000,
+				1000
+			],
+			"largest difference, ms": 6,
+			"data the same each time": true,
+			"close or reset came": 0,
+			"an ack 10.5 s after the first gets": [
+				"reset"
+			]
+		},
+		{
+			"case": "the first segment is acknowledged after 1 ms, the next never",
+			"sent, times": 11,
+			"ms between": [
+				32,
+				38,
+				71,
+				127,
+				239,
+				474,
+				929,
+				999,
+				1000,
+				996
+			],
+			"by the formula": [
+				30,
+				40,
+				70,
+				130,
+				240,
+				470,
+				920,
+				1000,
+				1000,
+				1000
+			],
+			"largest difference, ms": 9,
+			"data the same each time": true,
+			"close or reset came": 0,
+			"an ack 10.5 s after the first gets": [
+				"reset"
+			]
+		},
+		{
+			"case": "the first segment is acknowledged after 100 ms, the next never",
+			"sent, times": 11,
+			"ms between": [
+				41,
+				61,
+				108,
+				208,
+				403,
+				776,
+				1000,
+				1002,
+				1006,
+				1005
+			],
+			"by the formula": [
+				40,
+				60,
+				110,
+				200,
+				390,
+				760,
+				1000,
+				1000,
+				1000,
+				1000
+			],
+			"largest difference, ms": 16,
+			"data the same each time": true,
+			"close or reset came": 0,
+			"an ack 10.5 s after the first gets": [
+				"reset"
+			]
+		},
+		{
+			"case": "the first segment is acknowledged after 300 ms, the next never",
+			"sent, times": 11,
+			"ms between": [
+				62,
+				94,
+				185,
+				352,
+				685,
+				999,
+				1001,
+				1006,
+				996,
+				1002
+			],
+			"by the formula": [
+				60,
+				100,
+				180,
+				350,
+				690,
+				1000,
+				1000,
+				1000,
+				1000,
+				1000
+			],
+			"largest difference, ms": 6,
+			"data the same each time": true,
+			"close or reset came": 0,
+			"an ack 10.5 s after the first gets": [
+				"reset"
+			]
+		},
+		{
+			"case": "the first segment is acknowledged after 1000 ms, the next never",
+			"sent, times": 11,
+			"ms between": [
+				121,
+				231,
+				446,
+				877,
+				1001,
+				1006,
+				996,
+				1002,
+				1002,
+				993
+			],
+			"by the formula": [
+				120,
+				230,
+				450,
+				880,
+				1000,
+				1000,
+				1000,
+				1000,
+				1000,
+				1000
+			],
+			"largest difference, ms": 7,
+			"data the same each time": true,
+			"close or reset came": 0,
+			"an ack 10.5 s after the first gets": [
+				"reset"
+			]
+		},
+		{
+			"case": "the first segment is acknowledged after 3000 ms, the next never",
+			"sent, times": 11,
+			"ms between": [
+				313,
+				608,
+				996,
+				1005,
+				1002,
+				1001,
+				1003,
+				1004,
+				1002,
+				1002
+			],
+			"by the formula": [
+				310,
+				610,
+				1000,
+				1000,
+				1000,
+				1000,
+				1000,
+				1000,
+				1000,
+				1000
+			],
+			"largest difference, ms": 5,
+			"data the same each time": true,
+			"close or reset came": 0,
+			"an ack 10.5 s after the first gets": [
+				"reset"
+			]
+		}
+	],
+	"before": {
+		"lab-agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		},
+		"lab-target": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		}
+	},
+	"after": {
+		"lab-agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		},
+		"lab-target": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		}
+	},
+	"writes": 0
+}

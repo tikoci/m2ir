@@ -1,0 +1,39 @@
+# cspell:ignore srtt seqerr pcaps WAITCONNECT PENDINGCLOSING GOTCLOSE
+id: R6-stream-engine
+kind: write-leg
+status: predictions written before the first run
+question: "How does a stream resend, hold back, reorder, close and give up, and do its limits fit the code?"
+vm: "romon-agent and romon-target as in handoff.yaml lab.machines, 7.25.3 x86 CHRs, one link. Removed at the end"
+tooling:
+  wire: "harness/wire.py sits in the middle of the link and hands every frame to harness/wire.ts"
+  node: "harness/node.ts, a RoMON node of our own written from physical/romon.yaml and profiles/romon. It answers discovery and opens streams to the target"
+  capture: "both routers' own pcaps in LAB_DIR"
+baseline_snapshot: "RoMON on, no secrets, one default port row, both links on; runPart refuses anything else and compares after each part"
+budget: { counted_writes: 20, reboots: 0, note: "own CHRs; frames of our own go only to the lab's sockets" }
+static:
+  method: "llvm-objdump of nova/bin/romon, 7.25.3 x86 (sha256 7014fc6d..., as in source-inventory.yaml)"
+  reads:
+    states: "0 CONNECT, 2 WAITCONNECT, 3 ACCEPT, 4 ESTABLISHED, 5 PENDINGCLOSING, 6 CLOSING, 7 GOTCLOSE, 8 over (names from the log strings of portRecv 0x805859a)"
+    resend: "0x8057812: a timer per segment. srtt starts at 10 ms, times 1024; the wait is (1.5 * srtt) << sends, rounded up to 10 ms plus 10 ms, at most 1 s. After 11 sends the stream ends as `timeout`"
+    srtt: "0x8057b75: srtt += (now - first send) * 64 - srtt / 16, so a segment sent again counts with the whole time since its first send"
+    send-limit: "0x8057996: a segment is sent while less than 65536 bytes are in flight, so at most 65535 plus one segment"
+    ranges: "0x8057c5f: a segment named in a range loses its data and timer. Only one at the head of the list leaves the bytes in flight"
+    receive: "0x80587ea: every data segment gets an ack. Data up to 69632 bytes (0x11000) past the next expected byte is kept; further on it is dropped and gets no ack. Data the service does not take is kept the same way"
+    setup: "0x80573ba, 0x8057702: connect and accept 5 times, 1 s apart, then `timeout`"
+    close: "0x80574c6: close 5 times, 1 s apart. A close that is answered ends it. Who gets a close answers each one for 3 s (0x8058a4a) and drops what it has not sent"
+    reset: "0x8058c4e: a segment of type 1 to 4 for an unknown stream gets a reset with the same numbers, a reset gets nothing. 0x80589ce: a reset ends a stream whatever its numbers are"
+    size: "0x8056b24: the path's MTU gives the largest payload, less 14; 1300 if that is less. Looked at again after 5 s at the earliest"
+outcomes:
+  - { id: H1, part: setup, expect: "5 accepts 1.0 s apart, then a reset to our ack; an ack with a wrong number opens nothing" }
+  - { id: H2, part: setup, expect: "types 1 to 4 for an unknown stream: reset with both numbers as sent; type 5: nothing" }
+  - { id: H3, part: resend, expect: "never acked at srtt 10 ms: 11 sends, gaps 30 40 70 130 250 490 970 1000 1000 1000 ms, then silence; no close" }
+  - { id: H4, part: resend, expect: "after acks held back by d ms the gaps follow srtt by the formula" }
+  - { id: H5, part: arrive, expect: "one ack per data segment; data 69632 past the next byte is named in a range, 69633 gets no ack; at most 8 ranges, the ones nearest to the next byte" }
+  - { id: H6, part: close, expect: "our close is answered, again for 3 s, then reset; a close with a wrong number is not answered" }
+  - { id: H7, part: close, expect: "a reset with wrong numbers ends the stream" }
+  - { id: H8, part: close, expect: "the target's own close comes 5 times 1 s apart" }
+  - { id: H9, part: size, expect: "with an MTU m in our route entry the longest segment is m - 70, not below 1300; below 1370 segments come in pieces" }
+  - { id: H10, part: window, expect: "without acks 65536 to 66965 bytes are in flight and no more; with ranges from the next byte on and no advance it goes on" }
+  - { id: H11, part: seqerr, expect: "a replay each 200 ms gets one type 4 a second" }
+  - { id: H12, part: pieces, expect: "257 unfinished datagrams wait, the 258th drops the oldest; 1024 pieces join, 1025 do not; a piece of no multiple of 8 that is not the last is dropped" }
+stop_conditions: ["a router that does not come back to the baseline", "frames of ours seen anywhere but on the lab's link"]

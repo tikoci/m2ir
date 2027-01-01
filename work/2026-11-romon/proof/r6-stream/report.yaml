@@ -1,0 +1,76 @@
+# cspell:ignore srtt seqerr
+complete: true
+date: 2027-01-01
+worker: coordinator
+leg: R6-stream-engine
+verdict: "COMPLETE, not reviewed yet. All twelve predictions of leg-r6.yaml, read from the code before the first run, held: how long a router waits before it sends again, when it gives up, how much it sends ahead, how far ahead it takes data, how it closes, how long a segment is and when it comes in pieces. And a cause for the streams that die under fast output (W5, S1): an ack names at most 8 ranges, so data behind the eighth gap is sent again until the sender gives up, though it arrived"
+spend: { approved: "none set, own CHRs", spent: "24w+0r: the setup of the lab twice, 10w each, and seqerr twice, 2w each. The budget in the sheet was 20; the second lab was for a mistake of ours, see corrections" }
+tooling:
+  script: "r6.ts, one part per run, on harness/leg.ts; harness/wire.py and wire.ts, the middle of the link; harness/node.ts, a RoMON node of our own; floods.ts for the raw captures of W5 and S1"
+  shape: "the node has its own RoMON id, answers the target's discovery and opens streams to its port 3. SSH greets without a login, so most parts need none. For long output OpenSSH logs in through a stream of the node, with the lab's password"
+  validation: "the command of seqerr passed centrs explain; enabled, secrets and the link port read back equal to the start after every part"
+coverage: "the target as the router asked, opened from outside, port 3, x86 CHRs, RouterOS 7.25.3, one hop, one Mac. All parts but window and refresh ran on two labs, and their answers agreed but for some ms. r6.ts changed after the kept runs: what it writes to the step files after window, and the last case of close after the others. The router as the one that opens a stream was not asked again: 5 connects and 5 s are in S1"
+proven:
+  - "P-r6-node: a node written from physical/romon.yaml and profiles/romon alone was taken by the target as a router: it answered its discovery, opened streams, and carried an SSH login and 1500 lines of output. Nothing had to be added to the frame grammar (all parts)"
+  - "P-r6-setup: an accept that gets no ack comes 5 times, 1 s apart, and then the stream is gone. The ack that ends the opening must have both numbers right; one that is off by 1 in either is ignored. The same connect again brings the same accept at once; one with another number for that port brings nothing (setup)"
+  - "P-r6-reset: an accept, data, ack or close for a stream that is not there gets a reset with the same two numbers; a reset gets nothing (setup)"
+  - "P-r6-forged-reset: a reset ends an open stream whatever its two numbers are. Without a secret on the link one frame with the right ids and ports is enough (close)"
+  - "P-r6-resend: a segment is sent at most 11 times and then the stream is gone, without a close or reset. The wait after send n, from 0, is 1.5 * srtt * 2^n, rounded up to 10 ms and 10 ms more, at most 1000 ms. srtt starts at 10 ms, and each acknowledged segment adds (ms from its first send to the ack - srtt) / 16. Six streams with a first ack held back by 0 to 3000 ms, or none, fit within 16 ms each of 10 gaps (resend)"
+  - "P-r6-give-up: so by the formula it gives up 2.7 s after the first send at an srtt of 1 ms, after 6.0 s at 10 ms, and after 11 s at the most. The 5.7 and 4.5 s that W3 and S1 measured lie in between"
+  - "P-r6-order: every data segment gets an ack of its own, at once, also one that was taken before. Data that starts up to 69632 bytes past the next byte expected is kept and named in a range. From 69633 on it is dropped without an ack (arrive)"
+  - "P-r6-overlap: a segment that overlaps a kept one in part is dropped without an ack. One that starts before the next byte expected is acknowledged, but bytes of it that are new are not taken. So send again with the same cuts (arrive)"
+  - "P-r6-ranges: an ack names at most 8 ranges, those nearest to the next byte; ranges that touch are one (arrive)"
+  - "P-r6-eighth-gap: in all 27 streams in the raw captures of W5 and S1 that ended in a reset after fast output, the segment sent most often, 6 to 11 times, had reached the agent, 2 to 10 times, and in 92 to 100 % of the agent's acks from then on all 8 ranges ended before it, so that the target could not know. The last data of the target was 0.5 to 2.8 s before the reset, which answers the agent's next ack, often the one 10 s after the open (control-floods.json). That fewer than 11 sends are in the capture fits frames that the target loses before its NIC, see P-r6-loss"
+  - "P-r6-ahead: without acks the target had 65552 bytes in flight and stopped, as the code has it: it sends on while fewer than 65536 are (window). Four runs that are not kept had 65552, 65580, 65580 and 66588. With acks whose number stood still and that named the rest in a range from there on it went on, to 89258 bytes (window). No router was seen to send such a range: none of 55519 acks with ranges in the captures of W5 and S1"
+  - "P-r6-close: a close is answered with a close, and so are more of them for 3 s; after that they get a reset. A close with another number gets nothing. The target's own close came 5 times, 1 s apart, when it got no answer. With data that was never acknowledged no close came: the data was sent 11 times and the stream was gone (close)"
+  - "P-r6-size: the longest segment is the path's MTU less 70 over one hop, 1430 at 1500, and never less than 1300: 1330, 1301 and 1300 at MTUs of 1400, 1371 and 1370. At 1369 and 600 it stayed 1300 and came in 2 and 3 pieces (size, step-r6-size.jsonl). Segments are only that long when data waits behind a full send limit; else they were as long as what the SSH service wrote, up to 1296"
+  - "P-r6-mtu: the u16 before the cost in a route entry is the MTU of that side: /tool/romon/discover on the target showed as `l2mtu` what our entry said, 6 of 6, and segments were cut by it. The first discover after a change still showed the value before (size)"
+  - "P-r6-seqerr: one hashed frame sent 40 times more, 200 ms apart, got 8 sequence-errors, 1.0 s apart (seqerr)"
+  - "P-r6-pieces: a datagram joins from up to 1024 pieces, not 1025. 257 unfinished ones are kept, the next pushes out the oldest. A piece that is not the last and has 12 bytes is dropped, 8 and 16 are fine (pieces)"
+  - "P-r6-loss: the wire lost nothing: in one run the node got all 1176 data segments that the target's own capture has. Gaps in the numbers came all the same, so the target loses some of a burst before its NIC (console, not kept)"
+  - "P-r6-refresh: with ten streams open for 47 s the target asked as often as with one: three multicast requests 0.5 s apart, and again 21.5 s after the first (refresh)"
+explains:
+  - "W5: that 27 % of the segments sent again came within 100 ms and 47 % at 1.0 s is the formula: a short srtt at first, and the limit of 1 s once the sends, or an srtt fed by segments that were sent more than once, have grown"
+  - "W5, S1: the reset 10 s after the open is the target saying that it has given up already"
+for_centrs:
+  - "To open a stream from outside needs no more than the promoted schema; that is a fact about the schema and not a plan. centrs's lean is still the WinBox relay"
+  - "Through the relay the streams are between two routers, so a client cannot change how they ack. It can only keep the target from sending fast: small terminal windows, and less output per command"
+  - "Who acknowledges itself: name the ranges that matter, not just the first 8, and take data that is not in order"
+unresolved:
+  - "U-r6-router-ranges: what an agent does with data its own client does not read. The code keeps it and names it in a range from the next byte on; no capture has one"
+  - "U-r6-loss-place: where in the target frames of a burst are lost, above the NIC"
+  - "U-r6-opener: overlap, limits and close with the router as the one that opened. The code is the same for both"
+  - "U-r6-hops: the size over two hops. By the code 12 bytes less"
+  - "U-r6-versions: 7.25.3 only, goes to version-reruns"
+  - "O-mac-login-evicts was queued for R6 but is about mproxy and needs a MAC-WinBox client. Goes to W6"
+corrections:
+  - "The first version of wire.py did not put the sockets back when it was killed, and the next start then moved its dead ones over the routers' own. The lab was built again. It now restores on a signal, heals what it finds, and runs once at a time"
+  - "The first runs of `size` and `window` are not kept: segments were never as long as they can be, the discover list was one round behind, and the node dropped data that came early, so the target sent much again"
+  - "`close` had a case for data that is never acknowledged in which our own data segment acknowledged it. Written anew and run again"
+  - "The first run of `refresh` is not kept: the SSH service had ended its streams before the end"
+notes:
+  - "Streams without a login ended 30 s after the open, 11 of 11, though they were acknowledged. We take that for the SSH service (refresh). With unacknowledged data the target still answers pings, so look at the stream and not at the router"
+  - "In the step files every byte of a data segment after the second is written as 00. Ids that start with 02:99:99 are the node's"
+  - "The secret of seqerr was random, for that run only, and is not kept"
+promotion:
+  - "profiles/romon stream: resend, send limit, receive limit, ranges limit, setup and close retries, reset rule, segment size; segment-type 5 evidence; datagrams: limits, and that streams send pieces; message-type 4: once a second"
+  - "physical/romon.yaml route-entry: a-unexplained-10 and b-unexplained-24 become the MTU of that side"
+  - "fixture from step-r6-{setup,resend,arrive,close,size}.jsonl"
+evidence_paths:
+  - work/2026-11-romon/proof/r6-stream/leg-r6.yaml
+  - work/2026-11-romon/proof/r6-stream/control-setup.json
+  - work/2026-11-romon/proof/r6-stream/control-resend.json
+  - work/2026-11-romon/proof/r6-stream/control-arrive.json
+  - work/2026-11-romon/proof/r6-stream/control-close.json
+  - work/2026-11-romon/proof/r6-stream/control-size.json
+  - work/2026-11-romon/proof/r6-stream/control-window.json
+  - work/2026-11-romon/proof/r6-stream/control-seqerr.json
+  - work/2026-11-romon/proof/r6-stream/control-pieces.json
+  - work/2026-11-romon/proof/r6-stream/control-refresh.json
+  - work/2026-11-romon/proof/r6-stream/control-floods.json
+  - work/2026-11-romon/proof/r6-stream/step-r6-setup.jsonl
+  - work/2026-11-romon/proof/r6-stream/step-r6-resend.jsonl
+  - work/2026-11-romon/proof/r6-stream/step-r6-arrive.jsonl
+  - work/2026-11-romon/proof/r6-stream/step-r6-close.jsonl
+  - work/2026-11-romon/proof/r6-stream/step-r6-size.jsonl
+vm_state: "romon-agent, romon-target and the link romon-l1, removed"

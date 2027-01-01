@@ -1,0 +1,51 @@
+{
+	"cases": [
+		{
+			"case": "every segment acknowledged at once",
+			"segments, and sent again": [
+				527,
+				0
+			],
+			"lines received": 1500
+		},
+		{
+			"case": "1.5 s without an ack",
+			"bytes past the acknowledged one": 65552,
+			"segments in that time": 289,
+			"lines received": 1500,
+			"ended by": "us"
+		},
+		{
+			"case": "1.5 s with acks that stand still and name the rest in a range",
+			"bytes past the acknowledged one": 89258,
+			"segments in that time": 441,
+			"lines received": 1500,
+			"ended by": "us"
+		}
+	],
+	"before": {
+		"lab-agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		},
+		"lab-target": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		}
+	},
+	"after": {
+		"lab-agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		},
+		"lab-target": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		}
+	},
+	"writes": 0
+}

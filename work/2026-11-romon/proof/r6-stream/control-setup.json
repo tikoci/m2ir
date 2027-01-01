@@ -1,0 +1,98 @@
+{
+	"cases": [
+		{
+			"case": "the accept is not acknowledged",
+			"accepts": 5,
+			"ms between them": [
+				1002,
+				1004,
+				1000,
+				1003
+			],
+			"its numbers are ours": true,
+			"then sent": [],
+			"an ack after that gets": [
+				"reset"
+			]
+		},
+		{
+			"case": "an ack with a number that is 1 too high, each of the two",
+			"accepts": 5,
+			"data came": 0
+		},
+		{
+			"case": "the same connect again, and one with another number",
+			"ms between accepts": [
+				1,
+				999,
+				1004,
+				1000,
+				1003
+			],
+			"all accepts the same": true
+		},
+		{
+			"case": "accept for a stream that does not exist",
+			"answers": [
+				"reset"
+			],
+			"with the numbers as sent": true
+		},
+		{
+			"case": "data for a stream that does not exist",
+			"answers": [
+				"reset"
+			],
+			"with the numbers as sent": true
+		},
+		{
+			"case": "ack for a stream that does not exist",
+			"answers": [
+				"reset"
+			],
+			"with the numbers as sent": true
+		},
+		{
+			"case": "close for a stream that does not exist",
+			"answers": [
+				"reset"
+			],
+			"with the numbers as sent": true
+		},
+		{
+			"case": "reset for a stream that does not exist",
+			"answers": [],
+			"with the numbers as sent": true
+		},
+		{
+			"case": "on an open stream, our first connect again",
+			"answers": [],
+			"still there": true
+		}
+	],
+	"before": {
+		"lab-agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		},
+		"lab-target": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		}
+	},
+	"after": {
+		"lab-agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		},
+		"lab-target": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		}
+	},
+	"writes": 0
+}

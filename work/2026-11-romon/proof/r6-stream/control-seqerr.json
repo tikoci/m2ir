@@ -1,0 +1,45 @@
+{
+	"cases": [
+		{
+			"case": "one frame 40 times again, 200 ms apart",
+			"sequence-errors": 8,
+			"ms between": [
+				999,
+				1000,
+				1000,
+				1001,
+				1000,
+				999,
+				1001
+			],
+			"all name": [
+				"1000"
+			]
+		}
+	],
+	"before": {
+		"lab-agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		},
+		"lab-target": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		}
+	},
+	"after": {
+		"lab-agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		},
+		"lab-target": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		}
+	},
+	"writes": 2
+}

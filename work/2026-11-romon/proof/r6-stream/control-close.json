@@ -1,0 +1,80 @@
+{
+	"cases": [
+		{
+			"case": "we close, then again each 0.6 s",
+			"answers": [
+				"close"
+			],
+			"its numbers are the first ones": true,
+			"to the others": [
+				"close",
+				"close",
+				"close",
+				"close",
+				"close",
+				"reset",
+				"reset"
+			]
+		},
+		{
+			"case": "a close with another number",
+			"answers": [
+				[],
+				[]
+			],
+			"still there": true
+		},
+		{
+			"case": "a reset with numbers that fit nothing",
+			"answers": [],
+			"still there": false
+		},
+		{
+			"case": "the target closes and we do not answer",
+			"closes": 5,
+			"ms between": [
+				1008,
+				1004,
+				995,
+				1003
+			],
+			"its numbers are the first ones": true,
+			"an ack after that gets": [
+				"reset"
+			]
+		},
+		{
+			"case": "the same with its data never acknowledged",
+			"data sent, times": 11,
+			"closes": 0,
+			"an ack after that gets": [
+				"reset"
+			]
+		}
+	],
+	"before": {
+		"lab-agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		},
+		"lab-target": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		}
+	},
+	"after": {
+		"lab-agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		},
+		"lab-target": {
+			"enabled": "true",
+			"without secrets": true,
+			"link port disabled": "false"
+		}
+	},
+	"writes": 0
+}
