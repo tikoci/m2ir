@@ -608,8 +608,9 @@ stream:
     send-while-in-flight-below: 65536
     receive-ahead: 69632
     notes: |
-      A router sends one more segment as long as fewer bytes than that are not
-      acknowledged. It keeps data that starts up to `receive-ahead` bytes past
+      A router sends one more segment as long as fewer bytes than that are in
+      flight. By the code, not measured: bytes that an ack names only in a range
+      behind a gap still count as in flight, though they are not sent again. It keeps data that starts up to `receive-ahead` bytes past
       the next byte it expects, and drops what starts further on without an ack.
   taking-data: |
     Each data segment that is taken, kept, old or empty gets an ack at once. One

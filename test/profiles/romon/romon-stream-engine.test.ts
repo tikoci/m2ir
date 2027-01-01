@@ -133,9 +133,9 @@ describe("romon stream: what the target does with data", () => {
 		const all = scene("runs of data that are not in order");
 		const kept: Array<[number, number]> = [];
 		let dropped = 0;
+		let compared = 0;
 		for (const [i, r] of all.entries()) {
 			if (r.from !== "node" || r.type !== "data") continue;
-			const answer = all.slice(i + 1).find((x) => x.type === "ack");
 			const next = all.find((x) => x.type === "ack" && x.from === "target");
 			const start = r.sequence - (next?.acknowledgement ?? 0);
 			const end = start + r.length;
@@ -155,16 +155,23 @@ describe("romon stream: what the target does with data", () => {
 				}
 			// Of five that were sent at once the acks come after all of them.
 			if (all[i + 1]?.from === "node") continue;
-			if (all[i - 1]?.from === "node") continue;
-			expect(
-				answer?.ranges.map((x) =>
-					[x["start"], x["end"]].map(
-						(n) => (n as number) - (answer?.acknowledgement ?? 0),
+			const later = all.slice(i + 1);
+			const until = later.findIndex((x) => x.from === "node");
+			const answers = later.slice(0, until < 0 ? undefined : until);
+			for (const answer of answers.filter((x) => x.ranges.length > 0)) {
+				compared++;
+				expect(
+					answer.ranges.map((x) =>
+						[x["start"], x["end"]].map(
+							(n) => (n as number) - answer.acknowledgement,
+						),
 					),
-				),
-			).toEqual(kept.slice(0, stream["ack-ranges"].max));
+				).toEqual(kept.slice(0, stream["ack-ranges"].max));
+			}
 		}
 		expect(dropped).toBe(1);
+		// Ten runs, one again, the join, one without data, and five at once.
+		expect(compared).toBe(18);
 	});
 
 	test("answers a close for 3 s, then with a reset", () => {

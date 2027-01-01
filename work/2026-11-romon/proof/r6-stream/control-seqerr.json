@@ -4,13 +4,13 @@
 			"case": "one frame 40 times again, 200 ms apart",
 			"sequence-errors": 8,
 			"ms between": [
+				999,
+				1001,
 				1000,
-				1000,
-				1000,
-				1200,
-				1000,
-				1000,
-				1000
+				999,
+				1001,
+				999,
+				999
 			],
 			"all name": [
 				"1000"
@@ -21,24 +21,56 @@
 		"lab-agent": {
 			"enabled": "true",
 			"without secrets": true,
-			"link port disabled": "false"
+			"link port disabled": "false",
+			"ports": [
+				{
+					"interface": "all",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
 		},
 		"lab-target": {
 			"enabled": "true",
 			"without secrets": true,
-			"link port disabled": "false"
+			"link port disabled": "false",
+			"ports": [
+				{
+					"interface": "all",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
 		}
 	},
 	"after": {
 		"lab-agent": {
 			"enabled": "true",
 			"without secrets": true,
-			"link port disabled": "false"
+			"link port disabled": "false",
+			"ports": [
+				{
+					"interface": "all",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
 		},
 		"lab-target": {
 			"enabled": "true",
 			"without secrets": true,
-			"link port disabled": "false"
+			"link port disabled": "false",
+			"ports": [
+				{
+					"interface": "all",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
 		}
 	},
 	"writes": 2
