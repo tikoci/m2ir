@@ -47,4 +47,8 @@ predictions_for_leftover:
 after_trigger_period_and_file:
   - "P16 held twice. P15 and P17 were wrong: neither the query to [127, 4] nor the file matters. The case we had added as the rest, `the other first requests`, was closed by the target after 30 s; adopt alone had not been"
   - { id: P18, part: single, expect: "a guess: one of the three other requests is enough, [120] command 5. It holds with the client's session open too, and a request every 20 s keeps the link until 30 s after the last of them" }
+after_single:
+  - "P18 held. nova/bin/mproxy of 7.25.3 has the reason. At 0x8050b5a a message whose first SYS_TO number is 120 makes the connection call 0x804faa8, which prints `ENABLING keepalive` and sets a flag. With the flag each read that brings data (0x804fe05) starts a timer of 3000 jiffies, 30 s (0x804fa7a). Nothing there looks at the command or at RoMON"
+  - "the same file has the sweep: 0x805102a ends links older than 12000 jiffies and starts itself again with 6000, 60 s (0x8051057). The 18000 at 0x8051093, which W5 took for the sweep, is a file timeout (`file ... timeout, ... bytes completed`, 0x80535e4)"
+  - { id: P19, part: direct, expect: "from the code: a direct WinBox session that sent anything to [120] is closed by the router after 30 s without a message from the client, whatever the command; one that did not stays" }
 stop_conditions: ["a password in anything the proxy or w6.ts writes", "WinBox connects to anything but the ports of the proxy"]

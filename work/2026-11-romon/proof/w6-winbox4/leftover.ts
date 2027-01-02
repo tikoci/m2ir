@@ -5,6 +5,7 @@
  *   bun leftover.ts trigger   parts of what WinBox sends, then the end of each link
  *   bun leftover.ts file      the same with the file WinBox opens first
  *   bun leftover.ts single    the other first requests one by one
+ *   bun leftover.ts direct    the same on direct sessions, 45 s
  *   bun leftover.ts period    one lone link 62 s after a sweep, twice; run after trigger
  *
  * No writes. Needs the W6 lab and its target users (w6.ts users). The ends are
@@ -12,6 +13,7 @@
  */
 import { readFileSync } from "node:fs";
 import { encStr, encU32, findEntry } from "../../../2026-10-chr-extraction/ws3c/m2.ts";
+import { CMD_GET } from "../../../2026-10-chr-extraction/ws3c/probe.ts";
 import { toFrameRecord } from "../../harness/decode-pcap.ts";
 import {
 	agent,
@@ -248,9 +250,33 @@ async function period(report: (row: Json) => void): Promise<void> {
 	}
 }
 
-const PARTS = { trigger: variants(TRIGGER), file: variants(FILE), single: variants(SINGLE), period };
+/** The same on direct sessions to the target, which end by themselves. */
+async function direct(report: (row: Json) => void): Promise<void> {
+	const cases = [
+		{ name: "identity only", path: [24, 1], command: CMD_GET },
+		{ name: "[120] command 5", path: [120], command: 5 },
+		{ name: "[120] GETOBJ", path: [120], command: GETOBJ },
+	];
+	await Promise.all(
+		cases.map(async ({ name, path, command }) => {
+			const s = await open(name, target, "lab-target");
+			const o = await s.request(path, command, [], { note: name });
+			const t0 = Date.now();
+			const ended = await waitFor(() => s.error, 45_000, 20);
+			report({
+				case: name,
+				reply: o.status,
+				"closed by the router after s": ended ? s3((Date.now() - t0) / 1000) : null,
+				"watched s": s3((Date.now() - t0) / 1000),
+				error: s.error?.message ?? null,
+			});
+		}),
+	);
+}
+
+const PARTS = { direct, trigger: variants(TRIGGER), file: variants(FILE), single: variants(SINGLE), period };
 const name = process.argv[2] as keyof typeof PARTS;
-if (!PARTS[name]) throw new Error("usage: leftover.ts trigger|file|single|period");
+if (!PARTS[name]) throw new Error("usage: leftover.ts trigger|file|single|direct|period");
 await runPart({
 	dir: import.meta.dir,
 	leg: "w6",
