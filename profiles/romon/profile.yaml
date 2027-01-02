@@ -619,19 +619,28 @@ stream:
     starts before the next byte expected is acknowledged, but new bytes at its
     end are not taken. So when sending again, cut the data as before.
   segment-size:
-    path-mtu-less: { 1: 70 }
+    # By hops.
+    path-mtu-less: { 1: 70, 2: 82 }
     never-below: 1300
     notes: |
       The longest data segment is the lowest MTU in the route entries of the
-      way less 70 over one hop: 1430 at 1500. Where the 1300 do not fit, below
+      way less 70 over one hop and 82 over two: 1430 and 1418 at 1500. Where the 1300 do not fit, below
       an MTU of 1370, it goes in pieces, see `datagrams`. Segments are shorter
       when the service writes less and nothing waits. A stream that opens before
-      the router knows a way starts at 1300. Over two hops it is 82 and not 70
-      by the code.
+      the router knows a way starts at 1300.
   sequence: |
     Counts payload bytes only: connect, accept and close use up no number, so
     the first data segment has the sender's first number. `acknowledgement` is
     the next byte expected from the other side, and 0 in a connect.
+  # Seen once (before) and twice (after) in kept runs, and read in the code.
+  sequence-wrap: |
+    A router compares its own numbers with an ack as plain u32, so a loss near
+    2^32 can break what it sends. If the ack goes from before to past 2^32 in
+    one step, the segment before is sent until `resend` runs out, and the
+    stream is gone. If a segment past 2^32 is lost while the ack is still
+    before it, it counts as acknowledged and is not sent again: the output
+    stops, without close or reset. Without a loss nothing happens, and what the
+    router receives is not affected.
   bare-ack: |
     An ack segment has sequence 0, except the one that ends the opening, which
     has the sender's first number. It has no payload unless data arrived out of
@@ -644,7 +653,9 @@ stream:
       ones nearest to `acknowledgement`, and runs that touch are one. The ack
       of `keepalive` names none. Of 34988 such
       acks 34983 fit what the capture had seen arrive; 19892 of them named only
-      some of the runs.
+      some of the runs. Data behind the eighth run that did arrive is not
+      named, so the sender goes on sending it. It can run out of sends and end
+      the stream: seen only in a test made for it, with nine gaps open for 10 s.
   close: |
     Both sides send a close. It carries both first sequence numbers, not the
     current ones, and one with other numbers gets no answer. A side sends its
@@ -675,7 +686,18 @@ stream:
       `resend` has the rule. The same held over two hops, and for a
       stream whose far end took another way: its data arrived, the acks did
       not.
-  # A router that no longer has the stream answers in one of two ways.
+  # The program that reads a stream on the router holds up all of RoMON there.
+  unread-client: |
+    While a console that ran /tool/romon/ssh had output waiting that its client
+    did not read, the agent sent no RoMON frame at all: no ack, no answer to a
+    discover, no connect for another client, until it was read again. Measured
+    for pauses of 3 and 20 s, twice each, on one RoMON port with a WinBox
+    terminal. After 20 s the stream was lost as well. By the code the process
+    waits in a write, so forwarding for others should stop too; not tried. A
+    WinBox relay link that its client does not read does not do this, see
+    profiles/winbox-ipc/mproxy.yaml romon-relay `client-not-reading`.
+  # A router that no longer has the stream answers in one of two ways: one that
+  # was asked with a reset, one that opened it with port-gone.
   reset: |
     Accept, data, ack and close for a stream that a router does not have get
     segment type 5, with the sequence and acknowledgement of that segment; a
@@ -720,6 +742,8 @@ stream:
       ref: "fixtures/romon/7.25.3-stream-acks.jsonl, and the counts in work/2026-11-romon/proof/w5-terminal-relay/control-streams.json"
     - source: sample
       ref: "fixtures/romon/7.25.3-stream-engine.jsonl: a target and a RoMON node of our own; work/2026-11-romon/proof/r6-stream/control-{setup,resend,arrive,close,size,window,fast}.json, control-floods.json (resets under fast output)"
+    - source: sample
+      ref: "work/2026-11-romon/proof/r6b-stream-open/report.yaml, reviewed blind in work/2026-11-romon/proof/w6-r6b-reviewer/report.yaml: the router as the side that opens (setup-and-close, resend, receive-ahead, ack-ranges, taking-data and close as on the side that is asked; send-while-in-flight-below reached in one run), two hops, sequence-wrap, unread-client"
     - source: code
       ref: "RouterOS 7.25.3 x86 nova/bin/romon, addresses in work/2026-11-romon/proof/r6-stream/leg-r6.yaml"
   revision-history:
@@ -741,8 +765,7 @@ stream:
 # Ids like O-hmac are rows of work/2026-11-romon/candidates.yaml.
 open-questions:
   - "Which MTU of an interface a-mtu and b-mtu are, and why they turn 0. Next: hardware, or an interface with a settable L2MTU."
-  - "Where frames of a burst are lost under fast output, and whether the limit of 8 ranges can end a stream by itself."
-  - "Resends, limits and close with the router as the side that opened the stream; the code is the same. Next: version-reruns."
+  - "How much is lost under fast output without the 1 Mbit/s limit of the free CHR license, which our routers had: their queue dropped the frames. Next: a licensed router or hardware."
   - "Byte 2 of the version record. Next: the 7.26rc4 rerun."
   - "Three hops or more in data: the code treats them as it does one and two. Next: a longer lab, if a consumer needs it."
   - "Which of two ways with equal costs is taken, and who sends record 2. Next: version-reruns."

@@ -30,6 +30,7 @@ interface Profile {
 	};
 	keys: KeyEntry[];
 	"entry-order": { first: string[]; then: string[] };
+	"rows-on-opening": { "one-row-per": string[]; kept: string };
 }
 interface Sample {
 	file: string;
@@ -286,5 +287,66 @@ describe("winbox-cdb profile", () => {
 		if (!sample) throw new Error("no encrypted sample");
 		const plain = decrypt(Buffer.from(sample.hex, "hex"), "wrong");
 		expect(plain.toString("hex", 0, 4)).not.toBe(magic("open"));
+	});
+});
+
+// One list as we wrote it, and as WinBox 4.5 saved it after it had opened it
+// and a comment had been changed. Each target in it was then connected to.
+describe("a list with RoMON targets in WinBox 4.5", () => {
+	const fixture = JSON.parse(
+		read("fixtures/winbox-cdb/4.5-romon-list.json"),
+	) as {
+		written: string;
+		saved: string;
+		cases: { target: string; port: number | null; login: string | null }[];
+	};
+	const load = (hex: string) =>
+		records({ file: "", "file-password": null, hex });
+	const [written, saved] = [load(fixture.written), load(fixture.saved)];
+	const same = ["HOST", "LOGIN", "ROMON_AGENT"];
+	const values = (r: Entry[], names: string[]) => names.map((n) => get(r, n));
+
+	test("one row is kept for each address and user, the last in the file", () => {
+		const { "one-row-per": unique, kept } = profile["rows-on-opening"];
+		expect(kept).toBe("last-in-the-file");
+		const id = (r: Entry[]) => JSON.stringify(values(r, unique));
+		const expected = written.filter(
+			(r, i) => !written.slice(i + 1).some((later) => id(later) === id(r)),
+		);
+		expect([written.length, saved.length]).toEqual([19, 18]);
+		expect(saved.map((r) => values(r, same))).toEqual(
+			expected.map((r) => values(r, same)),
+		);
+	});
+
+	test("rows get new ids in the order of the file", () => {
+		const ids = saved.map((r) => get(r, "STD_ID") as number);
+		expect(ids).toEqual(ids.map((_, i) => (ids[0] as number) + i));
+		const before = written.map((r) => get(r, "STD_ID") as number);
+		expect(before).not.toEqual(before.toSorted((a, b) => a - b));
+	});
+
+	test("the agent's row is the first whose HOST is the text in ROMON_AGENT", () => {
+		for (const { target, port, login } of fixture.cases) {
+			const row = saved.find((r) => get(r, "NOTE") === target);
+			const agent = get(row as Entry[], "ROMON_AGENT");
+			const found = saved.find((r) => get(r, "HOST") === agent);
+			expect([target, found && get(found, "LOGIN")]).toEqual([
+				target,
+				login ?? undefined,
+			]);
+			if (port !== null) expect(agent).toBe(`127.0.0.1:${port}`);
+		}
+	});
+
+	test("the two rows WinBox had changed are the two in reversed order", () => {
+		const last = profile["entry-order"].then.at(-1) as string;
+		const reversed = saved.filter(
+			(r) => r[profile["entry-order"].first.length]?.key === key(last),
+		);
+		expect(reversed.map((r) => get(r, "NOTE"))).toEqual([
+			"agent of A, H and I, leave- saved",
+			"X: second in the file, lower id",
+		]);
 	});
 });

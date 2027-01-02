@@ -115,7 +115,7 @@ export function where(c: Console, from: number): At {
 			: "trust";
 	if (/new password>$/.test(text)) return "change-password";
 	if (/password:$/i.test(text)) return "password";
-	const prompt = text.match(/\[[^\]\s]*@romon-(agent|target)\] >$/);
+	const prompt = text.match(/\[[^\]\s]*@\w+-(agent|target)\] >$/);
 	if (prompt) return prompt[1] as At;
 	return "none";
 }

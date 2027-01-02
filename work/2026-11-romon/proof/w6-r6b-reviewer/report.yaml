@@ -1,0 +1,181 @@
+# cspell:ignore noromon mproxy jiffies resends srtt socketpair fcntl unmerged Mbit kbit lldb centrs gapkept
+# Blind review of W6 and R6b. An address is in nova/bin/mproxy (W6) or nova/bin/romon
+# (R6b), 7.25.3 x86, or in WinBox 4.5 x86_64 where said. checks/ has the reviewer's own
+# scripts and their output; r6b_index.py makes the files that stall.py, wraps.py and gapkept.py read.
+---
+reviewer: claude-opus-5-6, blind evidence reviewer
+date: 2027-01-01
+blind-order: >-
+  Both reconstructions were finished, parsed and hashed before report.yaml, leg-w6.yaml,
+  leg-r6b.yaml, candidates.yaml, handoff.yaml and the commit messages of the two directories
+  were opened, and not changed since. Known before: the five last commit subjects, the
+  comments in the scripts, the points named in the task.
+reconstructions:
+  reconstruction-w6.yaml: f60eee6919dd77921f68592baf94886b63a02642
+  reconstruction-r6b.yaml: 8f32369efa44f2b8ccb88272d863ee4ed365bb46
+changed-after-the-freeze:
+  - "w6, which row: my doubt that WinBox chose by the user's name is settled by the code. loginRomon, 0x10183ad95 to 0x10183ae7c, walks a tree from its start, compares key 1 only, and stops at the first equal row"
+  - "w6, 0xfe0009 for the first list: I had called the reason unexplained. It is the wrong password of case H, by the script's older version and the author's report"
+
+w6:
+  verdict: ACCEPT WITH CORRECTIONS
+  summary: >-
+    The two corrections of the relay hold. The sweep runs every 60 s, and a session that spoke
+    to [120] ends 30 s after the client's last message. Both are in the captures and in the
+    code, which I read on my own. The rules of the saved list hold, some on one pair of rows.
+    One sentence is wrong: that a link left behind is gone after 3 minutes at most. What
+    WinBox displayed cannot be checked.
+  claims:
+    - { id: P-w6-connect, result: agree, evidence: "gui-sessions.jsonl: 2001 after 0.19, 0.29, 0.39 and 0.19 s in A and G" }
+    - id: P-w6-lookup
+      result: agree-with-change
+      evidence: "conns 3 and 5 (B), 4, 6, 7, 8 and 11 (C), all lab-agent-noromon+r; no accept on 18294 and 18296; code as above"
+      say: "the first row in WinBox's own order of its list whose HOST equals ROMON_AGENT. After a file is opened that is the order of the file, as the rows get new ids in that order. Which row comes first when one is added later was not tried. In both cases the first row was also the one with the user lab-agent-noromon; that the user does not count is from the code"
+      cannot-check: "that D and F were tried, and the text shown: only the absence of a connection is in the evidence"
+    - { id: P-w6-agent-row, result: agree, evidence: "conn 13, one login" }
+    - { id: P-w6-no-prompt, result: agree-with-change, evidence: "conns 9, 10 and 12, refused with code 6", say: "that WinBox sent an empty password is not in the evidence, only that it logged in and was refused. What it displayed: cannot check" }
+    - { id: P-w6-romon-policy, result: agree, evidence: "7 logins with +r refused, code 9" }
+    - { id: P-w6-target-errors, result: agree, evidence: "13 and 308 ms; 5005 ms. The text shown: cannot check" }
+    - { id: P-w6-list-merge, result: agree-with-change, evidence: "control-lists.json, X and Y", say: "one pair each. That the first list went from 17 rows to 10 cannot be checked, as that file was not kept" }
+    - { id: P-w6-list-ids, result: agree, evidence: "311 to 328 in file order; one opening of one file" }
+    - { id: P-w6-entry-order, result: agree-with-change, evidence: "2 of 18 rows", say: "the two rows that WinBox had changed are the two in reverse. That this is the reason is a guess from two rows" }
+    - { id: P-w6-neighbors, result: agree, evidence: "gui-neighbors.jsonl; key 8, a bool, is not explained" }
+    - { id: P-w6-close, result: agree, evidence: "conns 2, 13 and 14" }
+    - id: P-w6-idle-120
+      result: agree-with-change
+      evidence: "30.022, 30.017, 30.015 and 30.013 s on links; 30.013 and 30.017 s direct; 30.008 s on the three links of WinBox. 0x8050af8, 0x804faa8, 0x804fe05"
+      say: "what starts the 30 s again is any message that reaches the target on that session, so also a logout of another link that the agent passes on. A link of WinBox lived 76.5 s after WinBox had closed, for that reason (port 18730). Sent to [120] were only command 5 and GETOBJ; `anything` is from the code. Direct sessions: one run each"
+    - id: P-w6-sweep-60
+      result: agree
+      evidence: "gaps of 240.012, 180.014, 240.031, 240.042, 180.028 and 300.022 s; links ended after up to 177.94 s (W6) and 179.98 s (W4) of silence, so nothing looked in between; 0x805102a and 0x8051057"
+      add: "two gaps of 180 s are there too, which the period of 60 s explains and which alone prove nothing"
+    - { id: "explains, W4's 180 s", result: agree, evidence: "W4 gaps of 180.010, 1440.111, 179.996 and 180.002 s fit both. That logouts passed on caused them is likely, not shown; the report says so" }
+    - { id: "explains, 0x8051093", result: agree, evidence: "its timer calls 0x80535e4, which prints a file timeout" }
+    - id: "for_centrs, a link left behind is gone after 3 minutes at most"
+      result: disagree
+      evidence: "control-single.json: two links whose client had closed lived 270.7 s. In the same capture two lived 333 s (ports 17261 and 26437), in W4 one 376.7 s. The 3 minutes count from the last data of the target, which passes the logouts of other links on"
+      say: "a link left behind ends 2 to 3 minutes after the target last sent something on it. Each logout of another link that is passed on starts that again, so on a busy agent there is no upper limit"
+    - { id: "for_centrs, one row for each address and user, a saved password, 100 s, 30 s", result: agree, evidence: "follows from the above" }
+  script-faults:
+    - "none that makes a result look right. silence.ts and leftover.ts agree with my own count (checks/sweeps.txt)"
+    - "the gap of 17551 s between two parts must not be read as a multiple: the capture clock stood still in it"
+  missing:
+    - "a case with the user with the policy in the first row, and one with the agent's row added after the file was opened"
+    - "P10, P11 and P12, as the report says"
+  promotions:
+    - where: "profiles/winbox-ipc/mproxy.yaml link-end.by-agent.sweep"
+      accept: |
+        period-ms: 60000
+        silent-ms: 120000
+        measured: { kept-up-to-ms: 119548, ended-from-ms: 123455, ended-up-to-ms: 179984 }
+        notes: One clock for all links, started with mproxy. A link ends 120 to
+        180 s after the last new data from the target, if nothing else ends it
+        before. A link no client touches can live longer, because the target
+        passes other logouts through it: one lived 377 s.
+      history: "belief `period-ms 180011, a link ends 120 to 300 s after`: superseded. The four gaps of W4 were all multiples of 180 s as well. Gaps divided by their count of periods give 59.999 to 60.011 s"
+      also: "candidates.yaml: O-mac-login-evicts sources, and the result above W-session-limit, `the agent sweeps every 180 s`"
+    - where: "profiles/winbox-ipc/mproxy.yaml, a new entry beside by-agent"
+      accept: |
+        idle-after-120: after one message whose SYS_TO starts with 120, mproxy
+        closes that session 30 s after the last message it gets on it. On a link
+        the target closes it. Measured with command 5 and GETOBJ; by the code any
+        command does. WinBox 4.5 sends command 5 to [120] in every window, so
+        its links end this way. Logouts of other links passed on to the target
+        count as messages.
+    - where: "profiles/winbox-ipc/mproxy.yaml, login"
+      accept: "a login as `name+r` by a user without the romon policy is refused with `std failure: not allowed (9)`"
+    - where: "profiles/winbox-cdb ROMON_AGENT"
+      accept: "WinBox 4.5 takes the first row whose HOST equals this text, case and port included, and uses that row's LOGIN and PASSWORD. It tries no second row. The order is that of the row ids, which a file gets anew, in its own order, when it is opened. That the case of letters counts is from the code"
+    - where: "profiles/winbox-cdb, rows"
+      accept: "on opening a file WinBox 4.5 keeps one row for each HOST and LOGIN, the last in the file, whatever its ROMON_AGENT (one pair). HOST differing in case makes two rows (one pair)"
+    - where: "profiles/winbox-cdb open-questions, reversed order"
+      accept: "keep the question. Add: in one file the two rows in reverse were the two WinBox had changed since it read them"
+    - { where: "profiles/winbox-ipc, [127, 4]", accept: "as proposed, with key 8 marked as a bool of unknown meaning" }
+
+r6b:
+  verdict: ACCEPT WITH CORRECTIONS
+  summary: >-
+    The measurements are sound, have controls, and the report says which runs were not kept.
+    The 2^32 fault and the silence of an agent with an unread ssh client are real. The code gives
+    a cause for both. Corrections: `no hello` says nothing; the relay connects that `were answered` in
+    the controls were not logged in; most likely the license limit of the CHR makes the queue drops;
+    two line counts are swapped.
+  claims:
+    - { id: P-r6b-eight, result: agree-with-change, evidence: "control-gap.json, 2 runs of each; raw streams of 13:29:36 and 13:29:56", say: "`can end a stream by itself` is right for the moment tested. Say with it that the gaps had at most half a second left, so the stream was lost anyway unless they were filled in that time" }
+    - { id: P-r6b-eight-rare, result: agree }
+    - { id: P-r6b-open-connect, result: agree, evidence: "control-open.json and -2" }
+    - { id: P-r6b-open-resend, result: agree, evidence: "within 19 ms" }
+    - { id: P-r6b-open-arrive, result: agree }
+    - { id: P-r6b-open-close, result: agree }
+    - { id: P-r6b-port-gone, result: agree }
+    - { id: P-r6b-open-window, result: agree-with-change, evidence: "65988 and 58928", say: "one kept run reached the limit. The range from runs not kept is no evidence" }
+    - { id: P-r6b-hops, result: agree, evidence: "three runs; raw captures of all three routers: frames of 1514 with 1418" , note: "the script makes three runs over one hop, the kept file has two, so the file is from an older version" }
+    - { id: P-r6b-first-numbers, result: agree-with-change, evidence: "500 to 10511 connects in the kept runs; 102 and 64856 are in no file", say: "give the kept range. Random over 32 bits is from the code" }
+    - { id: P-r6b-wrap-clean, result: agree, evidence: "2 kept runs; 5 more in the raw capture" }
+    - id: P-r6b-wrap-before
+      result: agree-with-change
+      evidence: "one kept run ended, one did not. In the raw capture 6 of 7 such runs ended, so five beside run 2, not three. Cause: 0x8057b68 to 0x8057b6f compares end and ack without sign"
+      say: "rests on one kept run and the code"
+    - id: P-r6b-wrap-after
+      result: agree-with-change
+      evidence: "control-wrap-1.json 2116 lines and 2 sends; control-wrap-2.json 3480 lines and 1 send. checks/wraps.txt"
+      say: "2116 and 3480 of 6000 lines; the report has them the other way round. The cause is the same comparison. That it stays so for longer than 18 s was not seen"
+    - { id: P-r6b-wrap-in, result: agree, evidence: "0x8058826 takes the signed difference", note: "no range that itself goes across 2^32 was seen, so that is not tested" }
+    - id: P-r6b-unread
+      result: agree-with-change
+      evidence: "my count: no RoMON frame for 2.465, 2.296, 19.621 and 19.772 s, and 19.07 to 19.74 s four times in runs not kept. In that time thousands of segments, discover frames and port 4 data came in unanswered, and frames of other protocols went out (checks/silence.txt)"
+      say: "strike `no hello`: this agent sent no hello frame in the whole capture (checks/hello.txt), and when idle it was silent for up to 115 s. What shows the stop is that it answered nothing and sent no connect. Scope: one release, one RoMON port, two kept runs of each pause"
+    - id: P-r6b-unread-others
+      result: agree-with-change
+      evidence: "control-unread.json: loggedIn false in all four connects that were answered, the two with a reading client as well, after 2655 and 2792 ms"
+      say: "with a reading client the connect was answered too, but late and as an early reply, without a login. So the output itself already hurts others. What the pause adds is that the connect does not leave the agent at all"
+    - { id: P-r6b-unread-stream, result: agree, evidence: "4.8 s in run 2, 9.5 s in run 1; resets after the silence" }
+    - id: P-r6b-loss-place
+      result: agree-with-change
+      evidence: >-
+        The counts hold. But the target's ether2 is held to 1.0 Mbit/s for 10 to 25 s at a time,
+        with up to 2.6 in a single second (checks/rate.txt). 1 Mbit/s for each interface is the
+        limit of a CHR with the free license
+      say: "frames are lost in the sending router's queue, here most likely behind the 1 Mbit/s limit of an unlicensed CHR. Nothing follows for a licensed router or hardware. The link loses some too, also between real routers in the ring: 252 data segments of a stream in the agent's capture and 213 in the next one's (checks/ring.txt)"
+      cannot-check: "the license level; no file holds it"
+    - { id: P-r6b-early-reply, result: agree, evidence: "298 to 309 ms", add: "the unread part gave it four times more, through a congested target" }
+    - { id: "D-r6b-unread, D-r6b-opener-reset, D-r6b-queue-50, D-r6b-no-resend", result: agree }
+    - id: U-r6b-unread-why
+      result: "can be answered from the code"
+      evidence: >-
+        0x8058010 makes the stream's socketpair without a flag, and nothing makes it non-blocking:
+        the two fcntl calls of romon are for other sockets and addSocket makes none. The write is at
+        0x8058177 and no thread is made. So a full buffer blocks the process. Read, not observed
+      follows: "the same write serves port 4, so a relay link that mproxy does not read should do the same. U-r6b-unread-relay stays open; it needs a run"
+  script-faults:
+    - "wrap: the look 13 s after the loss came after the run had ended, so that field is never there. The report says so"
+    - "hops-one: see P-r6b-hops"
+    - "unread: the connect beside it is called `open` without a word on loggedIn false"
+  missing:
+    - "the license level of the lab routers, and one run of `loss` without the 1 Mbit/s limit"
+    - "a third router behind the agent during an unread client"
+    - "a second kept pass for `before` the wrap with the loss that ends the stream"
+  promotions:
+    - { where: "profiles/romon stream.segment-size", accept: "path-mtu-less: { 1: 70, 2: 82 }, measured; drop `by the code` from the note" }
+    - { where: "profiles/romon stream.port-gone", accept: "a router that opened the stream answers what comes for it later with port-gone, one that was asked answers with a reset" }
+    - { where: "profiles/romon stream, both sides", accept: "`resend`, `receive-ahead`, `ack-ranges`, `taking-data`, `close` and `setup-and-close` were measured on the side that opens and on the side that is asked. `send-while-in-flight-below` was reached by the opener in one run" }
+    - where: "profiles/romon stream.sequence"
+      accept: |
+        A 7.25.3 router compares its own numbers with an ack as plain u32, so a
+        loss near 2^32 can break what it sends. If the ack goes from before to
+        past 2^32 in one step, the segment before is sent until `resend` runs
+        out, and the stream is gone. If a segment past 2^32 is lost while the
+        ack is still before it, it counts as acknowledged and is not sent again:
+        the output stops, without close or reset. Seen once and twice in kept
+        runs. Without a loss nothing happens. What it receives is not affected.
+    - { where: "profiles/romon stream.ack-ranges", accept: "data that arrived behind the eighth run is not named, and the sender goes on sending it. It can run out of sends and end the stream. Seen only in a test made for it, with nine gaps open for 10 s" }
+    - where: "profiles/romon stream and winbox-ipc/terminal.yaml"
+      accept: |
+        While a console that runs /tool/romon/ssh has output waiting that its
+        client does not read, the agent sent no RoMON frame at all: no acks, no
+        answer to a discover, no connect for another client, until it was
+        read again. Measured for 2 and 20 s, twice each, on 7.25.3 with one
+        RoMON port and a WinBox terminal. By the code the process waits in
+        a write, so forwarding for others should stop too; not tested.
+    - { where: "profiles/winbox-ipc/mproxy.yaml early-reply", accept: "on demand: when the target accepts the stream and does not answer the first message for about 300 ms. Replace `Rare ... never on demand`" }
+    - { where: "harness README", accept: "the lab's link loses frames in a burst, and the routers send 1 Mbit/s at most, which is probably the free license. Use wire.py and a long queue, or less output" }

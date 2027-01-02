@@ -1,0 +1,129 @@
+{
+	"cases": [
+		{
+			"case": "our data in order, our first number 500 before 2^32",
+			"bytes of ours that it acknowledged": 3530,
+			"bytes we sent": 3634,
+			"ranges in its acks": 0,
+			"of these, acknowledged number before 2^32 and the range after": 0,
+			"of these, from before 2^32 to after": 0,
+			"lines": 200,
+			"error": null
+		},
+		{
+			"case": "our data in order, our first number 1500 before 2^32",
+			"bytes of ours that it acknowledged": 3634,
+			"bytes we sent": 3634,
+			"ranges in its acks": 0,
+			"of these, acknowledged number before 2^32 and the range after": 0,
+			"of these, from before 2^32 to after": 0,
+			"lines": 200,
+			"error": null
+		},
+		{
+			"case": "our data each pair of segments swapped, our first number 500 before 2^32",
+			"bytes of ours that it acknowledged": 3530,
+			"bytes we sent": 3634,
+			"ranges in its acks": 16,
+			"of these, acknowledged number before 2^32 and the range after": 1,
+			"of these, from before 2^32 to after": 0,
+			"lines": 200,
+			"error": null
+		},
+		{
+			"case": "our data each pair of segments swapped, our first number 1500 before 2^32",
+			"bytes of ours that it acknowledged": 3530,
+			"bytes we sent": 3634,
+			"ranges in its acks": 16,
+			"of these, acknowledged number before 2^32 and the range after": 1,
+			"of these, from before 2^32 to after": 0,
+			"lines": 200,
+			"error": null
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"writes": 0
+}

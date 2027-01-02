@@ -1,0 +1,175 @@
+{
+	"cases": [
+		{
+			"case": "numbers pass 2^32, nothing lost, run 2",
+			"first number to 2^32, bytes": 252885,
+			"connects until then": 7686,
+			"s": 4,
+			"bytes taken": 674548,
+			"lines": 6000,
+			"error": null,
+			"reset came": false
+		},
+		{
+			"case": "far from 2^32, nothing lost, run 2",
+			"first number to 2^32, bytes": null,
+			"bytes taken": 648816,
+			"lines": 6000,
+			"error": null,
+			"reset came": false
+		},
+		{
+			"case": "numbers pass 2^32, one segment shortly before it lost, run 2",
+			"first number to 2^32, bytes": 120112,
+			"connects until then": 10498,
+			"s": 7,
+			"the lost one, sent times": 11,
+			"of these lost": 1,
+			"ms between": [
+				410,
+				630,
+				671,
+				159,
+				30,
+				983,
+				1002,
+				1004,
+				996,
+				999
+			],
+			"bytes taken": 180730,
+			"lines": 1939,
+			"error": "Connection to 127.0.0.1 closed by remote host.",
+			"reset came": true
+		},
+		{
+			"case": "far from 2^32, one segment shortly before a like place lost, run 2",
+			"first number to 2^32, bytes": null,
+			"the lost one, sent times": 2,
+			"of these lost": 1,
+			"ms between": [
+				15
+			],
+			"bytes taken": 663492,
+			"lines": 6000,
+			"error": null,
+			"reset came": false
+		},
+		{
+			"case": "numbers pass 2^32, one segment shortly after it lost, run 2",
+			"first number to 2^32, bytes": 371100,
+			"connects until then": 6667,
+			"s": 5,
+			"the lost one, sent times": 1,
+			"of these lost": 1,
+			"ms between": [],
+			"bytes taken": 372204,
+			"lines": 3480,
+			"error": null,
+			"reset came": false
+		},
+		{
+			"case": "far from 2^32, one segment shortly after a like place lost, run 2",
+			"first number to 2^32, bytes": null,
+			"the lost one, sent times": 7,
+			"of these lost": 3,
+			"ms between": [
+				1371,
+				681,
+				999,
+				600,
+				140,
+				100
+			],
+			"bytes taken": 663492,
+			"lines": 6000,
+			"error": null,
+			"reset came": false
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"writes": 4
+}

@@ -1,0 +1,101 @@
+# cspell:ignore srtt WAITCONNECT worktree pcaps
+id: R6b-stream-open
+kind: write-leg
+status: "run; the outcomes are in report.yaml. H1 to H10 were committed before the first run (236451b), H11 and H12 after the first runs of `gap` and `loss`"
+question: "What R6 left open about streams: the limit of 8 ranges, the router as the one that opens, two hops, numbers that pass 2^32, and a service that does not read"
+vm: "r6b-agent, r6b-target and for `hops` r6b-middle, 7.25.3 x86 CHRs, as in handoff.yaml lab.machines while they run. Removed at the end"
+tooling:
+  lab: "harness/lab.ts with M2IR_ROMON_PREFIX=r6b and M2IR_ROMON_LAB of its own, in a worktree, beside another lab"
+  wire: "harness/wire.py and wire.ts, as in R6"
+  node: "harness/node.ts. A second node at the agent's end of the wire makes a pipe: the agent opens a stream to it, and it passes the bytes to the target over a stream of its own. So the login and the traffic are real and the acks are ours"
+  capture: "the routers' pcaps, for the two parts without a node (`hops`, `unread`)"
+baseline_snapshot: "RoMON on, no secrets, one default port row, links as lab-setup.ts leaves them; runPart refuses anything else and compares after each part"
+budget: { counted_writes: 60, reboots: 0, note: "the setup of two labs, 10w and 12w; own CHRs" }
+static:
+  method: "nova/bin/romon, 7.25.3 x86 (sha256 7014fc6d..., as in source-inventory.yaml), llvm-objdump"
+  reads:
+    first-number: "0x8058df2 (accept) and 0x8059196 (connect): 4 bytes of the default random generator"
+    ack: "0x8057b6d: the first segment in the list is acknowledged when the ack is not below its end, both as plain u32. Then the next one"
+    ranges-in: "0x8057c8c, 0x8057d1a: a segment is named by a range when its start and end lie in it, as plain u32. All ranges that are there are read, there is no limit of 8 here. A named segment loses its data and timer for good, and its time goes into srtt. The bytes of the first in the list leave the count in flight, so a range from the next byte on frees them"
+    ranges-out: "0x8056e73 to 0x8056ebf: 8 at most"
+    receive: "0x8058824: the place of data is the signed difference to the next byte expected, so it does not mind 2^32"
+    partial: "0x8058847 to 0x8058954: data that the service takes only in part is kept under its own start and the next byte expected does not move; what comes then is kept too. 0x80581da: the rest is given to the service when it can take more, and no ack is sent for that"
+    opener: "one class for both sides. 0x80573ba: connect 5 times, 1 s apart, then `timeout`. 0x80585ec: in CONNECT only an accept that names our number, or a reset, counts. 0x80587be: the same accept again on an open stream gets the ack again, on the side that opened"
+outcomes:
+  - id: H1
+    part: gap
+    expect: |
+      A segment that arrived but is never named runs out of its 11 sends like a
+      lost one, so the limit can end a stream. But a receiver that tells the
+      truth leaves a segment unnamed only while 8 runs lie before it, so 9 or
+      more segments sent earlier are missing at that moment, and with one srtt
+      those run out first. Only when srtt falls between them and it can the
+      unnamed one be first, and then by less than 1 s.
+      Case 1: 9 gaps sent at an srtt of several 100 ms, later segments at a
+      lower one, 8 ranges. Everything is acknowledged after the later ones ran
+      out and before the gaps did: reset.
+      Case 2, the control: the same, but all runs named: the stream goes on and
+      all output comes.
+      Case 3: 12 gaps whose first 10 sends are dropped, srtt the same for all, 8
+      ranges: the stream goes on.
+  - id: H2
+    part: open
+    expect: "no answer: 5 connects with one number, 1.0 s apart, and the client hears `timeout` after 5.0 s; an accept later gets a reset. An accept for a number that is 1 off is ignored. A reset ends the attempt at once with `reset`. The right accept again gets the ack of the opening again"
+  - id: H3
+    part: open-resend
+    expect: "the agent's segments follow the formula of profiles/romon stream resend: 11 sends, within 20 ms of each gap; then the stream is gone without a word"
+  - id: H4
+    part: open-arrive
+    expect: "the same as the target in R6: kept up to 69632 past the next byte, nothing at 69633; 8 ranges at most, the lowest; data that overlaps is dropped without an ack"
+  - id: H5
+    part: open-close
+    expect: "the same as the target in R6: our close answered, again for 3 s, then reset; a close with another number ignored; any reset ends it; its own close 5 times 1 s apart; no close when data was never acknowledged"
+  - id: H6
+    part: open-window
+    expect: "without acks 65536 to 66965 bytes in flight; segments of 1430"
+  - id: H7
+    part: hops
+    expect: "the longest segment is 1418 over two hops in both directions, and 1430 over one hop on the same lab kind"
+  - id: H8
+    part: wrap
+    expect: |
+      Numbers of the target that pass 2^32, output of an SSH command.
+      Nothing lost: all output comes.
+      One segment shortly before 2^32 lost once: its second send arrives, our
+      ack jumps past 2^32, which is below its end as a plain u32, so the target
+      sends it up to 11 times and the stream is gone.
+      One segment shortly after 2^32 lost once: an earlier ack, a large number,
+      already counts for it. It is never sent again and the output stops there
+      for good, though the stream stays open.
+      The same losses on streams far from 2^32: all output comes.
+  - id: H9
+    part: wrap-in
+    expect: "our numbers pass 2^32: the target takes the data, in order and not, and names ranges across it; the login and the output work"
+  - id: H10
+    part: unread
+    expect: |
+      The agent's client stops reading while the target prints. Once the
+      buffers between are full, the acks of the agent stand still and name one
+      range that starts at the acknowledged byte and grows. The target goes on
+      to about 69632 bytes past it. What starts further on gets no ack, is sent
+      11 times, and the target gives up; the agent hears of it with a reset to
+      its next ack, up to 10 s later. So a client that stops for a few seconds
+      under output loses the stream. One that stops shorter than that does not.
+added_after_first_runs:
+  why: "the first runs of `gap` lost frames that our node never got. The target's own capture did not have them either, and `tx-queue-drop` of its ether2 stood at 9649 beside 8103 sent packets. So U-r6-loss-place could be asked after all, and `gap`, `wrap` and `open-window` need a link that loses nothing"
+  write: "/queue/interface/set numbers=ether2 queue=ethernet-default, undone after each part that uses it (two writes for each router)"
+  outcomes:
+    - id: H11
+      part: loss
+      expect: |
+        With the queue the lab has, only-hardware-queue, a burst of segments
+        is longer than what the interface takes, and the rest counts as
+        tx-queue-drop: as many as the sends that the formula makes and the
+        target's capture does not have. With ethernet-default, a software queue
+        of 50 packets, which is more than the 46 segments that can be in
+        flight, nothing is dropped and nothing is sent again.
+    - id: H12
+      part: loss
+      after: "the first run of `loss`: ethernet-default still dropped, as the output came in segments of about 220 bytes and some 300 of them fit in flight"
+      expect: "with a pfifo queue of 2000 packets nothing is dropped and nothing is sent again. The parts that need a link without loss use that one: a row in /queue/type and one in /queue/interface, both undone"
+stop_conditions: ["a router that does not come back to the baseline", "frames of ours seen anywhere but on the lab's link", "an r6b name that exists before the lab is built"]

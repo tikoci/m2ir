@@ -1,0 +1,88 @@
+# cspell:ignore noromon retransmits srtt socketpair fcntl NONBLOCK unsync resends Mbit
+about: >-
+  What the reviewer concludes on R6b from raw evidence alone, written before the
+  author's report.yaml, leg-r6b.yaml, candidates.yaml, handoff.yaml and commit
+  messages were opened.
+not-fully-blind:
+  - "Comments in r6b.ts, streams.ts and routers.ts give some of the author's ideas; the task text names three points to look at."
+  - "The older leg-r6.yaml was read for code addresses."
+conditions: "RouterOS 7.25.3 x86 CHR on one Mac, no license installed by the lab; the peer is a script in gap, open, open-window, wrap and wrap-in"
+
+eight-ranges:
+  shown: >-
+    The router names the 8 nearest runs in an ack. With 9 gaps open for about
+    10.5 s, segments the far side had behind the 9th gap were sent 11 times and the
+    stream was reset. The control, where the far side names all runs, sent them
+    once and went on. 2 runs each.
+  who-is-who: "here the script is the receiver that names 8 and the router is the sender that gives up"
+  narrow: >-
+    The gaps themselves were at their 11th send too, 0.5 to 0.7 s earlier in their
+    last wait. The stream had at most about half a second more to live. It shows
+    that a received but unnamed segment counts as lost; it does not show streams
+    dying where the gaps would have been filled.
+  control-9-times: "gaps filled after 9 losses: the stream lives"
+
+opener:
+  connect: "5 sends about 1 s apart, then the client gets 0xfe0006 `timeout` at 5.0 s; 2 runs"
+  refused: "a reset ends the wait at once, 0xfe0006 `reset`, 2 to 3 ms; 2 runs"
+  login-without-answer: "the client still gets a link about 300 ms after, logged-in false; 2 runs"
+  receive-ahead: 69632
+  resends: "11, by the same formula as the accepting side, within 19 ms"
+  close: "5 sends 1 s apart; the far side's close is answered for 3 s, later `port gone`"
+  in-flight: "limit tested at 65536; run 1 got to 65988 (limit plus one segment), run 2 only to 58928. So one run"
+
+segment-size:
+  one-hop: 1430
+  two-hops: 1418
+  rule: "frame 1514 with MAC header in both; each pair of hops makes the header 12 longer here. 3 runs over two hops"
+  fault: "hops-one.json holds runs 1 and 2 while the script makes 3"
+
+wrap-of-2-32:
+  receiving: "all 200 lines in 4 cases, 2 files. No range that itself spans 2^32 was ever seen, so that is not tested"
+  sending:
+    nothing-lost: "2 of 2 kept runs complete"
+    lost-before-the-wrap: "1 kept run complete, 1 ended: a received segment was sent 11 times, then reset"
+    lost-after-the-wrap: "2 of 2 kept runs stop for good: the hole is not sent again, no reset"
+    far-from-the-wrap: "all complete"
+    not-kept: "the raw capture has more: before 6 of 7 ended, after 4 of 7 stopped, none 7 of 7 complete. Supports, is not evidence of the same script"
+  code: >-
+    romon 0x8057b68-0x8057b6f compares the end of the oldest segment with the ack
+    unsigned. A small ack never covers an end before 2^32 (sent until the limit). A
+    large ack covers all ends after 2^32 (dropped as acknowledged, a lost one is
+    never sent again). Both failures follow from that one comparison.
+  receiver-code: "0x8058826 subtracts and looks at the sign, so the receiving side is right across the wrap"
+  limits: "first sequence numbers were picked by the script close to 2^32. In use it needs the wrap and a loss within one window of it"
+
+unread-ssh-client:
+  shown: >-
+    With a WinBox terminal that runs /tool/romon/ssh and is not read for 3 s or 20
+    s, the agent sent no RoMON frame of any type on ether2 until it was read again:
+    2.465 and 2.296 s, 19.621 and 19.772 s. Read all the time: 0.131 and 0.141 s.
+    2 kept runs each; four more such silences of 19 s are in the capture, not kept.
+  inbound-in-that-time: "discover, hello and data for ports 3 and 4 came in and were not answered"
+  other-session: "a connect of another WinBox session left the agent only after the reading went on, 4 of 4"
+  only-romon: "frames that are not RoMON still left the agent on ether2 in that time"
+  code: >-
+    The stream's socketpair (0x8058010, type 1, no flag) is not made non-blocking:
+    the two fcntl calls of romon are for other sockets and addSocket makes none. The
+    write is 0x8058177, in the one thread that does everything. So a full buffer
+    blocks the whole process. Read from the code, not observed in the process.
+  limits:
+    - "one release, one client (/tool/romon/ssh in a WinBox terminal), one RoMON port"
+    - "no forwarded traffic was in the test, so that forwarding stops too follows from the code only"
+    - "needs more output than the buffers hold: some 30 kB and the window"
+  after: "the far side gave up after 11 sends about 9.5 s in (run 1); it then answers with resets"
+
+loss:
+  before-the-capture-point: >-
+    The target's tx-queue-drop rises by 1980, 2138 (hardware queue), 1978, 1467
+    (default), 0, 156 (queue of 2000), and the target's own capture holds only as
+    many frames as the host got. So these were lost in the sending router.
+  other-explanation: >-
+    Over a longer time the target's ether2 never sends above 1.0 Mbit/s, and up to
+    2.6 in a single second. That is the limit of a CHR without license. So the drops are that
+    limiter's, and say little of a licensed router or of hardware.
+  link-loses-too: >-
+    Without the script in the middle the other capture lacks 1, 20 and 5 frames; with
+    it 0. In the ring 252, 245 and 173 data segments are in the agent's capture and
+    213, 161 and 153 in the next router's. So part of the loss is the emulated link.

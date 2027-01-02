@@ -1,0 +1,172 @@
+{
+	"cases": [
+		{
+			"case": "numbers pass 2^32, nothing lost, run 1",
+			"first number to 2^32, bytes": 233523,
+			"connects until then": 10511,
+			"s": 6,
+			"bytes taken": 663492,
+			"lines": 6000,
+			"error": null,
+			"reset came": false
+		},
+		{
+			"case": "far from 2^32, nothing lost, run 1",
+			"first number to 2^32, bytes": null,
+			"bytes taken": 663492,
+			"lines": 6000,
+			"error": null,
+			"reset came": false
+		},
+		{
+			"case": "numbers pass 2^32, one segment shortly before it lost, run 1",
+			"first number to 2^32, bytes": 88452,
+			"connects until then": 500,
+			"s": 0,
+			"the lost one, sent times": 5,
+			"of these lost": 1,
+			"ms between": [
+				247,
+				962,
+				648,
+				1150
+			],
+			"bytes taken": 663492,
+			"lines": 6000,
+			"error": null,
+			"reset came": false
+		},
+		{
+			"case": "far from 2^32, one segment shortly before a like place lost, run 1",
+			"first number to 2^32, bytes": null,
+			"the lost one, sent times": 4,
+			"of these lost": 1,
+			"ms between": [
+				586,
+				609,
+				842
+			],
+			"bytes taken": 663492,
+			"lines": 6000,
+			"error": null,
+			"reset came": false
+		},
+		{
+			"case": "numbers pass 2^32, one segment shortly after it lost, run 1",
+			"first number to 2^32, bytes": 221860,
+			"connects until then": 10265,
+			"s": 7,
+			"the lost one, sent times": 2,
+			"of these lost": 2,
+			"ms between": [
+				776
+			],
+			"bytes taken": 222734,
+			"lines": 2116,
+			"error": null,
+			"reset came": false
+		},
+		{
+			"case": "far from 2^32, one segment shortly after a like place lost, run 1",
+			"first number to 2^32, bytes": null,
+			"the lost one, sent times": 6,
+			"of these lost": 3,
+			"ms between": [
+				1329,
+				550,
+				1700,
+				260,
+				219
+			],
+			"bytes taken": 663492,
+			"lines": 6000,
+			"error": null,
+			"reset came": false
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"writes": 4
+}

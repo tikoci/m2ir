@@ -1,0 +1,167 @@
+{
+	"cases": [
+		{
+			"case": "only-hardware-queue, run 1",
+			"tx-queue-drop of the target's ether2, more": 1980,
+			"tx-packet, more": 1417,
+			"data frames to the node in the target's capture": 1409,
+			"data frames the node got": 1409,
+			"segments": 1250,
+			"came more than once": 131,
+			"lines": 3000,
+			"error": null,
+			"s": 2.3,
+			"reset came": false
+		},
+		{
+			"case": "only-hardware-queue, run 2",
+			"tx-queue-drop of the target's ether2, more": 2138,
+			"tx-packet, more": 1178,
+			"data frames to the node in the target's capture": 1178,
+			"data frames the node got": 1178,
+			"segments": 874,
+			"came more than once": 290,
+			"lines": 3000,
+			"error": null,
+			"s": 3.1,
+			"reset came": false
+		},
+		{
+			"case": "ethernet-default, run 1",
+			"tx-queue-drop of the target's ether2, more": 1978,
+			"tx-packet, more": 1391,
+			"data frames to the node in the target's capture": 1391,
+			"data frames the node got": 1391,
+			"segments": 1253,
+			"came more than once": 123,
+			"lines": 3000,
+			"error": null,
+			"s": 2.7,
+			"reset came": false
+		},
+		{
+			"case": "ethernet-default, run 2",
+			"tx-queue-drop of the target's ether2, more": 1467,
+			"tx-packet, more": 1195,
+			"data frames to the node in the target's capture": 1195,
+			"data frames the node got": 1195,
+			"segments": 1042,
+			"came more than once": 130,
+			"lines": 3000,
+			"error": null,
+			"s": 2,
+			"reset came": false
+		},
+		{
+			"case": "r6b-long, run 1",
+			"tx-queue-drop of the target's ether2, more": 0,
+			"tx-packet, more": 2278,
+			"data frames to the node in the target's capture": 2278,
+			"data frames the node got": 2278,
+			"segments": 1074,
+			"came more than once": 297,
+			"lines": 3000,
+			"error": null,
+			"s": 3.9,
+			"reset came": false
+		},
+		{
+			"case": "r6b-long, run 2",
+			"tx-queue-drop of the target's ether2, more": 156,
+			"tx-packet, more": 2994,
+			"data frames to the node in the target's capture": 2994,
+			"data frames the node got": 2994,
+			"segments": 991,
+			"came more than once": 590,
+			"lines": 3000,
+			"error": null,
+			"s": 7.5,
+			"reset came": false
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"writes": 6
+}

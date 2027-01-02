@@ -133,7 +133,12 @@ const relay = loadYamlDoc<{
 			"not-ended-by": {
 				requests: { command: number; "sys-to": string; id: string }[];
 			};
-			"by-agent": { sweep: Limit & { "period-ms": number }; full: Limit };
+			"by-agent": {
+				sweep: Limit & {
+					"period-ms": { set: number; measured: [number, number] };
+				};
+				full: Limit;
+			};
 		};
 		"link-scope": { errno: number };
 		slots: { sessions: number };
@@ -282,17 +287,20 @@ describe("romon-relay link-end by-agent", () => {
 		expect(Math.max(...kept)).toBeLessThan(silent + 10);
 	});
 
-	test("the sweeps seen lie 1, 8, 1 and 1 periods apart", () => {
-		const period = byAgent.sweep["period-ms"];
+	test("the sweeps seen lie 3, 24, 3 and 3 periods apart", () => {
+		const { set, measured } = byAgent.sweep["period-ms"];
 		const at = checks
 			.filter((c) => c.by === "sweep" && !c.time.startsWith("computed"))
 			.map((c) => Date.parse(`2026-12-30T${c.at}Z`));
 		const gaps = at.slice(1).map((t, i) => t - (at[i] ?? 0));
-		const periods = [1, 8, 1, 1];
-		expect(gaps.length).toBe(periods.length);
-		// `at` is the first close after a sweep, some ms late: 23 ms off at most.
-		for (const [i, n] of periods.entries())
-			expect(Math.abs((gaps[i] ?? 0) - n * period)).toBeLessThan(25);
+		expect(gaps.map((g) => Math.round(g / set))).toEqual([3, 24, 3, 3]);
+		// All are threes, so this capture alone fits 180 s as well. That it is
+		// 60 s is in romon-winbox4.test.ts.
+		for (const g of gaps) {
+			const each = g / Math.round(g / set);
+			expect(each).toBeGreaterThanOrEqual(measured[0]);
+			expect(each).toBeLessThanOrEqual(measured[1]);
+		}
 	});
 
 	test("what the agent sent does not decide it", () => {

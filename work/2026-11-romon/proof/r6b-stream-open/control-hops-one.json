@@ -1,0 +1,129 @@
+{
+	"cases": [
+		{
+			"case": "100 requests, run 1",
+			"replies": 100,
+			"hops in the frames": [
+				1
+			],
+			"lab": "pair",
+			"from the agent": {
+				"longest segment": 1430,
+				"so long": 29,
+				"segments": 96,
+				"bytes": 122800
+			},
+			"from the target": {
+				"longest segment": 1036,
+				"so long": 1,
+				"segments": 68,
+				"bytes": 14800
+			}
+		},
+		{
+			"case": "100 requests, run 2",
+			"replies": 100,
+			"hops in the frames": [
+				1
+			],
+			"lab": "pair",
+			"from the agent": {
+				"longest segment": 1430,
+				"so long": 31,
+				"segments": 96,
+				"bytes": 122800
+			},
+			"from the target": {
+				"longest segment": 1430,
+				"so long": 1,
+				"segments": 80,
+				"bytes": 14800
+			}
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"writes": 8
+}

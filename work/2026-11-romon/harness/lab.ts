@@ -28,10 +28,12 @@ import {
 } from "./lab-machines.ts";
 import { CAPTURE_DIR } from "./lab-secrets.ts";
 
-export const AGENT = "romon-agent";
-export const TARGET = "romon-target";
-export const MIDDLE = "romon-middle";
-const [L1, L2, L3] = ["romon-l1", "romon-l2", "romon-l3"];
+/** Another prefix, and another M2IR_ROMON_LAB, for a second lab beside this one. */
+const PREFIX = process.env["M2IR_ROMON_PREFIX"] ?? "romon";
+export const AGENT = `${PREFIX}-agent`;
+export const TARGET = `${PREFIX}-target`;
+export const MIDDLE = `${PREFIX}-middle`;
+const [L1, L2, L3] = [`${PREFIX}-l1`, `${PREFIX}-l2`, `${PREFIX}-l3`];
 /** The links of each router, from ether2 on. */
 type Topology = Record<string, string[]>;
 const PAIR: Topology = { [AGENT]: [L1], [TARGET]: [L1] };

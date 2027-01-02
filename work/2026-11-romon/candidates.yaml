@@ -243,7 +243,7 @@ overlay:
     result: "R6: the wait is 1.5 times the smoothed round trip, doubled for each send, 1 s at most, 11 sends in all; sends on below 65536 bytes in flight; 1430 is the MTU less 70 (P-r6-resend, P-r6-ahead, P-r6-size). Short waits at first and 1 s later fit the two groups. W5: of 12631 segments sent again 27 % were within 100 ms and 47 % at about 1.0 s. The ranges in acks are promoted: profiles/romon stream ack-ranges"
   - id: O-mac-login-evicts
     claim: "a MAC login to a full agent ends only links silent for 100 s, where a TCP login ends those silent for 1.5 s"
-    sources: ["7.25.3 nova/bin/mproxy: 0x8050f60 takes 150 or 10000 jiffies, called at 0x8051c30 and 0x80531c1. The same code has the 100 sessions, the 120 s and the 180 s that W4 measured"]
+    sources: ["7.25.3 nova/bin/mproxy: 0x8050f60 takes 150 or 10000 jiffies, called at 0x8051c30 and 0x80531c1. The same code has the 100 sessions and the 120 s that W4 measured, and a sweep every 60 s (0x805102a, P-w6-sweep-60)"]
     status: candidate
     tested_by: W6
 
@@ -310,7 +310,7 @@ relay:
     status: promoted
     promoted_to: "profiles/winbox-ipc/mproxy.yaml romon-relay link-end by-client, not-ended-by and by-agent"
     tested_by: W4
-    result: "disproven for 7.25.3 by W4: REMOVEOBJ of the link's own row in the target's [13, 4], through the link, ends it, for a user with the reboot policy. Eight other requests did not. The agent sweeps every 180 s and ends links without data from the target for 120 s; a full agent ends those without for 1.5 s when somebody logs in directly. Closing the client's session ends nothing: ten links still exchanged acks minutes later (W1, W4)"
+    result: "disproven for 7.25.3 by W4: REMOVEOBJ of the link's own row in the target's [13, 4], through the link, ends it, for a user with the reboot policy. Eight other requests did not. The agent sweeps every 60 s (W6; W4 had 180 s) and ends links without data from the target for 120 s; a full agent ends those without for 1.5 s when somebody logs in directly. Closing the client's session ends nothing: ten links still exchanged acks minutes later (W1, W4)"
   - id: W-session-limit
     claim: "an agent holds 100 WinBox and Dude sessions, dead links included"
     sources: [S11, "static_recon_r01: string 'too many winbox/dude sessions'"]
@@ -475,10 +475,14 @@ cdb:
   - id: C-agent-field
     claim: "a record is a RoMON target when ROMON_AGENT (key 0x0b) is not empty; the agent's own record names itself"
     sources: ["profiles/winbox-cdb/profile.yaml"]
-    status: candidate
+    status: promoted
+    promoted_to: "profiles/winbox-cdb/profile.yaml ROMON_AGENT"
     tested_by: W6
+    result: "held, and narrower: the agent's own record may name itself or leave the key empty, both work (A, G)"
   - id: C-agent-lookup
     claim: "WinBox finds the agent's credentials by looking the agent up in its saved list"
     sources: ["S14: getRomonAgentModel, 'RoMON Agent doesn't exist'", S1]
-    status: candidate
+    status: promoted
+    promoted_to: "profiles/winbox-cdb/profile.yaml ROMON_AGENT"
     tested_by: W6
+    result: "held: the first row whose HOST is the same text, and no second one (B, C, D, F). The order of rows and the case of letters: see P-w6-lookup"

@@ -1,0 +1,94 @@
+{
+	"cases": [
+		{
+			"case": "[120] command 5",
+			"session stays": false,
+			"closed by": "target",
+			"lived s": 30.212,
+			"since agent data s": 30.017,
+			"since target data s": 30.198,
+			"closed at": 1798856203.465
+		},
+		{
+			"case": "[48, 5] GETOBJ",
+			"session stays": false,
+			"closed by": "agent",
+			"lived s": 270.717,
+			"since agent data s": 140.399,
+			"since target data s": 140.403,
+			"closed at": 1798856444.055
+		},
+		{
+			"case": "[24, 24] GETOBJ",
+			"session stays": false,
+			"closed by": "agent",
+			"lived s": 270.628,
+			"since agent data s": 140.399,
+			"since target data s": 140.403,
+			"closed at": 1798856444.055
+		},
+		{
+			"case": "all three, session stays",
+			"session stays": true,
+			"closed by": "target",
+			"lived s": 59.975,
+			"since agent data s": 30.015,
+			"since target data s": 30.019,
+			"closed at": 1798856233.483
+		},
+		{
+			"case": "all three, then a request every 20 s for 100 s",
+			"session stays": true,
+			"closed by": "target",
+			"lived s": 130.061,
+			"since agent data s": 30.013,
+			"since target data s": 30.011,
+			"closed at": 1798856303.652
+		}
+	],
+	"before": {
+		"romon": {
+			"current-id": "02:46:80:1E:64:E3",
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"secrets": ""
+		},
+		"users": [
+			"admin full",
+			"quickchr full",
+			"lab-target full",
+			"lab-target-nowinbox lab-nowinbox",
+			"lab-target-nossh lab-nossh",
+			"case-a full",
+			"case-b full",
+			"case-c full",
+			"case-d full",
+			"case-e full",
+			"case-f full",
+			"case-g full"
+		]
+	},
+	"after": {
+		"romon": {
+			"current-id": "02:46:80:1E:64:E3",
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"secrets": ""
+		},
+		"users": [
+			"admin full",
+			"quickchr full",
+			"lab-target full",
+			"lab-target-nowinbox lab-nowinbox",
+			"lab-target-nossh lab-nossh",
+			"case-a full",
+			"case-b full",
+			"case-c full",
+			"case-d full",
+			"case-e full",
+			"case-f full",
+			"case-g full"
+		]
+	},
+	"writes": 0
+}
