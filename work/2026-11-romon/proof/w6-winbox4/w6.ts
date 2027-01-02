@@ -186,9 +186,10 @@ function readCdb(path: string): Json[] {
 
 async function sample(path: string): Promise<never> {
 	const routers = [AGENT, TARGET].map(machine);
-	let last = "";
-	for (;;) {
-		const active = Object.fromEntries(
+	const write = (entry: object) =>
+		appendFileSync(path, `${JSON.stringify({ wallMs: Date.now(), ...entry })}\n`);
+	const read = async () =>
+		Object.fromEntries(
 			await Promise.all(
 				routers.map(async (r) => [
 					r.name,
@@ -199,10 +200,19 @@ async function sample(path: string): Promise<never> {
 				]),
 			),
 		);
-		const text = JSON.stringify(active);
-		if (text !== last)
-			appendFileSync(path, `${JSON.stringify({ wallMs: Date.now(), active })}\n`);
-		last = text;
+	let last = "";
+	for (;;) {
+		try {
+			const active = await read();
+			const text = JSON.stringify(active);
+			if (text !== last) write({ active });
+			last = text;
+		} catch (e) {
+			// The Mac sleeping makes a request time out: log the hole, and write the next state in full.
+			if (!(e instanceof DOMException && e.name === "TimeoutError")) throw e;
+			write({ missed: e.name });
+			last = "";
+		}
 		await Bun.sleep(1000);
 	}
 }
