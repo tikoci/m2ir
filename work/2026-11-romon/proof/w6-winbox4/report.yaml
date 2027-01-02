@@ -1,0 +1,91 @@
+# cspell:ignore noromon jiffies lldb
+complete: true
+date: 2027-01-01
+worker: coordinator, with the user at WinBox
+leg: W6-winbox4-cdb
+verdict: "COMPLETE but for three GUI cases (J, K, L), not reviewed. WinBox 4.5 finds the agent of a saved target by comparing the text in ROMON_AGENT with HOST, letter by letter, and takes the first row in the file that is equal, with its user and password and nothing else. It never asks. Besides, two rules of the relay are corrected: the agent's sweep runs every 60 s and not every 180 s, and a session or link on which the client spoke to [120], as WinBox always does, ends after 30 s without a message from the client"
+spend: { approved: "17w+0r in leg-w6.yaml, own CHRs", spent: "17w+0r: 10w for the lab, 7w for a target user per case. leftover.ts writes nothing" }
+tooling:
+  client: "WinBox 4.5 for macOS, driven by the user, through winbox4/proxy.ts with a port per case"
+  script: "w6.ts writes the lists, samples /user/active and turns the captures into the files here; leftover.ts is our own client, for what ends a link; silence.ts reads a capture of W4 again"
+  static: "WinBox 4.5 x86_64 with lldb (source-inventory S14); nova/bin/mproxy of 7.25.3 x86"
+  validation: "the /user/add command passed centrs explain; RoMON and the users read back equal to the start after every part of leftover.ts"
+coverage: "one Mac, WinBox 4.5, RouterOS 7.25.3 x86 CHRs, one hop. What WinBox showed is from the user's screenshots, which are not in the repo; what it sent is from the captures"
+predictions:
+  P1: held
+  P2: held
+  P3: "WRONG: the row first in the file, not the one with the lower id"
+  P4: held
+  P5: held
+  P6: held
+  P7: held
+  P8: held
+  P9: held
+  P10: "not run. Only the agent's own row was saved from WinBox so far"
+  P11: "not run"
+  P12: "not run, needs a network with the Mac on it"
+  P13: held
+  P14: held
+  P15: "WRONG: the query to [127, 4] does nothing of the kind"
+  P16: "held, twice"
+  P17: "WRONG: nor does the file"
+  P18: held
+  P19: held
+proven:
+  - "P-w6-connect: for a saved target WinBox logs in to the agent as `<user>+r` and sends command 2001 to [2] with the keys 4, 6, 7 and 8, key 6 true, 0.2 to 0.4 s after the TCP open (A, G; gui-sessions.jsonl)"
+  - "P-w6-lookup: the agent's row is the first one in the file whose HOST equals ROMON_AGENT. Of two rows for the agent WinBox took the first, whose user lacks the romon policy, was refused and did not try the second (B, C; 7 logins, all as that user). Without an equal row it shows `RoMON Agent doesn't exist` and opens no connection (D). `localhost:18296` is not `127.0.0.1:18296` (F). By the code the case of letters counts as well; that was not tried with an agent"
+  - "P-w6-agent-row: a row that names itself in ROMON_AGENT serves as the agent's row like one where that is empty (G against A)"
+  - "P-w6-no-prompt: with no password saved for the agent WinBox logs in all the same, is refused, and does not ask; it shows `username or password wrong` (E, 3 logins). It shows the same when the router said `not allowed` (B, C)"
+  - "P-w6-romon-policy: a login as `name+r` by a user without the romon policy is refused at the login, `std failure: not allowed (9)`. As `name` the same user gets in, and command 2001 is refused (W3)"
+  - "P-w6-target-errors: a wrong password for the target gets 0xfe0009 after 13 and 308 ms, shown as `Failed connect via RoMON wrong username or password` (H); an id that is not there gets 0xfe0006 `timeout` after 5005 ms (I)"
+  - "P-w6-list-merge: on opening a file WinBox keeps one row per HOST and LOGIN, the last in the file (X; the first list went from 17 rows to 10). HOST in upper and lower case makes two rows (Y)"
+  - "P-w6-list-ids: WinBox gave all rows new ids, 311 to 328 in the order of the file (control-lists.json). With that the first in the file is the one with the lowest id too"
+  - "P-w6-entry-order: of 18 rows WinBox saved, two have the entries after STD_ID in reverse: the one whose comment the user had changed, and X, which WinBox had merged. So a row that was changed after it was read is written in reverse"
+  - "P-w6-neighbors: the RoMON view asks [127, 4] with 0xfe0004 every second, after 0xfe000f, which gives an id for 0xfe0001. Its rows have the RoMON id at key 1 and in the path at 5, cost at 2, hops at 3, L2MTU at 4, identity at 6, version at 7, board at 9 (gui-neighbors.jsonl, compared with /tool/romon/discover)"
+  - "P-w6-close: closing a target's window ends the agent session without a logout for the link (A twice, G)"
+  - "P-w6-idle-120: a connection on which the client sent anything to [120] is closed by the router 30.0 s after the last data from the client. Links: [120] command 5 alone is enough, 30.02 s after the agent's last data; [48, 5], [24, 24], [13, 4], [127, 4], a subscription and the file `list` are not; with the client's session open it is the same, and a request every 20 s kept a link until 30.01 s after the last one (single, file, trigger). Direct sessions: 30.01 and 30.02 s, also when [120] did not know the command, and one without it was open after 45 s (direct). WinBox sends [120] command 5 in every window and the three links it left were closed by the target after 30.01 s. The reason is in the code, see leg-w6.yaml after_single"
+  - "P-w6-sweep-60: the agent looks for silent links every 60 s. A lone link opened 62 s after a sweep ended 240.03 and 240.04 s after that sweep, twice; a period of 180 s gives 360. The function that ends links older than 12000 jiffies starts itself again with 6000 (0x805102a). So a link ends 120 to 180 s after the last data from the target"
+explains:
+  - "W4's 180.011 s: links that end send logouts through the other links, and the target passes them on, so all start their 120 s at the same moment. At the second sweep after it they are some ms short of 120 s, and they go at the third. In the capture of W4 that has the sweeps no link of 2505 was silent for more than 179.98 s, where a sweep every 180 s would allow up to 300 (silence.ts, control-w4-silence.json). That the two fit does not decide it; part `period` and the code do"
+  - "W5's reading of 0x8051093 as the 180 s of the sweep: that timer belongs to a file transfer"
+for_centrs:
+  - "Write one row per address and user, and the agent's row with the same text as ROMON_AGENT, port included. Two rows for one agent are a trap: WinBox uses the first and hides why it was refused"
+  - "Save a password with the agent's row, or WinBox fails without asking"
+  - "Ask for something at least every 100 s to keep a link, as before. A link that is left behind is gone after 3 minutes at most, not 5. A client that talks to [120] has to send something every 30 s"
+unresolved:
+  - "U-w6-saved-target: what WinBox writes when a target is saved from its RoMON view (P10)"
+  - "U-w6-two-windows: a link of its own for each window (P11)"
+  - "O-mac-login-evicts (P12)"
+  - "U-w6-blank-view: the agent gave the neighbor's row every second and WinBox counted 1, but the user saw no row. Not looked into"
+  - "U-w6-120-versions: 7.25.3 only, as is all of this"
+corrections:
+  - "The first list used one target user for all cases, and WinBox kept only the last row. Cases A to G ran from a second list with a user each"
+  - "The proxy first hung up when the router refused a login. It now passes the router's words on. Logins through it and past it gave the same answers, 7 of 7, with our own client"
+  - "The sampler of /user/active stopped at 17:05 local time when the Mac slept; nothing was connected that the cases need. The clock of the captures stands still while the Mac sleeps, so their times are 1 h 40 min behind after that"
+notes:
+  - "The lists themselves hold lab passwords and stay out of the repo; control-lists.json says `saved` or `none`"
+  - "The names of cases are in w6.ts `rows`. Port 18291 is A, H and I, and the others follow from 18292 for B on"
+proposed_promotions:
+  - "profiles/winbox-cdb: how ROMON_AGENT is looked up, one row per HOST and LOGIN with the last kept, ids given anew on opening, when the reversed order is written"
+  - "profiles/winbox-ipc/mproxy.yaml: `+r` refused at the login without the romon policy; sweep period 60 s, 120 to 180 s; the 30 s after [120]; what WinBox sends"
+  - "profiles/winbox-ipc: [127, 4], the RoMON neighbor list"
+  - "candidates.yaml: C-agent-field, C-agent-lookup; the source of O-mac-login-evicts, which repeats the 180 s"
+evidence_paths:
+  - work/2026-11-romon/proof/w6-winbox4/leg-w6.yaml
+  - work/2026-11-romon/proof/w6-winbox4/control-users.json
+  - work/2026-11-romon/proof/w6-winbox4/control-lists.json
+  - work/2026-11-romon/proof/w6-winbox4/control-sessions.json
+  - work/2026-11-romon/proof/w6-winbox4/gui-sessions.jsonl
+  - work/2026-11-romon/proof/w6-winbox4/gui-neighbors.jsonl
+  - work/2026-11-romon/proof/w6-winbox4/control-trigger.json
+  - work/2026-11-romon/proof/w6-winbox4/control-file.json
+  - work/2026-11-romon/proof/w6-winbox4/control-single.json
+  - work/2026-11-romon/proof/w6-winbox4/control-direct.json
+  - work/2026-11-romon/proof/w6-winbox4/control-period.json
+  - work/2026-11-romon/proof/w6-winbox4/control-w4-silence.json
+  - work/2026-11-romon/proof/w6-winbox4/step-w6-trigger.jsonl
+  - work/2026-11-romon/proof/w6-winbox4/step-w6-file.jsonl
+  - work/2026-11-romon/proof/w6-winbox4/step-w6-single.jsonl
+  - work/2026-11-romon/proof/w6-winbox4/step-w6-direct.jsonl
+  - work/2026-11-romon/proof/w6-winbox4/step-w6-period.jsonl
+vm_state: "romon-agent and romon-target still up for cases J and K"
