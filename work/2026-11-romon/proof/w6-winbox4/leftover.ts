@@ -4,6 +4,7 @@
  *
  *   bun leftover.ts trigger   parts of what WinBox sends, then the end of each link
  *   bun leftover.ts file      the same with the file WinBox opens first
+ *   bun leftover.ts single    the other first requests one by one
  *   bun leftover.ts period    one lone link 62 s after a sweep, twice; run after trigger
  *
  * No writes. Needs the W6 lab and its target users (w6.ts users). The ends are
@@ -162,6 +163,41 @@ const FILE: Variant[] = [
 	},
 ];
 
+const FIRST = [
+	{ name: "[120] command 5", path: [120], command: 5 },
+	{ name: "[48, 5] GETOBJ", path: [48, 5], command: GETOBJ },
+	{ name: "[24, 24] GETOBJ", path: [24, 24], command: GETOBJ },
+];
+const SINGLE: Variant[] = [
+	...FIRST.map(({ name, path, command }, i) => ({
+		name,
+		user: `case-${"abc"[i]}`,
+		sends: (s: AgentSession, l: number) => ask(s, l, path, command),
+	})),
+	{
+		name: "all three, session stays",
+		user: "case-d",
+		stays: true,
+		sends: async (s, l) => {
+			for (const { path, command } of FIRST) await ask(s, l, path, command);
+		},
+	},
+	{
+		name: "all three, then a request every 20 s for 100 s",
+		user: "case-e",
+		stays: true,
+		sends: async (s, l) => {
+			for (const { path, command } of FIRST) await ask(s, l, path, command);
+			void (async () => {
+				for (let i = 0; i < 5; i++) {
+					await Bun.sleep(20_000);
+					await read(s, l, "every 20 s").catch(() => {});
+				}
+			})();
+		},
+	},
+];
+
 const variants = (list: Variant[]) => async (report: (row: Json) => void) => {
 	const c = checkpoint();
 	for (const v of list) {
@@ -212,9 +248,9 @@ async function period(report: (row: Json) => void): Promise<void> {
 	}
 }
 
-const PARTS = { trigger: variants(TRIGGER), file: variants(FILE), period };
+const PARTS = { trigger: variants(TRIGGER), file: variants(FILE), single: variants(SINGLE), period };
 const name = process.argv[2] as keyof typeof PARTS;
-if (!PARTS[name]) throw new Error("usage: leftover.ts trigger|file|period");
+if (!PARTS[name]) throw new Error("usage: leftover.ts trigger|file|single|period");
 await runPart({
 	dir: import.meta.dir,
 	leg: "w6",
