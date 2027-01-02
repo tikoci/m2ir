@@ -51,4 +51,7 @@ after_single:
   - "P18 held. nova/bin/mproxy of 7.25.3 has the reason. At 0x8050b5a a message whose first SYS_TO number is 120 makes the connection call 0x804faa8, which prints `ENABLING keepalive` and sets a flag. With the flag each read that brings data (0x804fe05) starts a timer of 3000 jiffies, 30 s (0x804fa7a). Nothing there looks at the command or at RoMON"
   - "the same file has the sweep: 0x805102a ends links older than 12000 jiffies and starts itself again with 6000, 60 s (0x8051057). The 18000 at 0x8051093, which W5 took for the sweep, is a file timeout (`file ... timeout, ... bytes completed`, 0x80535e4)"
   - { id: P19, part: direct, expect: "from the code: a direct WinBox session that sent anything to [120] is closed by the router after 30 s without a message from the client, whatever the command; one that did not stays" }
+before_unread_relay:
+  - { id: P20, part: unread-relay, expect: "from the code: once the buffers between agent and client are full, a client that goes on asking over its link and does not read stops all RoMON of the agent, as an unread /tool/romon/ssh does; another client's link gets no answer until it is read again. The agent's own WinBox goes on" }
+  - { id: P21, part: unread-relay, expect: "a terminal on the link that is not acknowledged does not, as the target holds its output back after 12 kB" }
 stop_conditions: ["a password in anything the proxy or w6.ts writes", "WinBox connects to anything but the ports of the proxy"]
