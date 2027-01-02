@@ -28,8 +28,8 @@ git_status: "W6 and R6b evidence, review, corrections, promotion, fixtures, test
 dirty_files: []
 slices:
   done: [R0-harvest-static-plan, R0.1-relay-first-revision, S0, A-B-startup, L0-lab, W1-open-link, R1-header-census, R2-discover-tlv, pilot-blind-review, D-pilot, W2-routing, R3-secrets-discrimination, W2-R3-blind-review, W2-R3-promotion, W3-failures, R3-open-cases, W3-blind-review, W3-promotion, W4-lifetime, W4-blind-review, W4-promotion, T1-terminal, T1-blind-review, T1-promotion, W5-terminal-via-relay, W5-blind-review, W5-promotion, S1-romon-ssh, R5-ping-echo, S1-R5-blind-review, S1-R5-promotion, R4-forwarding-multihop, R4-blind-review, R4-promotion, R6-stream-engine, R6-blind-review, R6-promotion, R6b-stream-open, W6-winbox4-cdb, W6-R6b-blind-review, W6-R6b-promotion]
-  in_progress: [W6-gui-cases-J-K-L]
-  queued: [unread-relay-link, R7-ssh-stream, version-reruns, G-consumer-gate]
+  in_progress: [W6-gui-case-J]
+  queued: [R7-ssh-stream, version-reruns, G-consumer-gate]
   retired: "R8 (WinBox agent) became track W; R9 (promotion) became D-pilot plus per-batch promotion in E"
 r0_record:
   complete: true
@@ -103,7 +103,7 @@ budgets_approved_vs_spent:
   R6-stream-engine: {approved: "none set, own CHRs", spent: "70w+0r on six labs, 60w of them the setup", result: "resend, limits, close, reset, segment size, pieces; proof/r6-stream/report.yaml"}
   R6-review-and-promotion: {approved: "0w+0r", spent: "0w+0r", result: "accepted with corrections; proof/r6-reviewer"}
   R6b-stream-open: {approved: "60w in leg-r6b.yaml, own CHRs", spent: "about 186w+0r on two labs of its own", result: "OVER BUDGET, runs that were not kept; the router as opener, two hops, 2^32, the unread ssh client, where frames are lost; proof/r6b-stream-open/report.yaml"}
-  W6-winbox4-cdb: {approved: "17w+0r, own CHRs", spent: "17w+0r", result: "how WinBox 4.5 finds the agent, the sweep of 60 s and not 180, the 30 s after [120]; cases J, K and L not run; proof/w6-winbox4/report.yaml"}
+  W6-winbox4-cdb: {approved: "17w+0r, own CHRs", spent: "17w+0r", result: "how WinBox 4.5 finds the agent, the sweep of 60 s and not 180, the 30 s after [120]; cases J and L open; proof/w6-winbox4/report.yaml"}
   W6-R6b-review-and-promotion: {approved: "0w+0r", spent: "0w+0r", result: "both accepted with corrections; proof/w6-r6b-reviewer"}
   PR29-coderabbit-order: {approved: "none set, own CHRs", spent: "14w+0r", result: "r3.ts and w2.ts, shortened, with and without a final read-back that fails: only failed-* files when it does"}
   TOTAL: {approved: "695w+1r", spent: "709w+2r", note: "up to R3, without the three reruns"}
@@ -238,6 +238,6 @@ since_r01:
   - "Write gate (user, 2026-12-29): CHRs this track creates are test routers and need no write approval. Approval-free requires a live match on both name and quickchr createdAt against lab.machines; without that match (real hardware, another project's quickchr machine, or a reused name) a write needs a per-leg yes. This replaces the per-leg yes for every write leg in R0 and the first R0.1 commit; the since_r0 note above predates it."
   - "PR #17 codex review (gpt-6.2-sol, high) on 087d27c: credential-safe M2 record shape and a redaction check; ownership recorded by name + createdAt; checkpoint survives squash merge (PR title carries the label); B made offline with live checks moved to C; D scoped to the pilot; Rosetta changelog query fixed (description column; 0.12.0 gone); generated Rosetta output moved to rosetta-inventory.yaml; drop-one replay scoped; #26 gate uses its full done-when; grawity variants, tik4net scope, Rustbox tests, centrs #736 and unicast destinations recorded in source-inventory.yaml."
   - "PR #17 review: wire-identical wording replaced by static similarity; resume check moved from a SHA to the checkpoint label."
-next_action: "The lab of W6 is still up (lab.machines). Wait for the user with the WinBox cases J and K, or their word to skip them, and take the files of ~/Downloads/m2ir-w6 away after. Then try on that lab whether a relay link that its client does not read holds up the agent (U-r6b-unread-relay), take the lab down and empty lab.machines, and have the PR reviewed by CodeRabbit and codex. After that version-reruns. A licensed router or hardware would show how much of the trouble with fast output comes from the 1 Mbit/s of the free CHR license."
+next_action: "The lab of W6 is still up (lab.machines). Case J is open: the user saved a target in WinBox, but it is not in the file of the list. See whether it gets there, or leave J as not seen. Then take the files of ~/Downloads/m2ir-w6 away, take the lab down, empty lab.machines, and have the PR reviewed by CodeRabbit and codex. After that version-reruns. A licensed router or hardware would show how much of the trouble with fast output comes from the 1 Mbit/s of the free CHR license."
 # Historical (R0). Superseded by next_action above; kept as the record.
 next_action_r0: "SUPERSEDED. R0 checkpoint is committed and pushed. Before A-B-startup: fold the since_r0 winbox leads into the candidate ledger (read work/2026-11-jg-descriptors/README.md and work/2026-11-winbox-attributes/handoff.yaml for RoMON-relevant findings), re-check the repo test/lint baseline (no longer 407/0; winbox-attributes recorded 421/0, jg-descriptors 625/0), then run A-B-startup (inventory generation, candidate ledger, harness skeleton, static entry-point pass). Live legs (R1+) are unblocked by sequencing but each needs the user's per-leg yes in that session."

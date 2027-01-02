@@ -551,16 +551,28 @@ romon-relay:
       - source: sample
         ref: "work/2026-11-romon/proof/w4-lifetime/control-limit.json, and control-rerun.json and control-rerun-2.json beside it"
 
+  client-not-reading: |
+    The agent ends the session of a client that lets too much lie unread, and
+    its RoMON goes on: other clients' links got every answer meanwhile. With
+    some 1 Mbit/s coming over the link that was 13.6 s after the client stopped
+    reading, twice. A terminal on the link that is not acknowledged does not
+    get so far, as the target holds its output back. Unlike /tool/romon/ssh,
+    see profiles/romon stream `unread-client`. Measured on 7.25.3 in
+    work/2026-11-romon/proof/w6-winbox4/control-unread-relay.json.
+
   # WinBox 4.5 for macOS, from its own traffic. How it finds the agent's row
   # in its saved list: profiles/winbox-cdb ROMON_AGENT.
   winbox-client:
     agent-login: "name+r"
     connect-keys: [0x000004, 0x000006, 0x000007, 0x000008]
     key-6: true
+    windows: "each has a session with the agent and a link of its own, also to one target; the others go on when one is closed"
     closing-a-window: "it ends its session with the agent and sends nothing to end the link; `idle-after-120` does that"
     evidence:
       - source: sample
         ref: "fixtures/winbox-ipc/7.25.3-romon-winbox4.jsonl, kinds agent-login and connect"
+      - source: sample
+        ref: "work/2026-11-romon/proof/w6-winbox4/gui-windows.json"
 
   target-view: |
     The target lists each link that logged in, and no other, as a WinBox

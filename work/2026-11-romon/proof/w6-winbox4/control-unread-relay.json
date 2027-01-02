@@ -1,0 +1,217 @@
+{
+	"cases": [
+		{
+			"case": "requests, read for 20 s, run 1",
+			"bytes read before": 559,
+			"the agent ended that connection at s": null,
+			"and after it was read again": null,
+			"stopped reading at s": null,
+			"read again at s": null,
+			"requests sent": 1800,
+			"the longest the agent sent no RoMON frame, s": 0.5,
+			"which began at about s": 2.5,
+			"another client's link, in that time": {
+				"asked": 20,
+				"no answer in 3 s": 0,
+				"the first of those, s": null
+			},
+			"another client's link, after": {
+				"asked": 8,
+				"no answer in 3 s": 0,
+				"the first of those, s": null
+			},
+			"the agent itself, in that time": {
+				"asked": 20,
+				"no answer in 3 s": 0,
+				"the first of those, s": null
+			},
+			"the link that was not read, after": "router-error"
+		},
+		{
+			"case": "requests, not read for 25 s, run 1",
+			"bytes read before": 559,
+			"the agent ended that connection at s": {
+				"at": 16.6,
+				"how": "BrokenPipeError"
+			},
+			"and after it was read again": "BrokenPipeError",
+			"stopped reading at s": 3,
+			"read again at s": 28,
+			"requests sent": 2250,
+			"the longest the agent sent no RoMON frame, s": 0.5,
+			"which began at about s": 36.6,
+			"another client's link, in that time": {
+				"asked": 25,
+				"no answer in 3 s": 0,
+				"the first of those, s": null
+			},
+			"another client's link, after": {
+				"asked": 8,
+				"no answer in 3 s": 0,
+				"the first of those, s": null
+			},
+			"the agent itself, in that time": {
+				"asked": 25,
+				"no answer in 3 s": 0,
+				"the first of those, s": null
+			},
+			"the link that was not read, after": "timeout"
+		},
+		{
+			"case": "terminal, not read for 15 s, run 1",
+			"bytes read before": 4725,
+			"the agent ended that connection at s": null,
+			"and after it was read again": null,
+			"stopped reading at s": 3,
+			"read again at s": 18,
+			"requests sent": 0,
+			"the longest the agent sent no RoMON frame, s": 0.5,
+			"which began at about s": 6.1,
+			"another client's link, in that time": {
+				"asked": 15,
+				"no answer in 3 s": 0,
+				"the first of those, s": null
+			},
+			"another client's link, after": {
+				"asked": 8,
+				"no answer in 3 s": 0,
+				"the first of those, s": null
+			},
+			"the agent itself, in that time": {
+				"asked": 15,
+				"no answer in 3 s": 0,
+				"the first of those, s": null
+			},
+			"the link that was not read, after": "ok"
+		},
+		{
+			"case": "requests, read for 20 s, run 2",
+			"bytes read before": 559,
+			"the agent ended that connection at s": null,
+			"and after it was read again": null,
+			"stopped reading at s": null,
+			"read again at s": null,
+			"requests sent": 1799,
+			"the longest the agent sent no RoMON frame, s": 0.5,
+			"which began at about s": 24.3,
+			"another client's link, in that time": {
+				"asked": 20,
+				"no answer in 3 s": 0,
+				"the first of those, s": null
+			},
+			"another client's link, after": {
+				"asked": 8,
+				"no answer in 3 s": 0,
+				"the first of those, s": null
+			},
+			"the agent itself, in that time": {
+				"asked": 20,
+				"no answer in 3 s": 0,
+				"the first of those, s": null
+			},
+			"the link that was not read, after": "router-error"
+		},
+		{
+			"case": "requests, not read for 25 s, run 2",
+			"bytes read before": 559,
+			"the agent ended that connection at s": {
+				"at": 16.6,
+				"how": "BrokenPipeError"
+			},
+			"and after it was read again": "BrokenPipeError",
+			"stopped reading at s": 3,
+			"read again at s": 28,
+			"requests sent": 2249,
+			"the longest the agent sent no RoMON frame, s": 0.5,
+			"which began at about s": 1.3,
+			"another client's link, in that time": {
+				"asked": 25,
+				"no answer in 3 s": 0,
+				"the first of those, s": null
+			},
+			"another client's link, after": {
+				"asked": 8,
+				"no answer in 3 s": 0,
+				"the first of those, s": null
+			},
+			"the agent itself, in that time": {
+				"asked": 25,
+				"no answer in 3 s": 0,
+				"the first of those, s": null
+			},
+			"the link that was not read, after": "timeout"
+		},
+		{
+			"case": "terminal, not read for 15 s, run 2",
+			"bytes read before": 2807,
+			"the agent ended that connection at s": null,
+			"and after it was read again": null,
+			"stopped reading at s": 3,
+			"read again at s": 18,
+			"requests sent": 0,
+			"the longest the agent sent no RoMON frame, s": 0.5,
+			"which began at about s": 8.4,
+			"another client's link, in that time": {
+				"asked": 15,
+				"no answer in 3 s": 0,
+				"the first of those, s": null
+			},
+			"another client's link, after": {
+				"asked": 8,
+				"no answer in 3 s": 0,
+				"the first of those, s": null
+			},
+			"the agent itself, in that time": {
+				"asked": 15,
+				"no answer in 3 s": 0,
+				"the first of those, s": null
+			},
+			"the link that was not read, after": "ok"
+		}
+	],
+	"before": {
+		"romon": {
+			"current-id": "02:46:80:1E:64:E3",
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"secrets": ""
+		},
+		"users": [
+			"admin full",
+			"quickchr full",
+			"lab-target full",
+			"lab-target-nowinbox lab-nowinbox",
+			"lab-target-nossh lab-nossh",
+			"case-a full",
+			"case-b full",
+			"case-c full",
+			"case-d full",
+			"case-e full",
+			"case-f full",
+			"case-g full"
+		]
+	},
+	"after": {
+		"romon": {
+			"current-id": "02:46:80:1E:64:E3",
+			"enabled": "true",
+			"id": "00:00:00:00:00:00",
+			"secrets": ""
+		},
+		"users": [
+			"admin full",
+			"quickchr full",
+			"lab-target full",
+			"lab-target-nowinbox lab-nowinbox",
+			"lab-target-nossh lab-nossh",
+			"case-a full",
+			"case-b full",
+			"case-c full",
+			"case-d full",
+			"case-e full",
+			"case-f full",
+			"case-g full"
+		]
+	},
+	"writes": 0
+}

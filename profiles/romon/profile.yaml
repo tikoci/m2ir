@@ -693,8 +693,9 @@ stream:
     discover, no connect for another client, until it was read again. Measured
     for pauses of 3 and 20 s, twice each, on one RoMON port with a WinBox
     terminal. After 20 s the stream was lost as well. By the code the process
-    waits in a write, so forwarding for others should stop too, and a relay
-    link that is not read should do the same; neither was tried.
+    waits in a write, so forwarding for others should stop too; not tried. A
+    WinBox relay link that its client does not read does not do this, see
+    profiles/winbox-ipc/mproxy.yaml romon-relay `client-not-reading`.
   # A router that no longer has the stream answers in one of two ways: one that
   # was asked with a reset, one that opened it with port-gone.
   reset: |
@@ -765,7 +766,6 @@ stream:
 open-questions:
   - "Which MTU of an interface a-mtu and b-mtu are, and why they turn 0. Next: hardware, or an interface with a settable L2MTU."
   - "How much is lost under fast output without the 1 Mbit/s limit of the free CHR license, which our routers had: their queue dropped the frames. Next: a licensed router or hardware."
-  - "Whether a relay link that its WinBox client does not read holds up the agent too, see stream unread-client."
   - "Byte 2 of the version record. Next: the 7.26rc4 rerun."
   - "Three hops or more in data: the code treats them as it does one and two. Next: a longer lab, if a consumer needs it."
   - "Which of two ways with equal costs is taken, and who sends record 2. Next: version-reruns."

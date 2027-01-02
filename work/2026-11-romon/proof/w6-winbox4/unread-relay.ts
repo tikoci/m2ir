@@ -39,10 +39,13 @@ async function pausable() {
 	const port = Number((await lines.read()).value);
 	return {
 		machine: { ...agent, winbox: port } as Machine,
-		say: async (word: "pause" | "resume") => {
+		say: async (word: "pause" | "resume" | "state") => {
 			p.stdin.write(`${word}\n`);
 			p.stdin.flush();
-			return String((await lines.read()).value).trim();
+			return JSON.parse(String((await lines.read()).value)) as {
+				bytes: number;
+				ended: { at: number; how: string } | null;
+			};
 		},
 		stop: () => p.kill(),
 	};
@@ -97,7 +100,7 @@ async function once(report: (row: Json) => void, load: Load, stops: boolean, sec
 		const stopLink = watch(() => read(beside, own, "beside"), t0);
 		const stopAgent = watch(() => beside.request(IDENTITY, GET, [], { timeoutMs: 3000 }), t0);
 		await Bun.sleep(3000);
-		const before = stops ? await via.say("pause") : null;
+		const before = await via.say(stops ? "pause" : "state");
 		const paused = Date.now() - t0;
 		let sent = 0;
 		const asker = (async () => {
@@ -116,8 +119,8 @@ async function once(report: (row: Json) => void, load: Load, stops: boolean, sec
 		asking = false;
 		await asker;
 		const resumed = Date.now() - t0;
-		if (stops) await via.say("resume");
-		await Bun.sleep(12_000);
+		const atEnd = await via.say(stops ? "resume" : "state");
+		await Bun.sleep(8000);
 		const [onLink, onAgent] = await Promise.all([stopLink(), stopAgent()]);
 		const after = await read(s, link, "after").catch((e: Error) => ({ status: e.message }));
 		const nic = Buffer.from(agent.nic.replaceAll(":", ""), "hex");
@@ -134,7 +137,11 @@ async function once(report: (row: Json) => void, load: Load, stops: boolean, sec
 		);
 		report({
 			case: `${load}, ${stops ? `not read for ${seconds} s` : `read for ${seconds} s`}, run ${run}`,
-			"bytes read before": before,
+			"bytes read before": before.bytes,
+			"the agent ended that connection at s": atEnd.ended
+				? { at: s1(atEnd.ended.at * 1000 - t0), how: atEnd.ended.how }
+				: null,
+			"and after it was read again": (await via.say("state")).ended?.how ?? null,
 			"stopped reading at s": stops ? s1(paused) : null,
 			"read again at s": stops ? s1(resumed) : null,
 			"requests sent": sent,
@@ -152,6 +159,7 @@ async function once(report: (row: Json) => void, load: Load, stops: boolean, sec
 }
 
 const runs = Number(process.argv[2] ?? 2);
+const only = process.argv[3];
 await runPart({
 	dir: import.meta.dir,
 	leg: "w6",
@@ -165,9 +173,12 @@ await runPart({
 	}),
 	body: async (report) => {
 		for (let run = 1; run <= runs; run++) {
-			await once(report, "requests", false, 20, run);
-			await once(report, "requests", true, 45, run);
-			await once(report, "terminal", true, 15, run);
+			for (const [load, stops, seconds] of [
+				["requests", false, 20],
+				["requests", true, 25],
+				["terminal", true, 15],
+			] as const)
+				if (!only || only === `${load}-${stops ? "unread" : "read"}`) await once(report, load, stops, seconds, run);
 		}
 	},
 });

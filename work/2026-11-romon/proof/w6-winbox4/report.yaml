@@ -3,11 +3,11 @@ complete: true
 date: 2027-01-01
 worker: coordinator, with the user at WinBox
 leg: W6-winbox4-cdb
-verdict: "COMPLETE but for three GUI cases (J, K, L), reviewed blind together with R6b and accepted with corrections (proof/w6-r6b-reviewer). WinBox 4.5 finds the agent of a saved target by comparing the text in ROMON_AGENT with HOST, letter by letter, and takes the first row that is equal, with its user and password and nothing else. It never asks. Besides, two rules of the relay are corrected: the agent's sweep runs every 60 s and not every 180 s, and a session or link on which the client spoke to [120], as WinBox always does, ends after 30 s without a message from the client"
+verdict: "COMPLETE but for two GUI cases (J, L), reviewed blind together with R6b and accepted with corrections (proof/w6-r6b-reviewer). WinBox 4.5 finds the agent of a saved target by comparing the text in ROMON_AGENT with HOST, letter by letter, and takes the first row that is equal, with its user and password and nothing else. It never asks. Besides, two rules of the relay are corrected: the agent's sweep runs every 60 s and not every 180 s, and a session or link on which the client spoke to [120], as WinBox always does, ends after 30 s without a message from the client"
 spend: { approved: "17w+0r in leg-w6.yaml, own CHRs", spent: "17w+0r: 10w for the lab, 7w for a target user per case. leftover.ts writes nothing" }
 tooling:
   client: "WinBox 4.5 for macOS, driven by the user, through winbox4/proxy.ts with a port per case"
-  script: "w6.ts writes the lists, samples /user/active and turns the captures into the files here; leftover.ts is our own client, for what ends a link; silence.ts reads a capture of W4 again"
+  script: "w6.ts writes the lists, samples /user/active and turns the captures into the files here; leftover.ts is our own client, for what ends a link; silence.ts reads a capture of W4 again; unread-relay.ts with pausable.py is a client that does not read"
   static: "WinBox 4.5 x86_64 with lldb (source-inventory S14); nova/bin/mproxy of 7.25.3 x86"
   validation: "the /user/add command passed centrs explain; RoMON and the users read back equal to the start after every part of leftover.ts"
 coverage: "one Mac, WinBox 4.5, RouterOS 7.25.3 x86 CHRs, one hop. What WinBox showed is from the user's screenshots, which are not in the repo; what it sent is from the captures"
@@ -21,8 +21,8 @@ predictions:
   P7: held
   P8: held
   P9: held
-  P10: "not run. Only the agent's own row was saved from WinBox so far"
-  P11: "not run"
+  P10: "open. The user saved a target, but it is not in the file of the list"
+  P11: held
   P12: "not run, needs a network with the Mac on it"
   P13: held
   P14: held
@@ -31,6 +31,8 @@ predictions:
   P17: "WRONG: nor does the file"
   P18: held
   P19: held
+  P20: "WRONG: the agent ends the session of the client that does not read, and its RoMON goes on"
+  P21: held
 proven:
   - "P-w6-connect: for a saved target WinBox logs in to the agent as `<user>+r` and sends command 2001 to [2] with the keys 4, 6, 7 and 8, key 6 true, 0.2 to 0.4 s after the TCP open (A, G; gui-sessions.jsonl)"
   - "P-w6-lookup: the agent's row is the first one in WinBox's own order whose HOST equals ROMON_AGENT. After a file is opened that is the order of the file, as the rows get new ids in it; a row added later was not tried. Of two rows for the agent WinBox took the first, whose user lacks the romon policy, was refused and did not try the second (B, C; 7 logins, all as that user). That the user does not count in the choice is from the code. Without an equal row it shows `RoMON Agent doesn't exist` and opens no connection (D). `localhost:18296` is not `127.0.0.1:18296` (F). By the code the case of letters counts as well; that was not tried with an agent"
@@ -43,7 +45,9 @@ proven:
   - "P-w6-entry-order: of 18 rows WinBox saved, two have the entries after STD_ID in reverse: the one whose comment the user had changed, and X, which WinBox had merged. That the change is the reason is a guess from two rows"
   - "P-w6-neighbors: the RoMON view asks [127, 4] with 0xfe0004 every second, after 0xfe000f, which gives an id for 0xfe0001. Its rows have the RoMON id at key 1 and in the path at 5, cost at 2, hops at 3, L2MTU at 4, identity at 6, version at 7, board at 9, and at 0x0a a number that grows by one a second and fits the target's uptime; 8 is a bool of unknown meaning (gui-neighbors.jsonl, compared with /tool/romon/discover)"
   - "P-w6-close: closing a target's window ends the agent session without a logout for the link (A twice, G)"
+  - "P-w6-windows: with `open in new` each window to one target has a TCP session and a link of its own. After one window had closed the others still got answers, 18, 14 and 4 messages until they closed too, 2 to 6 s later. 31 s after the last had closed, all sessions were gone from the target (K, three windows; gui-windows.json)"
   - "P-w6-idle-120: a connection on which the client sent anything to [120] is closed by the router 30.0 s after the last message that reaches it on that connection. Logouts of other links that the agent passes on count, so one link of WinBox lived 76.5 s after WinBox had closed. Only command 5 and GETOBJ were sent to [120]; that any message does is from the code. Links: [120] command 5 alone is enough, 30.02 s after the agent's last data; [48, 5], [24, 24], [13, 4], [127, 4], a subscription and the file `list` are not; with the client's session open it is the same, and a request every 20 s kept a link until 30.01 s after the last one (single, file, trigger). Direct sessions: 30.01 and 30.02 s, also when [120] did not know the command, and one without it was open after 45 s (direct, one run each). WinBox sends [120] command 5 in every window and the three links it left were closed by the target after 30.01 s. The reason is in the code, see leg-w6.yaml after_single"
+  - "P-w6-unread-relay: a WinBox client that does not read what its relay link brings does not stop the agent's RoMON. With 90 requests a second for the target's user list and nothing read, the agent ended that client's own session 13.6 s after the reading stopped, in both kept runs, and in two before them at the same time by the agent's log or the script. Another client's link and the agent itself answered each second all the while, and the agent was never without a RoMON frame for more than 0.5 s. A client that read all of it kept its session. An unacknowledged terminal on the link, not read for 15 s, did no harm, and the link worked after it (control-unread-relay.json; two runs of each)"
   - "P-w6-sweep-60: the agent looks for silent links every 60 s. A lone link opened 62 s after a sweep ended 240.03 and 240.04 s after that sweep, twice; a period of 180 s gives 360. The function that ends links older than 12000 jiffies starts itself again with 6000 (0x805102a). Six gaps between sweeps in the capture are 3, 4 or 5 periods. So a link ends 120 to 180 s after the last new data from the target, if nothing ends it before"
 explains:
   - "W4's 180.011 s: links that end send logouts through the other links, and the target passes them on, so all start their 120 s at the same moment. At the second sweep after it they are some ms short of 120 s, and they go at the third. In the capture of W4 that has the sweeps no link of 2505 was silent for more than 179.98 s, where a sweep every 180 s would allow up to 300 (silence.ts, control-w4-silence.json). That the two fit does not decide it; part `period` and the code do"
@@ -53,12 +57,14 @@ for_centrs:
   - "Save a password with the agent's row, or WinBox fails without asking"
   - "Ask for something at least every 100 s to keep a link, as before. A link that is left behind goes 2 to 3 minutes after the target last sent something on it, not 2 to 5. Each logout of another link that is passed on starts that again, so on a busy agent there is no upper limit: 271 s and 333 s were seen here. A client that talks to [120] has to send something every 30 s"
 unresolved:
-  - "U-w6-saved-target: what WinBox writes when a target is saved from its RoMON view (P10)"
-  - "U-w6-two-windows: a link of its own for each window (P11)"
+  - "U-w6-flood-link: in both runs in which the client read everything the flooded link itself was gone after some 20 s, with 1399 and 1553 of 1800 requests answered; later messages to it got 0xfe0002. R6 saw streams end under fast output on these routers, which send 1 Mbit/s at most. We did not look up how these ended"
+  - "U-w6-unread-limit: how much the agent holds for a client before it ends the session. At 1 Mbit/s at most 1.7 MB came in the 13.6 s, and part of that lay in buffers outside the router"
+  - "U-w6-saved-target: what WinBox writes when a target is saved from its RoMON view (P10). The user saved one, but the file of the list had not changed since before that, so the row was not seen"
   - "O-mac-login-evicts (P12)"
-  - "U-w6-blank-view: the agent gave the neighbor's row every second and WinBox counted 1, but the user saw no row, in three sessions. 75 answers with the row in the last. That our proxy is the reason is not ruled out"
+  - "U-w6-blank-view: the agent gave the neighbor's row every second and the foot of WinBox's list said 1, but the user saw no row, in three sessions through the proxy, 75 answers with the row in the last. So it was without the proxy, connected to the agent's own port. The number is the count of rows: on the Saved tab it was 10 with ten rows. So WinBox 4.5 has the row and does not draw it; why is not known"
   - "U-w6-120-versions: 7.25.3 only, as is all of this"
 corrections:
+  - "K (P11) and the unread relay (P20, P21) were run after the blind review, which does not cover them"
   - "Blind review (fresh-context subagent, user yes on 2027-01-01): ACCEPT WITH CORRECTIONS, proof/w6-r6b-reviewer, kept as written. One sentence was wrong, that a link left behind is gone after 3 minutes at most; our own control-single.json has two that lived 271 s. Ten statements were wider than the evidence and now say what they rest on. The reviewer read the sweep and [120] in the code on their own and found the same"
   - "The first list used one target user for all cases, and WinBox kept only the last row. Cases A to G ran from a second list with a user each"
   - "The proxy first hung up when the router refused a login. It now passes the router's words on. Logins through it and past it gave the same answers, 7 of 7, with our own client"
@@ -82,15 +88,17 @@ evidence_paths:
   - work/2026-11-romon/proof/w6-winbox4/control-sessions.json
   - work/2026-11-romon/proof/w6-winbox4/gui-sessions.jsonl
   - work/2026-11-romon/proof/w6-winbox4/gui-neighbors.jsonl
+  - work/2026-11-romon/proof/w6-winbox4/gui-windows.json
   - work/2026-11-romon/proof/w6-winbox4/control-trigger.json
   - work/2026-11-romon/proof/w6-winbox4/control-file.json
   - work/2026-11-romon/proof/w6-winbox4/control-single.json
   - work/2026-11-romon/proof/w6-winbox4/control-direct.json
   - work/2026-11-romon/proof/w6-winbox4/control-period.json
+  - work/2026-11-romon/proof/w6-winbox4/control-unread-relay.json
   - work/2026-11-romon/proof/w6-winbox4/control-w4-silence.json
   - work/2026-11-romon/proof/w6-winbox4/step-w6-trigger.jsonl
   - work/2026-11-romon/proof/w6-winbox4/step-w6-file.jsonl
   - work/2026-11-romon/proof/w6-winbox4/step-w6-single.jsonl
   - work/2026-11-romon/proof/w6-winbox4/step-w6-direct.jsonl
   - work/2026-11-romon/proof/w6-winbox4/step-w6-period.jsonl
-vm_state: "romon-agent and romon-target still up for cases J and K"
+vm_state: "romon-agent and romon-target still up for case J"

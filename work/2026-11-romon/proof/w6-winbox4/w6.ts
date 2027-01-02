@@ -5,6 +5,7 @@
  *   bun w6.ts users <file>     add a user per case on the target, log the writes
  *   bun w6.ts files <file>     write the saved list WinBox opens
  *   bun w6.ts evidence <dir>   the GUI cases for the repo, from the transcripts
+ *   bun w6.ts windows <dir>    the two windows of case K, the same way
  *   bun w6.ts sample <file>    log changes of /user/active on both routers
  *   bun w6.ts summary <dir>    one line per event of <dir>/capture.jsonl
  *   bun w6.ts cdb <file>       the records of a saved list, without passwords
@@ -408,8 +409,57 @@ function evidence(transcripts: string): void {
 /** The session in which the user opened the neighbor list, second list. */
 const NEIGHBORS_CONN = 18;
 
+/** The sessions of case K, second list. */
+const WINDOW_CONNS = [19, 20, 21];
+/** What each window got after another one had closed, and when the links went. */
+function windows(transcripts: string): void {
+	const lines = linesOf(join(transcripts, "w6-2", "capture.jsonl"));
+	const start = lines.find((l) => l.conn === WINDOW_CONNS[0]) as Line;
+	const s = (l: Line) => Math.round(l.tMs - start.tMs) / 1000;
+	const own = WINDOW_CONNS.map((c) => lines.filter((l) => l.conn === c));
+	const closes = own.map((w) => w.find((l) => l.event === "close") as Line);
+	const active = linesOf(join(transcripts, "w6", "active.jsonl")) as unknown as {
+		wallMs: number;
+		active?: Record<string, string[]>;
+	}[];
+	const last = Math.max(...closes.map((l) => l.wallMs));
+	const gone = active.find((a) => a.wallMs >= last && a.active?.[TARGET]?.length === 0);
+	writeFileSync(
+		join(import.meta.dir, "gui-windows.json"),
+		`${JSON.stringify(
+			{
+				note: "case K: three windows to one target with `open in new`; s from the first TCP open",
+				windows: own.map((w, i) => ({
+					"opened at s": s(w[0] as Line),
+					connects: w
+						.filter((l) => l.cmd === CMD_ROMON_CONNECT)
+						.map((l) => {
+							const reply = w.find(
+								(x) => x.dir === "s2c" && x.tMs >= l.tMs && entryOf(x, SYS_REQID) === l.reqId,
+							) as Line;
+							return {
+								"at s": s(l),
+								link: entryOf(reply, "0xfe0001") ?? null,
+								errno: entryOf(reply, "0xff0008") ?? null,
+							};
+						}),
+					"closed at s": s(closes[i] as Line),
+					"messages from the router after another window had closed": closes
+						.filter((c) => c !== closes[i] && c.tMs < (closes[i] as Line).tMs)
+						.map((c) => w.filter((l) => l.dir === "s2c" && l.tMs > c.tMs).length),
+				})),
+				"the target's sessions were all gone, s after the last window closed": gone
+					? Math.round((gone.wallMs - last) / 1000)
+					: null,
+			},
+			null,
+			"\t",
+		)}\n`,
+	);
+}
+
 const [cmd, path] = process.argv.slice(2);
-if (!cmd || !path) throw new Error("usage: w6.ts users|files|sample|summary|evidence|cdb <path>");
+if (!cmd || !path) throw new Error("usage: w6.ts users|files|sample|summary|evidence|windows|cdb <path>");
 if (cmd === "users") {
 	const router = machine(TARGET);
 	const writes: Json[] = [];
@@ -439,6 +489,7 @@ if (cmd === "users") {
 } else if (cmd === "sample") await sample(path);
 else if (cmd === "summary") summary(path);
 else if (cmd === "evidence") evidence(path);
+else if (cmd === "windows") windows(path);
 else if (cmd === "cdb")
 	for (const r of readCdb(path)) console.log(JSON.stringify(r));
 else throw new Error(`w6: unknown command ${cmd}`);

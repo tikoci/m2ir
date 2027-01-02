@@ -1,0 +1,57 @@
+{
+	"note": "case K: three windows to one target with `open in new`; s from the first TCP open",
+	"windows": [
+		{
+			"opened at s": 0,
+			"connects": [
+				{
+					"at s": 0.176,
+					"link": 12038,
+					"errno": null
+				}
+			],
+			"closed at s": 72.487,
+			"messages from the router after another window had closed": [
+				14,
+				18
+			]
+		},
+		{
+			"opened at s": 16.217,
+			"connects": [
+				{
+					"at s": 16.391,
+					"link": null,
+					"errno": 16646153
+				},
+				{
+					"at s": 21.25,
+					"link": null,
+					"errno": 16646153
+				},
+				{
+					"at s": 28.467,
+					"link": 13062,
+					"errno": null
+				}
+			],
+			"closed at s": 68.061,
+			"messages from the router after another window had closed": [
+				4
+			]
+		},
+		{
+			"opened at s": 50.037,
+			"connects": [
+				{
+					"at s": 50.217,
+					"link": 13574,
+					"errno": null
+				}
+			],
+			"closed at s": 66.068,
+			"messages from the router after another window had closed": []
+		}
+	],
+	"the target's sessions were all gone, s after the last window closed": 31
+}

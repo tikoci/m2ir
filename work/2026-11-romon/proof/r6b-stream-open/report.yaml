@@ -37,8 +37,8 @@ disproven:
   - "D-r6b-queue-50 (H11): that ethernet-default, 50 packets, is enough. The output came in segments of about 220 bytes, so some 300 of them are in flight"
   - "D-r6b-no-resend (H12): that nothing is sent again when nothing is dropped. 297 and 590 segments came more than once, as waiting in the long queue takes longer than the first resends"
 unresolved:
-  - "U-r6b-unread-relay: does a WinBox client that does not read its relay link stop the agent in the same way? Only /tool/romon/ssh was tried. This is the one that matters for a proxy"
-  - "U-r6b-unread-why: the review read the reason in the code: the socket pair between a stream and its client (0x8058010) is never made non-blocking, so the write at 0x8058177 holds the whole process once its buffer is full. Read, not seen at work. By it an unread relay link should do the same, see U-r6b-unread-relay. That it also stops to forward for other routers follows from the silence, but no third router was asked"
+  - "U-r6b-unread-relay: ANSWERED by W6, P-w6-unread-relay: no. The agent ends the session of a WinBox client that does not read its relay link, and its RoMON goes on"
+  - "U-r6b-unread-why: the review read the reason in the code: the socket pair between a stream and its client (0x8058010) is never made non-blocking, so the write at 0x8058177 holds the whole process once its buffer is full. Read, not seen at work. By it an unread relay link could do the same, but it does not (W6): its reader in the router is mproxy, which goes on reading. That it also stops to forward for other routers follows from the silence, but no third router was asked"
   - "U-r6b-wrap-rate: how often a wrap hurts in use. By chance a stream that carries 10 MB one way passes 2^32 in 1 of 430, and then a loss must fall close to it"
   - "U-r6b-flood-close: with 300 requests at once the streams of `open-window` ended in a close after some 2.4 s. We sent fewer and did not ask who closed, or why"
   - "U-r6-versions: 7.25.3 only, as R6"
