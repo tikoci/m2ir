@@ -36,4 +36,11 @@ outcomes:
   - { id: P12, case: L, expect: "on a full agent a MAC login ends only links silent for 100 s, a TCP login those silent for 1.5 s (O-mac-login-evicts). Needs a network with the Mac on it" }
   - { id: P13, case: X, expect: "written after the first list and before the second: of two rows with one address and user and two agents WinBox keeps the one that is last in the file, not the one with the higher id" }
   - { id: P14, case: Y, expect: "written with P13: an address in upper and in lower case makes two rows" }
+after_the_second_list:
+  - "the capture of the lab shows the target closing three links WinBox had left, 30.01 s after the agent's last data on them. In W4 links whose client had closed its socket stayed until the agent's sweep. So something WinBox sends makes the difference"
+  - "two sweeps of the agent lie 240.01 s apart, which W4's period of 180.011 s does not allow and one of 60.004 s does. In the captures of W4 no link was silent for more than 180.0 s, and all its sweeps fit 60.004 s as well. Links that end send logouts through the others, which starts their 120 s again, so the next end comes three periods later"
+  - "leftover.ts tries both with our own client, without writes: part `trigger` sends parts of what WinBox sends and closes; part `period` opens one lone link 62 s after a sweep, twice"
+predictions_for_leftover:
+  - { id: P15, part: trigger, expect: "the links that got 0xfe000f to [127,4] are closed by the target 30 s after the agent's last data, also with the client's session open; the links without it stay for the agent's sweep" }
+  - { id: P16, part: period, expect: "a lone link opened 62 s after a sweep ends 240 s after that sweep (60 s period), not 360 s (180 s period)" }
 stop_conditions: ["a password in anything the proxy or w6.ts writes", "WinBox connects to anything but the ports of the proxy"]
