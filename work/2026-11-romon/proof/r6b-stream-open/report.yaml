@@ -1,0 +1,115 @@
+# cspell:ignore srtt pcaps worktree resends
+complete: true
+date: 2027-01-01
+worker: fork of the coordinator, in a worktree
+leg: R6b-stream-open
+verdict: "COMPLETE, not reviewed. All six questions have an answer. Of ten predictions made before the first run six held (H1, H3, H4, H6, H7, H9), H2 and H5 in all but how a stream that is gone answers, H8 with a limit, and H10 was wrong: an agent whose ssh client is not read sends no acks with ranges, it sends nothing at all, to anyone"
+spend: { approved: "none set, own CHRs", spent: "about 186w+0r, counted by hand from the runs: the setup of two labs, 10w and 12w, and a queue put on each router and taken off again in most runs. The budget in the sheet was 60. Most of the rest was for runs that were not kept" }
+tooling:
+  script: "r6b.ts, one part per run; `bun r6b.ts <part> 2` is a second run. streams.ts has the nodes, a receiver that loses what it is told to, and OpenSSH over a stream; routers.ts has the parts without a node"
+  shape: "two nodes of ours on one wire. The agent opens a stream to the node at its end, through a relay connect, and for `open-window` a pipe joins that to a stream of the other node to the target"
+  queue: "the lab's links drop frames in a burst (`loss`), so `wrap`, `open-window`, `hops` and `unread` ran with a pfifo queue of 2000 packets on each router. `gap` prints slowly instead"
+  validation: "the two queue commands passed centrs explain. enabled, secrets, links, queues and port rows read back equal to the start after every kept part"
+coverage: "RouterOS 7.25.3, x86 CHRs, one Mac. The agent as the one that opens was asked on port 4, through a relay connect; `gap` and `wrap` on port 3 of the target; `unread` with /tool/romon/ssh in a WinBox terminal"
+proven:
+  - "P-r6b-eight: the limit of 8 ranges can end a stream by itself. Nine gaps were held open and 5 segments behind the ninth arrived, but no ack named them. They were sent 11 times like lost ones. When all was acknowledged 1.0 to 1.1 s after the eleventh send, the target answered with a reset. The gaps could not be the cause: their own eleventh send was only 0.5 to 0.7 s old. With every run named the same test at the same moment got no reset and all 112 lines came. With 8 ranges and gaps that were filled after the ninth send all came too. Two runs of each, and the same in an earlier pass (gap)"
+  - "P-r6b-eight-rare: it takes more than the limit. The unnamed data has to run out before the gaps that were sent earlier, so srtt must have fallen between them. We made that happen with acks 1 s late and then at once, and the margin was about half a second. That it ended one of the 27 streams of W5 and S1 is not shown (gap; the reason is from the code)"
+  - "P-r6b-open-connect: an agent that opens sends 5 connects with one number, 1.0 s apart, and the client hears 0xfe0006 `timeout` after 5.0 s. An accept that names our number 1 too high is ignored. A reset with any numbers ends the attempt at once, and the client hears `reset` after 2 to 3 ms. The same accept again gets the ack of the opening again; one with another number gets nothing (open, twice)"
+  - "P-r6b-open-resend: the formula of profiles/romon `resend` holds for the side that opened: 11 sends, all gaps within 20 ms, with the first ack held back by 1, 100, 300, 1000 and 3000 ms and without any ack. Then no close and no reset (open-resend, twice)"
+  - "P-r6b-open-arrive: what the agent takes, keeps, drops and names is what the target did in R6, case by case: kept up to 69632 past the next byte, no ack from 69633, the 8 lowest ranges, overlap dropped (open-arrive, twice)"
+  - "P-r6b-open-close: closes as in R6 too: ours is answered, and again for 3 s; one with other numbers is ignored; a reset with any numbers ends the stream; the agent's own close comes 5 times 1 s apart, and not at all when its last data was never acknowledged (open-close, twice)"
+  - "P-r6b-port-gone: one thing differs from the target. For a stream that is gone the agent answers with the port-gone datagram and not with a reset, as each stream it opens has a port of its own, which goes with it (open, open-resend, open-close)"
+  - "P-r6b-open-window: without acks the agent had at most 65988 bytes past the acknowledged one in the kept runs, and stopped. That fits `send-while-in-flight-below` 65536. The other kept run had 58928. Runs that were not kept had 57700 to 66412, and none was above the 66965 of R6 (open-window)"
+  - "P-r6b-hops: the longest segment is 1418 over two hops and 1430 over one, in both directions: 82 and 70 less than the MTU of 1500 (hops-two, three runs; hops-one, where the target got to 1430 in one of two runs, as little of its data waited). One earlier run over two hops, not kept, stayed at 1300 in both directions; we take that for a stream that opened before the way was known"
+  - "P-r6b-first-numbers: first numbers look random over all 32 bits. To get one of the target's in the last 30 to 400 kB before 2^32 took from 102 to 64856 connects; 11600 is what chance gives (wrap)"
+  - "P-r6b-wrap-clean: output that passes 2^32 comes whole when nothing is lost, 6000 lines, twice (wrap)"
+  - "P-r6b-wrap-before: one segment lost once shortly before 2^32 can end the stream. In run 2 it arrived on a later send, our ack went from before it to past 2^32 in one step, and the target did not count that: it sent the segment 11 times and was gone. 1939 of 6000 lines came. In run 1 the segment was replaced before data past 2^32 had arrived, the ack stopped at 524 below it, and all came. Three earlier runs, not kept, ended like run 2 (wrap, step-r6b-wrap-1.jsonl and -2.jsonl)"
+  - "P-r6b-wrap-after: one segment lost shortly after 2^32 can stop the output. By the code an older ack, a large number, counts for it. The target sent it twice in run 1 and once in run 2, and not again in the 10 and 9 s that we still watched, where the longest wait is 1 s. It sent on behind it, no close and no reset came; 3480 and 2116 of 6000 lines. Far from 2^32 the same losses did no harm, 4 of 4 (wrap)"
+  - "P-r6b-wrap-in: in the other direction nothing breaks. Our data passed 2^32, in order and with each pair of segments swapped, and the target took it and gave all 200 lines. Its ack named a range past 2^32 while the acknowledged number was before it (wrap-in, twice)"
+  - "P-r6b-unread: when the ssh client on the agent is not read, the agent's whole RoMON stops. A WinBox terminal that ran /tool/romon/ssh acknowledged nothing for 20 s: the agent sent no RoMON frame of any kind for 19.6 and 19.8 s, no ack and no hello. It has 0.14 s at most when the client reads (unread, twice; two more passes that were not kept show the same)"
+  - "P-r6b-unread-others: another client of that agent is stopped too. Its relay connect, asked 1 s into the pause, timed out after 12.0 s, and the connect left the agent only when the pause was over. When the first client read, or paused for 3 s, it was answered, after 2.7 to 4.5 s (unread)"
+  - "P-r6b-unread-stream: the stream of the client that paused is lost if the pause is long. The target sent on to about 64 kB past the last ack, its last data came 4.8 and 9.5 s into the silence, and it answered the agent's first acks after it with resets. After a pause of 3 s all output came (unread)"
+  - "P-r6b-loss-place: frames of a burst are lost in two places. First, in the queue of the interface of the router that sends: `tx-queue-drop` of the target's ether2 rose by 1467 to 2138 for 3000 lines, and our node got as many frames as the target's capture has. With a queue of 2000 packets the drops were 0 and 156 (loss). Second, on the lab's own link, a QEMU socket: of 100 requests each way, up to 20 of 187 frames in one router's capture were not in the other's, and none with wire.py in between (loss-link). That one is of the lab and says nothing about RouterOS"
+  - "P-r6b-early-reply: the `early-reply` of mproxy.yaml can be had on demand: accept the agent's stream to port 4 and do not answer its first message. The connect was answered after 298 to 309 ms with a link that is not logged in and ends in 05 (open, open-resend)"
+disproven:
+  - "D-r6b-unread (H10): acks that stand still and name one growing range. The code for that is there, but the agent never got to it in these runs"
+  - "D-r6b-opener-reset (H2, H5): a reset for what comes to a stream that is gone. It is port-gone"
+  - "D-r6b-queue-50 (H11): that ethernet-default, 50 packets, is enough. The output came in segments of about 220 bytes, so some 300 of them are in flight"
+  - "D-r6b-no-resend (H12): that nothing is sent again when nothing is dropped. 297 and 590 segments came more than once, as waiting in the long queue takes longer than the first resends"
+unresolved:
+  - "U-r6b-unread-relay: does a WinBox client that does not read its relay link stop the agent in the same way? Only /tool/romon/ssh was tried. This is the one that matters for a proxy"
+  - "U-r6b-unread-why: we did not look up in the code where the agent waits. That it also stops to forward for other routers follows from the silence, but no third router was asked"
+  - "U-r6b-wrap-rate: how often a wrap hurts in use. By chance a stream that carries 10 MB one way passes 2^32 in 1 of 430, and then a loss must fall close to it"
+  - "U-r6b-flood-close: with 300 requests at once the streams of `open-window` ended in a close after some 2.4 s. We sent fewer and did not ask who closed, or why"
+  - "U-r6-versions: 7.25.3 only, as R6"
+corrections:
+  - "The first runs of `gap` were not clean: frames of the burst were lost in the target's queue, and the control was reset too. It was written anew with slow output, and the test placed between the moment the unnamed data runs out and the moment the gaps do"
+  - "`unread` first used an OpenSSH client stopped by a signal. Over a megabyte fits between that client and the agent, so nothing stopped. It now uses a WinBox terminal that does not acknowledge, which holds output back after 12 kB. Its first version counted frames of any protocol as a sign of life"
+  - "The first runs of `wrap` lost the segment after 2^32 only once. Copies that waited in the long queue could then arrive and hide the fault, and one run ended well for that reason. It now loses copies until 2.5 s after the ack before it. Those runs also used ports above 0x7fff, whose own frames the step files left out"
+  - "One run of `unread` was stopped by a time limit before it had put the queues back. They were put back by hand, and the next baseline check passed"
+  - "`loss` was not among the questions of the sheet until the first runs showed the drops"
+notes:
+  - "In the step files every byte of a data segment after the second is written as 00. Those of `gap` and `wrap` have a part of the frames, chosen in r6b.ts by `keep`. Of `wrap-in` only the frames of the first run are kept"
+  - "`wrap` ends each run 18 s after the stream opened. Its check 13 s after a loss came too late for that and did not run, so whether a stopped stream stays open for longer was not seen"
+  - "Times in `unread` are from the start of the agent's silence, on the clock of the captures"
+for_centrs:
+  - "Always read a console that runs /tool/romon/ssh, or close it. One that is open and not read stops RoMON on the agent for everybody"
+proposed_promotions:
+  - "profiles/romon stream.segment-size path-mtu-less: { 1: 70, 2: 82 }, measured"
+  - "profiles/romon stream.port-gone and reset: a router that opened the stream answers with port-gone, one that was asked with a reset"
+  - "profiles/romon stream: the rules for resend, limits, taking data and close were measured on both sides"
+  - "profiles/romon stream.sequence or resend: what a loss near 2^32 does, in both forms"
+  - "profiles/romon stream.ack-ranges: data past the eighth run can run out of sends though it arrived"
+  - "profiles/romon stream: an agent whose ssh client is not read sends nothing. Also for profiles/winbox-ipc/terminal.yaml, since not acknowledging a terminal brings it about"
+  - "profiles/winbox-ipc/mproxy.yaml early-reply: how to get it; `never on demand` is no longer true"
+  - "harness README or plan: the lab's bare link loses frames in a burst; wire.py or less output avoids that"
+evidence_paths:
+  - work/2026-11-romon/proof/r6b-stream-open/leg-r6b.yaml
+  - work/2026-11-romon/proof/r6b-stream-open/control-gap.json
+  - work/2026-11-romon/proof/r6b-stream-open/control-hops-one.json
+  - work/2026-11-romon/proof/r6b-stream-open/control-hops-two.json
+  - work/2026-11-romon/proof/r6b-stream-open/control-loss-link.json
+  - work/2026-11-romon/proof/r6b-stream-open/control-loss.json
+  - work/2026-11-romon/proof/r6b-stream-open/control-open-2.json
+  - work/2026-11-romon/proof/r6b-stream-open/control-open-arrive-2.json
+  - work/2026-11-romon/proof/r6b-stream-open/control-open-arrive.json
+  - work/2026-11-romon/proof/r6b-stream-open/control-open-close-2.json
+  - work/2026-11-romon/proof/r6b-stream-open/control-open-close.json
+  - work/2026-11-romon/proof/r6b-stream-open/control-open-resend-2.json
+  - work/2026-11-romon/proof/r6b-stream-open/control-open-resend.json
+  - work/2026-11-romon/proof/r6b-stream-open/control-open-window.json
+  - work/2026-11-romon/proof/r6b-stream-open/control-open.json
+  - work/2026-11-romon/proof/r6b-stream-open/control-unread.json
+  - work/2026-11-romon/proof/r6b-stream-open/control-wrap-1.json
+  - work/2026-11-romon/proof/r6b-stream-open/control-wrap-2.json
+  - work/2026-11-romon/proof/r6b-stream-open/control-wrap-in-2.json
+  - work/2026-11-romon/proof/r6b-stream-open/control-wrap-in.json
+  - work/2026-11-romon/proof/r6b-stream-open/step-r6b-gap.jsonl
+  - work/2026-11-romon/proof/r6b-stream-open/step-r6b-open-2.jsonl
+  - work/2026-11-romon/proof/r6b-stream-open/step-r6b-open-arrive-2.jsonl
+  - work/2026-11-romon/proof/r6b-stream-open/step-r6b-open-arrive.jsonl
+  - work/2026-11-romon/proof/r6b-stream-open/step-r6b-open-close-2.jsonl
+  - work/2026-11-romon/proof/r6b-stream-open/step-r6b-open-close.jsonl
+  - work/2026-11-romon/proof/r6b-stream-open/step-r6b-open-resend-2.jsonl
+  - work/2026-11-romon/proof/r6b-stream-open/step-r6b-open-resend.jsonl
+  - work/2026-11-romon/proof/r6b-stream-open/step-r6b-open.jsonl
+  - work/2026-11-romon/proof/r6b-stream-open/step-r6b-wrap-1.jsonl
+  - work/2026-11-romon/proof/r6b-stream-open/step-r6b-wrap-2.jsonl
+  - work/2026-11-romon/proof/r6b-stream-open/step-r6b-wrap-in.jsonl
+  - work/2026-11-romon/proof/r6b-stream-open/explain-hops-one.json
+  - work/2026-11-romon/proof/r6b-stream-open/explain-hops-two.json
+  - work/2026-11-romon/proof/r6b-stream-open/explain-loss-link.json
+  - work/2026-11-romon/proof/r6b-stream-open/explain-loss.json
+  - work/2026-11-romon/proof/r6b-stream-open/explain-open-window.json
+  - work/2026-11-romon/proof/r6b-stream-open/explain-unread.json
+  - work/2026-11-romon/proof/r6b-stream-open/explain-wrap-1.json
+  - work/2026-11-romon/proof/r6b-stream-open/explain-wrap-2.json
+  - work/2026-11-romon/proof/r6b-stream-open/lab/captures.json
+  - work/2026-11-romon/proof/r6b-stream-open/lab/control-baseline.json
+  - work/2026-11-romon/proof/r6b-stream-open/lab/control-setup.json
+  - work/2026-11-romon/proof/r6b-stream-open/lab/explain.json
+  - work/2026-11-romon/proof/r6b-stream-open/lab-ring/captures.json
+  - work/2026-11-romon/proof/r6b-stream-open/lab-ring/control-baseline.json
+  - work/2026-11-romon/proof/r6b-stream-open/lab-ring/control-setup.json
+  - work/2026-11-romon/proof/r6b-stream-open/lab-ring/explain.json
+vm_state: "r6b-agent, r6b-target and the link r6b-l1, then r6b-agent, r6b-middle, r6b-target and r6b-l1 to l3. All removed"

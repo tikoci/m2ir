@@ -1,0 +1,105 @@
+{
+	"cases": [
+		{
+			"case": "130 requests, 1.5 s without an ack, run 1",
+			"bytes past the acknowledged one": 65988,
+			"segments in that time, sent again or not": 302,
+			"longest segment": 1300,
+			"replies": 130,
+			"ended by": "nobody"
+		},
+		{
+			"case": "130 requests, 1.5 s without an ack, run 2",
+			"bytes past the acknowledged one": 58928,
+			"segments in that time, sent again or not": 140,
+			"longest segment": 1430,
+			"replies": 130,
+			"ended by": "nobody"
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"writes": 8
+}

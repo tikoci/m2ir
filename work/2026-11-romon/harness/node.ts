@@ -6,7 +6,7 @@
  * answer, and when, is up to the caller.
  */
 import { randomBytes } from "node:crypto";
-import type { Wire } from "./wire.ts";
+import type { End, Wire } from "./wire.ts";
 
 const MULTICAST = Buffer.from("0180c20088bf", "hex");
 const ANYONE = Buffer.alloc(6, 0xff);
@@ -68,13 +68,19 @@ export class Node {
 		Array<{ at: number; last: boolean; data: Buffer }>
 	>();
 
-	/** `peer` is the RoMON id and the MAC of the router at end b of the wire. */
+	/**
+	 * `peer` is the RoMON id and the MAC of the router at `end` of the wire. Two
+	 * nodes can share a wire: a frame that is not for one goes to the other.
+	 */
 	constructor(
 		readonly wire: Wire,
 		readonly peer: Buffer,
+		readonly end: End = "b",
 	) {
+		const other = wire.onFrame;
 		wire.onFrame = (from, frame, ms) => {
-			if (from !== "b" || frame.readUInt16BE(12) !== 0x88bf) return true;
+			if (from !== end || frame.readUInt16BE(12) !== 0x88bf)
+				return other(from, frame, ms);
 			const to = frame.subarray(0, 6);
 			if (to.equals(this.id)) {
 				this.#take(frame, ms);
@@ -84,7 +90,7 @@ export class Node {
 				this.floods.push(ms);
 				this.#answer(frame);
 			}
-			return true;
+			return other(from, frame, ms);
 		};
 	}
 	#header(to: Buffer, type: number, body: Buffer): Buffer {
@@ -98,7 +104,7 @@ export class Node {
 	}
 	#send(frame: Buffer): void {
 		this.log.push({ at: performance.now(), own: true, frame });
-		this.wire.send("b", frame);
+		this.wire.send(this.end, frame);
 	}
 	#take(frame: Buffer, ms: number): void {
 		this.frames.push({ ms, frame });
@@ -214,13 +220,15 @@ export class Node {
 	}
 }
 
-/** Our end of one stream to a service of the peer. It answers when told to. */
+/**
+ * Our end of one stream to a service of the peer. It answers when told to. With
+ * a `port` of ours and the peer's in place of the service it is the other end,
+ * see `accept`.
+ */
 export class Stream {
 	static #next = 20_000 + (randomBytes(2).readUInt16BE(0) % 10_000);
-	readonly port = Stream.#next++;
-	readonly first = randomBytes(4).readUInt32BE(0);
 	/** Our next byte, the peer's first number, and the next one we expect. */
-	next = this.first;
+	next: number;
 	peerFirst = 0;
 	expected = 0;
 	readonly got: Segment[] = [];
@@ -237,7 +245,11 @@ export class Stream {
 	constructor(
 		readonly node: Node,
 		readonly service: number,
-	) {}
+		readonly port = Stream.#next++,
+		readonly first = randomBytes(4).readUInt32BE(0),
+	) {
+		this.next = first;
+	}
 	send(type: number, seq = 0, ack = this.#told, data?: Buffer): void {
 		this.node.segment(this.port, this.service, type, seq, ack, data);
 	}
@@ -258,10 +270,10 @@ export class Stream {
 		this.#ended = true;
 		this.onEnd(s.type === SEGMENT.CLOSE ? "close" : "reset");
 	}
-	/** Acknowledge all that came. */
-	ack(): void {
+	/** Acknowledge all that came. `ranges` is the data of such a segment. */
+	ack(ranges?: Buffer): void {
 		this.#told = this.expected;
-		this.send(SEGMENT.ACK);
+		this.send(SEGMENT.ACK, 0, undefined, ranges);
 	}
 	/** Send data as the next bytes of ours. */
 	write(data: Buffer): void {
@@ -285,15 +297,21 @@ export class Stream {
 		}
 		return true;
 	}
+	/** Take the numbers of the peer's connect or accept, without an answer. */
+	meet(first: number): void {
+		this.#told = this.peerFirst = this.expected = first;
+	}
+	/** Answer a connect of the peer. */
+	accept(connect: Segment): void {
+		this.meet(connect.seq);
+		this.send(SEGMENT.ACCEPT, this.first, this.peerFirst);
+	}
 	/** Connect, wait for the accept, and acknowledge it unless told not to. */
 	async open(acknowledge = true): Promise<void> {
 		this.send(SEGMENT.CONNECT, this.first, 0);
 		if (!(await this.until((s) => s.of(SEGMENT.ACCEPT).length > 0, 3000)))
 			throw new Error(`node: port ${this.service} did not accept`);
-		this.#told =
-			this.peerFirst =
-			this.expected =
-				this.of(SEGMENT.ACCEPT)[0]?.seq ?? 0;
+		this.meet(this.of(SEGMENT.ACCEPT)[0]?.seq ?? 0);
 		if (acknowledge) this.send(SEGMENT.ACK, this.first, this.expected);
 	}
 }

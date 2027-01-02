@@ -1,0 +1,324 @@
+{
+	"cases": [
+		{
+			"case": "8 bytes, 69631 past the next byte",
+			"acks": 1,
+			"next byte moved by": 0,
+			"ranges": [
+				[
+					69631,
+					69639
+				]
+			]
+		},
+		{
+			"case": "8 bytes, 69632 past the next byte",
+			"acks": 1,
+			"next byte moved by": 0,
+			"ranges": [
+				[
+					69632,
+					69640
+				]
+			]
+		},
+		{
+			"case": "8 bytes, 69633 past the next byte",
+			"acks": 0,
+			"next byte moved by": null,
+			"ranges": []
+		},
+		{
+			"case": "8 bytes, 80000 past the next byte",
+			"acks": 0,
+			"next byte moved by": null,
+			"ranges": []
+		},
+		{
+			"case": "run 9 of 10, from the far end on",
+			"acks": 1,
+			"next byte moved by": 0,
+			"ranges": [
+				[
+					200,
+					210
+				],
+				[
+					300,
+					310
+				],
+				[
+					400,
+					410
+				],
+				[
+					500,
+					510
+				],
+				[
+					600,
+					610
+				],
+				[
+					700,
+					710
+				],
+				[
+					800,
+					810
+				],
+				[
+					900,
+					910
+				]
+			]
+		},
+		{
+			"case": "run 10 of 10, from the far end on",
+			"acks": 1,
+			"next byte moved by": 0,
+			"ranges": [
+				[
+					100,
+					110
+				],
+				[
+					200,
+					210
+				],
+				[
+					300,
+					310
+				],
+				[
+					400,
+					410
+				],
+				[
+					500,
+					510
+				],
+				[
+					600,
+					610
+				],
+				[
+					700,
+					710
+				],
+				[
+					800,
+					810
+				]
+			]
+		},
+		{
+			"case": "one of them again",
+			"acks": 1,
+			"next byte moved by": 0,
+			"ranges": [
+				[
+					100,
+					110
+				],
+				[
+					200,
+					210
+				],
+				[
+					300,
+					310
+				],
+				[
+					400,
+					410
+				],
+				[
+					500,
+					510
+				],
+				[
+					600,
+					610
+				],
+				[
+					700,
+					710
+				],
+				[
+					800,
+					810
+				]
+			]
+		},
+		{
+			"case": "one that overlaps another by 5",
+			"acks": 0,
+			"next byte moved by": null,
+			"ranges": []
+		},
+		{
+			"case": "one that joins two runs",
+			"acks": 1,
+			"next byte moved by": 0,
+			"ranges": [
+				[
+					100,
+					210
+				],
+				[
+					300,
+					310
+				],
+				[
+					400,
+					410
+				],
+				[
+					500,
+					510
+				],
+				[
+					600,
+					610
+				],
+				[
+					700,
+					710
+				],
+				[
+					800,
+					810
+				],
+				[
+					900,
+					910
+				]
+			]
+		},
+		{
+			"case": "no data, far past",
+			"acks": 1,
+			"next byte moved by": 0,
+			"ranges": [
+				[
+					100,
+					210
+				],
+				[
+					300,
+					310
+				],
+				[
+					400,
+					410
+				],
+				[
+					500,
+					510
+				],
+				[
+					600,
+					610
+				],
+				[
+					700,
+					710
+				],
+				[
+					800,
+					810
+				],
+				[
+					900,
+					910
+				]
+			]
+		},
+		{
+			"case": "bytes that were taken, again",
+			"acks": 1,
+			"next byte moved by": 14,
+			"ranges": []
+		},
+		{
+			"case": "the same, and 4 new bytes after them",
+			"acks": 1,
+			"next byte moved by": 14,
+			"ranges": []
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"writes": 0
+}

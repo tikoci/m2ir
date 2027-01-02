@@ -1,0 +1,170 @@
+{
+	"cases": [
+		{
+			"case": "no answer",
+			"connects": 5,
+			"ms between them": [
+				997,
+				998,
+				1002,
+				1002
+			],
+			"all with one number": true,
+			"an accept after that gets": [
+				"port gone"
+			],
+			"client": {
+				"status": "refused",
+				"errno": "0xfe0006",
+				"errstr": "timeout",
+				"ms": 5003
+			}
+		},
+		{
+			"case": "an accept for a number that is 1 too high",
+			"connects": 5,
+			"ms between them": [
+				1004,
+				1001,
+				1001,
+				1001
+			],
+			"all with one number": true,
+			"others": [],
+			"client": {
+				"status": "refused",
+				"errno": "0xfe0006",
+				"errstr": "timeout",
+				"ms": 5011
+			}
+		},
+		{
+			"case": "a reset with numbers that fit nothing",
+			"connects": 1,
+			"ms between them": [],
+			"all with one number": true,
+			"client": {
+				"status": "refused",
+				"errno": "0xfe0006",
+				"errstr": "reset",
+				"ms": 3
+			}
+		},
+		{
+			"case": "an accept, and no answer to the login",
+			"came in 1.5 s": [
+				"connect",
+				"ack",
+				"data"
+			],
+			"client": {
+				"status": "open",
+				"logged in": false,
+				"low byte of the link": 5,
+				"ms": 306
+			}
+		},
+		{
+			"case": "the accept three times, the last with another number",
+			"first": [
+				"the ack of the opening",
+				"data"
+			],
+			"again": [
+				"the ack of the opening"
+			],
+			"other number": [],
+			"client": {
+				"status": "open",
+				"logged in": false,
+				"low byte of the link": 5,
+				"ms": 309
+			}
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"writes": 0
+}

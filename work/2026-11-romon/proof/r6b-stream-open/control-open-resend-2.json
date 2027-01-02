@@ -1,0 +1,319 @@
+{
+	"cases": [
+		{
+			"case": "no segment is ever acknowledged",
+			"sent, times": 11,
+			"ms between": [
+				25,
+				45,
+				62,
+				135,
+				247,
+				489,
+				973,
+				994,
+				1000,
+				1007
+			],
+			"by the formula": [
+				30,
+				40,
+				70,
+				130,
+				250,
+				490,
+				970,
+				1000,
+				1000,
+				1000
+			],
+			"largest difference, ms": 8,
+			"close or reset came": 0,
+			"an ack 10.5 s after the first gets": [
+				"port gone"
+			],
+			"client": {
+				"status": "open",
+				"logged in": false,
+				"low byte of the link": 5,
+				"ms": 300
+			}
+		},
+		{
+			"case": "the first segment is acknowledged after 300 ms, the next never",
+			"sent, times": 11,
+			"ms between": [
+				66,
+				100,
+				187,
+				344,
+				698,
+				1000,
+				1010,
+				1004,
+				1006,
+				1002
+			],
+			"by the formula": [
+				60,
+				100,
+				180,
+				350,
+				690,
+				1000,
+				1000,
+				1000,
+				1000,
+				1000
+			],
+			"largest difference, ms": 10,
+			"close or reset came": 0,
+			"an ack 10.5 s after the first gets": [
+				"port gone"
+			],
+			"client": {
+				"status": "open",
+				"logged in": false,
+				"low byte of the link": 5,
+				"ms": 303
+			}
+		},
+		{
+			"case": "the first segment is acknowledged after 1000 ms, the next never",
+			"sent, times": 11,
+			"ms between": [
+				122,
+				231,
+				447,
+				885,
+				1009,
+				993,
+				1007,
+				992,
+				1000,
+				1006
+			],
+			"by the formula": [
+				120,
+				230,
+				450,
+				880,
+				1000,
+				1000,
+				1000,
+				1000,
+				1000,
+				1000
+			],
+			"largest difference, ms": 9,
+			"close or reset came": 0,
+			"an ack 10.5 s after the first gets": [
+				"port gone"
+			],
+			"client": {
+				"status": "open",
+				"logged in": false,
+				"low byte of the link": 5,
+				"ms": 298
+			}
+		},
+		{
+			"case": "the first segment is acknowledged after 3000 ms, the next never",
+			"sent, times": 11,
+			"ms between": [
+				312,
+				602,
+				1006,
+				996,
+				1007,
+				1005,
+				1003,
+				998,
+				1001,
+				1002
+			],
+			"by the formula": [
+				310,
+				610,
+				1000,
+				1000,
+				1000,
+				1000,
+				1000,
+				1000,
+				1000,
+				1000
+			],
+			"largest difference, ms": 8,
+			"close or reset came": 0,
+			"an ack 10.5 s after the first gets": [
+				"port gone"
+			],
+			"client": {
+				"status": "open",
+				"logged in": false,
+				"low byte of the link": 5,
+				"ms": 302
+			}
+		},
+		{
+			"case": "the first segment is acknowledged after 1 ms, the next never",
+			"sent, times": 11,
+			"ms between": [
+				29,
+				35,
+				74,
+				134,
+				236,
+				476,
+				936,
+				1004,
+				1000,
+				1006
+			],
+			"by the formula": [
+				30,
+				40,
+				70,
+				130,
+				240,
+				470,
+				920,
+				1000,
+				1000,
+				1000
+			],
+			"largest difference, ms": 16,
+			"close or reset came": 0,
+			"an ack 10.5 s after the first gets": [
+				"port gone"
+			],
+			"client": {
+				"status": "timeout",
+				"ms": 20000
+			}
+		},
+		{
+			"case": "the first segment is acknowledged after 100 ms, the next never",
+			"sent, times": 11,
+			"ms between": [
+				44,
+				62,
+				110,
+				209,
+				403,
+				771,
+				1000,
+				1010,
+				1004,
+				1006
+			],
+			"by the formula": [
+				40,
+				60,
+				110,
+				200,
+				390,
+				760,
+				1000,
+				1000,
+				1000,
+				1000
+			],
+			"largest difference, ms": 13,
+			"close or reset came": 0,
+			"an ack 10.5 s after the first gets": [
+				"port gone"
+			],
+			"client": {
+				"status": "timeout",
+				"ms": 20000
+			}
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"queues": [
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"writes": 0
+}

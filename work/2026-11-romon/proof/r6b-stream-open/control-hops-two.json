@@ -1,0 +1,201 @@
+{
+	"cases": [
+		{
+			"case": "100 requests, run 1",
+			"replies": 100,
+			"hops in the frames": [
+				2
+			],
+			"lab": "ring",
+			"from the agent": {
+				"longest segment": 1418,
+				"so long": 60,
+				"segments": 167,
+				"bytes": 215954
+			},
+			"from the target": {
+				"longest segment": 1418,
+				"so long": 10,
+				"segments": 57,
+				"bytes": 37000
+			}
+		},
+		{
+			"case": "100 requests, run 2",
+			"replies": 100,
+			"hops in the frames": [
+				2
+			],
+			"lab": "ring",
+			"from the agent": {
+				"longest segment": 1418,
+				"so long": 166,
+				"segments": 249,
+				"bytes": 338682
+			},
+			"from the target": {
+				"longest segment": 1418,
+				"so long": 14,
+				"segments": 123,
+				"bytes": 69856
+			}
+		},
+		{
+			"case": "100 requests, run 3",
+			"replies": 100,
+			"hops in the frames": [
+				2
+			],
+			"lab": "ring",
+			"from the agent": {
+				"longest segment": 1418,
+				"so long": 47,
+				"segments": 207,
+				"bytes": 259916
+			},
+			"from the target": {
+				"longest segment": 1418,
+				"so long": 26,
+				"segments": 109,
+				"bytes": 67268
+			}
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false",
+				"ether3 true"
+			],
+			"queues": [
+				"only-hardware-queue",
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false",
+				"ether3 false"
+			],
+			"queues": [
+				"only-hardware-queue",
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"middle": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false",
+				"ether3 false"
+			],
+			"queues": [
+				"only-hardware-queue",
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false",
+				"ether3 true"
+			],
+			"queues": [
+				"only-hardware-queue",
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false",
+				"ether3 false"
+			],
+			"queues": [
+				"only-hardware-queue",
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"middle": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false",
+				"ether3 false"
+			],
+			"queues": [
+				"only-hardware-queue",
+				"only-hardware-queue"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"writes": 14
+}

@@ -1,0 +1,148 @@
+{
+	"cases": [
+		{
+			"case": "we close, then again each 0.6 s",
+			"answers": [
+				"close"
+			],
+			"its numbers are the first ones": true,
+			"to the others": [
+				"close",
+				"close",
+				"close",
+				"close",
+				"close",
+				"port gone",
+				"port gone"
+			],
+			"client": {
+				"status": "timeout",
+				"ms": 20001
+			}
+		},
+		{
+			"case": "a close with another number",
+			"answers": [
+				[],
+				[]
+			],
+			"still there": true
+		},
+		{
+			"case": "a reset with numbers that fit nothing",
+			"answers": [],
+			"still there": false,
+			"client": {
+				"status": "timeout",
+				"ms": 20001
+			}
+		},
+		{
+			"case": "the agent closes and we do not answer",
+			"closes": 5,
+			"ms between": [
+				999,
+				1008,
+				999,
+				1002
+			],
+			"its numbers are the first ones": true,
+			"an ack after that gets": [
+				"port gone"
+			],
+			"client": {
+				"status": "refused",
+				"errno": "0xfe0009",
+				"errstr": null,
+				"ms": 116
+			}
+		},
+		{
+			"case": "the same with its last data never acknowledged",
+			"that data sent, times": 11,
+			"closes": 0,
+			"an ack after that gets": [
+				"port gone"
+			],
+			"client": {
+				"status": "refused",
+				"errno": "0xfe0009",
+				"errstr": null,
+				"ms": 60
+			}
+		}
+	],
+	"before": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"after": {
+		"agent": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		},
+		"target": {
+			"enabled": "true",
+			"without secrets": true,
+			"links disabled": [
+				"ether2 false"
+			],
+			"ports": [
+				{
+					"interface": "all",
+					"default": "true",
+					"disabled": "false",
+					"forbid": "false",
+					"cost": "100",
+					"without secrets": true
+				}
+			]
+		}
+	},
+	"writes": 0
+}
