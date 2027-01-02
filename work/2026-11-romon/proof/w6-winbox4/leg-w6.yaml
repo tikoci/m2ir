@@ -43,4 +43,5 @@ after_the_second_list:
 predictions_for_leftover:
   - { id: P15, part: trigger, expect: "the links that got 0xfe000f to [127,4] are closed by the target 30 s after the agent's last data, also with the client's session open; the links without it stay for the agent's sweep" }
   - { id: P16, part: period, expect: "a lone link opened 62 s after a sweep ends 240 s after that sweep (60 s period), not 360 s (180 s period)" }
+  - { id: P17, part: file, expect: "written while `trigger` ran and no link had been closed after 30 s: the links on which the file `list` was opened through [2, 2] are closed by the target 30 s after the agent's last data, with the client's session open as well; whether reading it to the end changes that is open" }
 stop_conditions: ["a password in anything the proxy or w6.ts writes", "WinBox connects to anything but the ports of the proxy"]

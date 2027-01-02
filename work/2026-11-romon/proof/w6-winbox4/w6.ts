@@ -4,6 +4,7 @@
  *
  *   bun w6.ts users <file>     add a user per case on the target, log the writes
  *   bun w6.ts files <file>     write the saved list WinBox opens
+ *   bun w6.ts evidence <dir>   the GUI cases for the repo, from the transcripts
  *   bun w6.ts sample <file>    log changes of /user/active on both routers
  *   bun w6.ts summary <dir>    one line per event of <dir>/capture.jsonl
  *   bun w6.ts cdb <file>       the records of a saved list, without passwords
@@ -227,6 +228,7 @@ interface Line {
 	reason?: string;
 	text?: string;
 	tMs: number;
+	wallMs: number;
 	hex?: string;
 	cmd?: number | null;
 	reqId?: number | null;
@@ -271,8 +273,143 @@ function summary(dir: string): void {
 	console.log([...counts].map(([k, n]) => `${k}: ${n}`).join(", "));
 }
 
+// ── evidence for the repo ───────────────────────────────────────────────
+const linesOf = (path: string) =>
+	readFileSync(path, "utf8")
+		.trim()
+		.split("\n")
+		.map((l) => JSON.parse(l) as Line);
+/** A decoded value as JSON: bytes as hex, messages as their entries. */
+function plain(v: unknown): unknown {
+	if (v instanceof Uint8Array) return `hex:${Buffer.from(v).toString("hex")}`;
+	if (typeof v === "bigint") return v.toString();
+	if (Array.isArray(v)) return v.map(plain);
+	if (v && typeof v === "object" && "entries" in v)
+		return entriesOf(v as ReturnType<typeof decodeM2>);
+	return v;
+}
+const entriesOf = (m: ReturnType<typeof decodeM2>) =>
+	m.entries.map((e) => ({
+		key: `0x${e.fullKey.toString(16).padStart(6, "0")}`,
+		tcode: `0x${e.tcode.toString(16)}`,
+		value: plain(e.value),
+	}));
+const decoded = (l: Line) =>
+	l.entries ??
+	entriesOf(decodeM2(new Uint8Array(Buffer.from(l.hex ?? "", "hex"))));
+const SYS_TO = "0xff0001";
+const SYS_REQID = "0xff0006";
+const entryOf = (l: Line, key: string) =>
+	decoded(l).find((e) => e.key === key)?.value;
+
+/**
+ * The GUI cases from the captures, offline. gui-sessions.jsonl: each session
+ * with the agent, its login, connects and end. gui-neighbors.jsonl: the
+ * messages behind the neighbor list. control-sessions.json: who was logged in
+ * when. control-lists.json: the lists as written and as WinBox saved them.
+ * The proxy redacted keys 7 and 8 of command 2001 before it wrote them.
+ */
+function evidence(transcripts: string): void {
+	const out = (name: string, text: string) =>
+		writeFileSync(join(import.meta.dir, name), text);
+	const jsonl = (rows: unknown[]) =>
+		rows.map((r) => `${JSON.stringify(r)}\n`).join("");
+	const gui: Json[] = [];
+	for (const [list, dir] of [[1, "w6"], [2, "w6-2"]] as const) {
+		const lines = linesOf(join(transcripts, dir, "capture.jsonl"));
+		const byConn = Map.groupBy(
+			lines.filter((l) => l.conn !== undefined),
+			(l) => l.conn as number,
+		);
+		for (const [conn, own] of byConn) {
+			const event = (name: string) => own.find((l) => l.event === name);
+			const start = event("accept") as Line;
+			const login = event("phase1");
+			if (!login) continue; // a port check of ours, not WinBox
+			const s = (l?: Line) => (l ? Math.round(l.tMs - start.tMs) / 1000 : null);
+			const messages = own.filter((l) => !l.event);
+			const connects = messages
+				.filter((l) => l.cmd === CMD_ROMON_CONNECT)
+				.map((l) => {
+					const reply = messages.find(
+						(r) =>
+							r.dir === "s2c" &&
+							r.tMs >= l.tMs &&
+							entryOf(r, SYS_REQID) === l.reqId,
+					);
+					return {
+						"at s": s(l),
+						request: decoded(l),
+						"reply after ms": reply ? Math.round(reply.tMs - l.tMs) : null,
+						reply: reply ? decoded(reply) : null,
+					};
+				});
+			const last = messages.filter((l) => l.dir === "c2s").slice(-3);
+			gui.push({
+				list,
+				conn,
+				at: new Date(start.wallMs).toISOString(),
+				"agent port": start.port,
+				user: login.user,
+				refused: event("refused")?.text ?? null,
+				connects,
+				"last sent": last.map((l) => ({
+					"at s": s(l),
+					to: entryOf(l, SYS_TO),
+					command: entryOf(l, "0xff0007"),
+				})),
+				"closed after s": s(event("close")),
+			});
+		}
+	}
+	out("gui-sessions.jsonl", jsonl(gui));
+	out(
+		"gui-neighbors.jsonl",
+		jsonl(
+			linesOf(join(transcripts, "w6-2", "capture.jsonl"))
+				.filter((l) => l.conn === NEIGHBORS_CONN && !l.event)
+				.slice(0, 16)
+				.map((l) => ({ dir: l.dir, tMs: Math.round(l.tMs), entries: decoded(l) })),
+		),
+	);
+	out(
+		"control-sessions.json",
+		`${JSON.stringify(
+			{
+				note: "changes of /user/active without api and rest-api, read once a second",
+				changes: linesOf(join(transcripts, "w6", "active.jsonl")).map(
+					({ wallMs, ...rest }) => ({ at: new Date(wallMs).toISOString(), ...rest }),
+				),
+			},
+			null,
+			"\t",
+		)}\n`,
+	);
+	const list = (name: string) =>
+		readCdb(join(transcripts, "w6", name)).map((r) => ({
+			...r,
+			password: r["password"] === "" ? "none" : "saved",
+			"entry order": Object.keys(r).join(" "),
+		}));
+	out(
+		"control-lists.json",
+		`${JSON.stringify(
+			{
+				"first list, as written": list("w6-cases-as-written.cdb"),
+				"second list, as written": list("w6-cases-2-as-written.cdb"),
+				"second list, as WinBox 4.5 saved it":
+					list("w6-cases-2-saved-by-winbox.cdb"),
+			},
+			null,
+			"\t",
+		)}\n`,
+	);
+}
+/** The session in which the user opened the neighbor list, second list. */
+const NEIGHBORS_CONN = 18;
+
 const [cmd, path] = process.argv.slice(2);
-if (!cmd || !path) throw new Error("usage: w6.ts users|files|sample|summary|cdb <path>");
+if (!cmd || !path) throw new Error("usage: w6.ts users|files|sample|summary|evidence|cdb <path>");
 if (cmd === "users") {
 	const router = machine(TARGET);
 	const writes: Json[] = [];
@@ -301,6 +438,7 @@ if (cmd === "users") {
 	console.log(`${path}: target ${targetId}`);
 } else if (cmd === "sample") await sample(path);
 else if (cmd === "summary") summary(path);
+else if (cmd === "evidence") evidence(path);
 else if (cmd === "cdb")
 	for (const r of readCdb(path)) console.log(JSON.stringify(r));
 else throw new Error(`w6: unknown command ${cmd}`);
