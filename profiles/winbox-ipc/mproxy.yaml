@@ -98,7 +98,8 @@ romon-relay:
     Agent and target both 7.25.3 x86_64 CHRs, one hop. `connect` rests on 47
     connects without RoMON secrets; one link was opened with a secret set.
     Agent logins `name` and `name+r` (WinBox's RoMON form) gave the same
-    connect results.
+    connect results. A user without the romon policy is refused earlier with
+    `name+r`, see agent-login.
   security: |
     The request carries the target's password to the agent, inside the
     agent's own WinBox session. The agent ends the target's encrypted session,
@@ -108,6 +109,14 @@ romon-relay:
     decide what a relayed write may do; the agent user needs no write policy.
     The origin text in the target's log can start with words the client chose,
     see `trace`.
+
+  # What WinBox 4.5 does: see `winbox-client` too.
+  agent-login:
+    option: "+r"
+    without-romon-policy: "the login itself is refused, `std failure: not allowed (9)`; as plain `name` it works, and command 2001 is refused"
+    evidence:
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-romon-winbox4.jsonl, kind agent-login"
 
   connect:
     sys-to: [2]
@@ -243,7 +252,11 @@ romon-relay:
     first-message-tag: 0x06
     works-later-with: 0x06
     notes: |
-      Rare: seen 5 times in five labs, never on demand. Four came with 88 to
+      On demand: when the target accepts the stream and does not answer the
+      first message for about 300 ms, as a target that is busy may do. A
+      RoMON node of our own that kept silent got it each time, after 298 to
+      309 ms, and so did four connects beside a stream with fast output. Else
+      rare: seen 5 times in five labs. Four came with 88 to
       98 links opened in the 30 s before, one right after a session with 300
       links had closed. The agent's first message to the target was the usual
       EC-SRP5 one, tag 06, although the link id it returned ends in 05. The
@@ -260,6 +273,8 @@ romon-relay:
     evidence:
       - source: sample
         ref: "fixtures/winbox-ipc/7.25.3-romon-link-end.jsonl, kind early-reply"
+      - source: sample
+        ref: "work/2026-11-romon/proof/r6b-stream-open/control-open.json, control-open-resend.json (on demand) and control-unread.json"
 
   link-id:
     formula: "counter << 8 | low byte"
@@ -451,15 +466,26 @@ romon-relay:
     by-agent:
       measure: last-data-from-target
       sweep:
-        period-ms: 180011
+        # Some ms late each time; `measured` is a gap divided by its periods.
+        period-ms: { set: 60000, measured: [59998, 60011] }
         silent-ms: 120000
-        measured: { kept-up-to-ms: 119548, ended-from-ms: 123455 }
+        measured: { kept-up-to-ms: 119548, ended-from-ms: 123455, ended-up-to-ms: 179984 }
         notes: |
-          One clock for all links, so the sweep ends a link 120 to 300 s after
-          the last new data from the target, if nothing else, such as a lost
-          target or a full agent, ends it before. A link no client touches can
-          live longer, because the target passes other logouts through it: one
-          lived 377 s.
+          One clock for all links, started with mproxy. The sweep ends a link
+          120 to 180 s after the last new data from the target, if nothing
+          else, such as a lost target or a full agent, ends it before. A link
+          no client touches can live longer, because the target passes other
+          logouts through it: one lived 377 s, and on a busy agent there is no
+          upper limit.
+        revision-history:
+          - date: 2027-01-01
+            belief: "a period of 180011 ms, so that a link ends 120 to 300 s after the last data"
+            outcome: superseded
+            evidence:
+              - source: sample
+                ref: "fixtures/winbox-ipc/7.25.3-romon-winbox4.jsonl, kind sweep: a lone link opened 62 s after a sweep ended 240.03 and 240.04 s after it. The sweeps of W4 lay 3 or 24 periods of 60 s apart"
+              - source: code
+                ref: "RouterOS 7.25.3 x86 nova/bin/mproxy 0x805102a: ends links older than 12000 jiffies and starts itself again with 6000"
       full:
         trigger: "a direct WinBox login to an agent that is full, see `slots`"
         silent-ms: 1500
@@ -473,6 +499,21 @@ romon-relay:
           1.5 s is inferred. Below the limit a login ends none. A connect does not end any. `measured` is from the
           first lab and counts to the agent's first close, some ms after the
           login. In a second lab 1508 ms was on both sides in one round.
+      # Not of links alone: any WinBox session to a router has this rule.
+      idle-after-120:
+        trigger: "one message from the client whose SYS_TO starts with 120"
+        idle-ms: 30000
+        measured: { link-ms: [30013, 30022], direct-session-ms: [30013, 30017] }
+        ended-by: "the router that got the message: on a link the target closes it"
+        notes: |
+          From then on mproxy closes that session 30 s after the last message
+          that reaches it there. Measured with command 5 and with GETOBJ, which
+          [120] refuses; by the code any command does, and the client's own
+          session need not have ended. A request every 20 s kept a link. Without
+          such a message a direct session was open after 45 s. WinBox 4.5 sends
+          command 5 to [120] in every window, so the links it leaves end this
+          way. Logouts of other links that are passed on to the target count as
+          messages: one link of WinBox lived 76.5 s.
       notes: |
         A client that wants to keep a link should ask for something that is
         answered at least every 100 s. When many links end at once some close
@@ -484,6 +525,10 @@ romon-relay:
         ref: "fixtures/winbox-ipc/7.25.3-romon-link-end.jsonl, kinds client-request, policy and agent-check"
       - source: sample
         ref: "work/2026-11-romon/proof/w4-lifetime/control-row.json (rows of others, direct and REST) and control-close.json"
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-romon-winbox4.jsonl, kinds sweep and idle-after-120"
+      - source: code
+        ref: "RouterOS 7.25.3 x86 nova/bin/mproxy 0x8050b5a (first number 120), 0x804faa8 (prints `ENABLING keepalive`), 0x804fe05 and 0x804fa7a (3000 jiffies from each read)"
 
   # A router has room for so many WinBox sessions, and links are sessions, on
   # the agent and on the target.
@@ -505,6 +550,17 @@ romon-relay:
         ref: "fixtures/winbox-ipc/7.25.3-romon-link-end.jsonl, kind slots"
       - source: sample
         ref: "work/2026-11-romon/proof/w4-lifetime/control-limit.json, and control-rerun.json and control-rerun-2.json beside it"
+
+  # WinBox 4.5 for macOS, from its own traffic. How it finds the agent's row
+  # in its saved list: profiles/winbox-cdb ROMON_AGENT.
+  winbox-client:
+    agent-login: "name+r"
+    connect-keys: [0x000004, 0x000006, 0x000007, 0x000008]
+    key-6: true
+    closing-a-window: "it ends its session with the agent and sends nothing to end the link; `idle-after-120` does that"
+    evidence:
+      - source: sample
+        ref: "fixtures/winbox-ipc/7.25.3-romon-winbox4.jsonl, kinds agent-login and connect"
 
   target-view: |
     The target lists each link that logged in, and no other, as a WinBox

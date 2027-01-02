@@ -1,0 +1,95 @@
+# cspell:ignore noromon mproxy jiffies keepalive GETOBJ GETALL cdb unsubscribes
+about: >-
+  What the reviewer concludes on W6 from raw evidence alone, written before the
+  author's report.yaml, leg-w6.yaml, candidates.yaml, handoff.yaml and commit
+  messages were opened.
+not-fully-blind:
+  - "Comments in w6.ts, leftover.ts and silence.ts give some of the author's ideas."
+  - "The task text names the sweep's period as disputed; the git status shown at the start held the last five commit subjects (agent lookup, list rules, the sweep's period and [120])."
+conditions: "RouterOS 7.25.3 x86 CHR as agent and target; WinBox 4.5 on a Mac. One lab."
+
+sweep:
+  statement: >-
+    The agent's mproxy looks every 60 s at all its sessions that are not logged-in
+    main ones, and closes each whose last message from the target is 120 s old or
+    older. So a link ends 120 to 180 s after the last new data from the target.
+    The clock starts with mproxy, not with the link.
+  w6-capture:
+    gaps-between-sweeps-s: [240.012, 180.014, 240.031, 240.042, 180.028, 300.022]
+    left-out: "one gap of 17551.2 s, over the hours in which the Mac slept"
+    in-periods-of-60: [4, 3, 4, 4, 3, 5]
+    silence-at-the-end-s: [125.6, 135.0, 138.6, 140.4, 146.5, 177.4, 177.7, 177.9]
+    longest-silence-survived-s: 108.9
+  w4-capture:
+    gaps-between-sweeps-s: [180.01, 1440.111, 179.996, 180.002]
+    silence-at-the-end-s: "123.456 to 179.984"
+    longest-silence-survived-s: 119.563
+  why-60-and-not-180: >-
+    Two gaps of 240 s and one of 300 s are no multiples of 180. W4 alone could
+    not tell, as all four of its gaps are multiples of both. A sweep that closes
+    nothing leaves no trace, so only the common divisor of the gaps shows.
+  why-60-and-not-a-divisor: >-
+    Links ended after 177 to 180 s of silence, so nothing looked between 120 s
+    and about 178 s. With 30 s or 20 s that could not be.
+  code: >-
+    mproxy 0x805102a takes now minus 0x2ee0 (12000 jiffies of 10 ms, 120 s), calls
+    0x8050ee6, and sets itself again with 0x1770 (6000, 60 s). The first call is
+    from the start of mproxy, 0x805684a.
+  canonical-now-wrong: >-
+    mproxy.yaml link-end.by-agent.sweep: period-ms 180011, and "ends a link 120 to
+    300 s after". The limit of 120000 ms and the two observed bounds (kept up to
+    119548, ended from 123455) hold.
+
+end-by-the-target-after-30-s:
+  statement: >-
+    After one message with SYS_TO[0] = 120 on a session, mproxy closes that session
+    30 s after the last data read from its client. Every later message from the
+    client starts the 30 s again. It is not seen to be switched off.
+  code: "0x8050af8 compares SYS_TO[0] with 0x78 whatever the command; 0x804faa8 logs `ENABLING keepalive` and sets 0xbb8 jiffies; 0x804fe05 sets it again at every read"
+  relayed-links-s: [30.022, 30.017, 30.015]
+  a-link-kept-busy: "one request every 20 s for 100 s: lived 130.06 s"
+  direct-sessions: "30.013 s (GETOBJ, refused) and 30.017 s (command 5); identity only still open at 45 s; one run each"
+  not-the-cause: >-
+    [48,5] and [24,24] GETOBJ alone, files, subscribe, adopting and closing or
+    keeping the WinBox session: those links lived until the sweep. One link each.
+  winbox: >-
+    WinBox 4.5 sends [120] command 5 on every link (3 of 3) and on a direct
+    session (1 of 1). It closes TCP without removing the target session, so its
+    links end by this rule, not by the sweep.
+  three-gui-links: "30.008 s after the last data from the agent, all three; closed by the target"
+  passed-on-logouts-count-as-data: >-
+    One of the three lived 76.5 s after WinBox was closed, because refused logins
+    at the agent pushed two 84-byte logout messages each into the open link. So an
+    agent where clients log in and out can keep a leftover link alive.
+
+agent-lookup:
+  user-at-the-agent: "<saved user>+r in every GUI login to the agent"
+  which-row:
+    shown: "with two rows for the agent's address, WinBox took the same one each time: 2 logins in one case, 5 in the other"
+    not-by-id: "the row taken had the lower id in one case and the higher in the other"
+    fits: "the first in the file"
+    confounded: >-
+      In both cases that row was also the one with the user lab-agent-noromon. The
+      case with lab-agent first was not made, so order by user name or a choice by
+      name is not excluded.
+  no-second-try: "after `not allowed (9)` the other row was not tried (7 logins)"
+  agent-names-itself: "a row whose agent is itself worked: 1 case"
+  no-saved-password: "3 logins refused with code 6; which password was sent is not known"
+  cannot-check:
+    - "no agent row, and agent row with localhost against 127.0.0.1: no TCP connection at all on those ports. That the user tried them, and what WinBox displayed, is not in the evidence."
+
+list-rules:
+  key: "HOST + LOGIN. Two rows that differ only in ROMON_AGENT became one, the last in the file; one pair"
+  mac-letters: "upper and lower case are two rows; one pair"
+  ids: "numbered anew, in file order"
+  cannot-check: "the first list, of which only one row was left, was not kept"
+
+after-a-failed-connect:
+  statement: >-
+    WinBox stays in the session with the agent and lists RoMON neighbors from
+    [127,4]. Every about 20 s it sends 0xfe0000 to [1].
+  failures: "absent target: timeout after 5.0 s. 00:00:00:00:00:00: 0xfe0006 `bad destination or port`, 3 of 3. Target that is there: 0xfe0009 twice, reason not explained"
+
+script-notes:
+  - "silence.ts and leftover.ts give the same numbers as the reviewer's own count."
+  - "The capture clock stands still while the Mac sleeps; no gap over a sleep may be used."

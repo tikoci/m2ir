@@ -206,7 +206,19 @@ keys:
     notes: |
       This, not the row id, marks a RoMON entry. It is an address string,
       not a reference to another record's row id. The agent's own entry
-      names itself here in the RoMON samples.
+      names itself here in the RoMON samples; empty works as well.
+      To connect, WinBox 4.5 takes the first row whose HOST is the same text,
+      port included, and uses that row's LOGIN and PASSWORD. It tries no
+      second row, and does not ask for a password that is not saved.
+      `localhost` is not `127.0.0.1`. Without such a row it does not connect.
+      The order is that of the row ids, which a file gets anew, in its own
+      order, when it is opened; a row added later was not tried. That the case
+      of letters counts, and that LOGIN does not, is from the code.
+    evidence:
+      - source: sample
+        ref: "fixtures/winbox-cdb/4.5-romon-list.json, cases"
+      - source: code
+        ref: "WinBox 4.5 for macOS, x86_64: WinBoxConnection::loginRomon 0x10183ab40, the walk over the rows at 0x10183ad95"
 
   - key: 0x00000c
     canonical-name: PROFILE
@@ -238,9 +250,22 @@ entry-order:
     exactly reversed, sometimes both in one file. SESSION, where present, is
     next to PASSWORD, on either side of it.
 
+# What WinBox 4.5 does with the rows of a file it opens.
+rows-on-opening:
+  one-row-per: [HOST, LOGIN]
+  kept: last-in-the-file
+  confidence: observed-only
+  notes: |
+    Whatever ROMON_AGENT says, and whichever row id is higher: one pair of rows.
+    HOST in upper and in lower case makes two rows: one pair. So two targets
+    with one address and user but different agents cannot both be saved.
+  evidence:
+    - source: sample
+      ref: "fixtures/winbox-cdb/4.5-romon-list.json: rows X and Y before and after"
+
 open-questions:
-  - "Whether WinBox renumbers on load or on save, and what the count starts from after a restart."
+  - "Whether WinBox renumbers on load or on save, and what the count starts from after a restart. That it takes the row first in a file, and not the one with the lower id there, fits on load."
   - "Why each file starts at the last id of the file before it, not one past it."
-  - "When WinBox writes the reversed entry order."
+  - "When WinBox writes the reversed entry order. In one file the two rows in reverse were the two it had changed since it read them (fixtures/winbox-cdb/4.5-romon-list.json)."
   - "Which of NOTE and STD_DESCR WinBox shows when they differ."
   - "Whether PROFILE is the Workspace column."

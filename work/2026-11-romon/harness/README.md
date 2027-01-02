@@ -32,4 +32,8 @@ A second lab beside the first needs both `M2IR_ROMON_PREFIX` (names, default
 `romon`) and `M2IR_ROMON_LAB` (local state), and its own checkout, as
 `handoff.yaml` records the machines. `wire.py` runs once per computer.
 
+The lab's link loses frames in a burst, and its routers send 1 Mbit/s at most,
+as a CHR with the free license does. For a run that must not lose frames use
+`wire.py` and a long queue, or less output.
+
 Needs quickchr 0.10 on PATH (`capture=on` links).

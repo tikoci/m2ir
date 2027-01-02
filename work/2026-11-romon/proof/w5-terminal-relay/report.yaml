@@ -51,6 +51,7 @@ notes:
   - "`:delay 5ms` does not wait, so the 5 ms case of break had printed all before the port went off: it is the link with nothing to send"
   - "The full transcripts, over 20 MB, are in LAB_DIR/transcripts/w5 on the lab Mac; same, ids, rights and ends are here, cut"
 corrections:
+  - "Corrected by W6 (2027-01-01): the 180 s at 0x8051093 is a file timeout. The sweep starts itself again at 0x8051057 with 6000 jiffies, 60 s"
   - "flood was first run with a test for the end that took any link's logout. That run and one more with small windows are not kept. An earlier form of this report took from them that links can end with a small window too, 3 of 16 with 256 bytes, 1 of 4 with 2700 and 1 of 16 with 0. The review found, and the capture confirms, that these were the script's own ends: it had taken the logout of the link before, stopped, and removed the row, so the close came 60 to 80 ms after the last data, not within 1 ms. No end with a small window was seen; that one is impossible is not shown"
   - "one of the 9 runs control-flood.json counts as ended was the reader's fault above, not the link's; the count of 8 here leaves it out"
   - "rights had the 15 policies one at a time in an earlier run; the kept file has the six groups that decide it"

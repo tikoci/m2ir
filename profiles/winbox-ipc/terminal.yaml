@@ -258,6 +258,10 @@ console-messages: |
 
 # Through a RoMON link of mproxy.yaml romon-relay. What is not here is as on a
 # direct session: messages, answers, output and window were compared.
+romon-ssh-unread: |
+  A terminal that runs /tool/romon/ssh and is not acknowledged holds up all of
+  RoMON on that router, see profiles/romon stream `unread-client`.
+
 romon-link:
   sys-to: "[2, link, 76]"
   added-keys: "as in every reply through a link, see mproxy.yaml routing"
